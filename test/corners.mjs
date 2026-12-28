@@ -89,9 +89,9 @@ async function run(mobile) {
     await check(".tabstrip button.current", 11);
     await button("Design").tap();
   } else {
-    assert.equal(await p.locator(".actions .primaria").count(), 0);
+    assert.equal(await p.locator(".actions .primary").count(), 0);
     await check(".search", 11, 1);
-    await check(".card > header .ol-acao", 6);
+    await check(".card > header .ol-action", 6);
     assert.equal(await edge(), "rgb(217, 220, 209)");
     await button("Buscar").focus();
     assert.equal(
@@ -111,12 +111,12 @@ async function run(mobile) {
     await button("Design").dblclick();
     assert.equal(await edge(), "rgb(144, 155, 105)");
   }
-  await check(".note .ol-barra", 12, 0, false, mobile ? 0.6 : 0.5);
-  await check(".note .ol-acao", 6);
+  await check(".note .ol-toolbar", 12, 0, false, mobile ? 0.6 : 0.5);
+  await check(".note .ol-action", 6);
   if (!mobile) {
     assert(
       await p
-        .locator(".note .ol-acao:nth-child(5),.note .ol-acao:nth-child(8)")
+        .locator(".note .ol-action:nth-child(5),.note .ol-action:nth-child(8)")
         .evaluateAll(
           (nodes) =>
             nodes.length === 2 &&
@@ -138,7 +138,7 @@ async function run(mobile) {
     await check(".card", 15);
   } else {
     await button("Mais ferramentas").tap();
-    await check(".note .ol-barra", 12);
+    await check(".note .ol-toolbar", 12);
     await button("Concluir").tap();
   }
   await button("Nova coluna").click();

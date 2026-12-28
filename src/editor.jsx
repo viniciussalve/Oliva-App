@@ -22,7 +22,7 @@ import {
   DocumentArrowDownIcon,
   H2Icon,
 } from "@heroicons/react/24/outline";
-import { Acao, Barra } from "./oliva";
+import { ActionButton, FormattingToolbar } from "./oliva";
 import {
   EllipsisHorizontalIcon,
   ChevronUpIcon,
@@ -30,7 +30,7 @@ import {
 import { safeURL } from "./model";
 
 // Alterar a caixa não deve focar o texto ou abrir o teclado virtual.
-const Tarefa = TaskItem.extend({
+const NoteTaskItem = TaskItem.extend({
   addNodeView() {
     return ({ node, editor, getPos }) => {
       const row = document.createElement("li"),
@@ -99,7 +99,7 @@ const extensions = [
     },
   }),
   TaskList,
-  Tarefa.configure({ nested: true }),
+  NoteTaskItem.configure({ nested: true }),
   Image.configure({ allowBase64: true }),
   TextAlign.configure({
     types: ["heading", "paragraph"],
@@ -118,7 +118,7 @@ function fileData(file) {
     reader.readAsDataURL(file);
   });
 }
-export function EditorNota({ item, onEdit, onFile, dialog, notify }) {
+export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
   const root = useRef(),
     pick = useRef(),
     editor = useRef(),
@@ -360,34 +360,34 @@ export function EditorNota({ item, onEdit, onFile, dialog, notify }) {
         }
       }}>
       {visible && <div ref={tools} className="note-tools">
-      <Barra>
+      <FormattingToolbar>
         {commands.map(([name, Icon, key, cmd], i) => {
           const active = !!(key && ed?.isActive(key));
           return (
-            <Acao
+            <ActionButton
               key={name}
               label={name}
               icon={Icon}
               aria-pressed={active}
               data-tool={i}
-              estilo={active ? "ativa" : "discreta"}
+              variant={active ? "active" : "quiet"}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => run(key, cmd)}
             />
           );
         })}
-        <Acao
+        <ActionButton
           aria-expanded={expanded}
           label={expanded ? "Menos ferramentas" : "Mais ferramentas"}
-          estilo="discreta"
+          variant="quiet"
           icon={expanded ? ChevronUpIcon : EllipsisHorizontalIcon}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => showMore(!expanded)}
         />
-      </Barra></div>}
-      {focused && !visible && ed?.isEmpty && <Acao
+      </FormattingToolbar></div>}
+      {focused && !visible && ed?.isEmpty && <ActionButton
         label="Ferramentas da nota" icon={EllipsisHorizontalIcon}
-        estilo="discreta" data-empty-tools=""
+        variant="quiet" data-empty-tools=""
         onMouseDown={e=>e.preventDefault()} onClick={()=>setManual(true)}/>}
       <input
         type="file"
@@ -406,8 +406,8 @@ export function EditorNota({ item, onEdit, onFile, dialog, notify }) {
             <DocumentArrowDownIcon />
             {f.name}
           </a>
-          <Acao
-            estilo="discreta"
+          <ActionButton
+            variant="quiet"
             icon={XMarkIcon}
             label={"Remover " + f.name}
             onClick={() => onFile(null, i)}

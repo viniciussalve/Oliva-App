@@ -76,7 +76,7 @@ async function make(width, height, touch) {
     const overflow = await p.evaluate(() =>
       [
         ...document.querySelectorAll(
-          ".app,.card,.detail,.ol-barra,.sheet,.topbar,.dock,.mobile-detail,.entry,.details-scroll",
+          ".app,.card,.detail,.ol-toolbar,.sheet,.topbar,.dock,.mobile-detail,.entry,.details-scroll",
         ),
       ]
         .filter((e) => e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 2)
@@ -118,7 +118,7 @@ async function desktop() {
   await p.keyboard.insertText("Notas de teste");
   await p.keyboard.press("Control+b");
   await p.keyboard.insertText(" em destaque"); await p.keyboard.press("Enter"); await p.keyboard.insertText("Referência"); await p.keyboard.press("Shift+Home");
-  await p.locator('.note .ol-acao[aria-label="Link"]').click();
+  await p.locator('.note .ol-action[aria-label="Link"]').click();
   await dlg.locator("input").first().fill("https://example.com");
 
   await go("Aplicar");

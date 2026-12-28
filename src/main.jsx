@@ -1,10 +1,10 @@
-import {SpacesPage} from "./SpacesPage";
+import {SpacesPage} from "./spaces-page";
 import {listSpaces,flush} from "./spaces";
 import "./spaces.css";
-import { watchVerticalScroll } from "./verticalScroll";
+import { watchVerticalScroll } from "./vertical-scroll";
 import {useAgent,AgentColumn,AgentButton,AgentGuide} from './agent';
-import {attachBoardScroll, leading, position as boardPosition} from "./boardScroll";
-import { ItemTabs } from "./ItemTabs";
+import {attachBoardScroll, leading, position as boardPosition} from "./board-scroll";
+import { ItemTabs } from "./item-tabs";
 import { ColumnTemplates } from "./templates";
 import { uid, structure, materialize } from "./model";
 import { RectangleStackIcon, FunnelIcon } from "@heroicons/react/24/outline";
@@ -47,7 +47,7 @@ import {
   DocumentPlusIcon,
   InformationCircleIcon,
 } from "@heroicons/react/24/outline";
-import { Acao, Estrutura } from "./oliva";
+import { ActionButton, Structure } from "./oliva";
 import {
   node,
   column,
@@ -73,9 +73,9 @@ import { Drawer } from "./drawer";
 import { BranchMap } from "./diagram";
 import { useItemMotion, disclosureState } from "./motion";
 import { ColumnRow } from "./move";
-import { EditorNota, validateNote } from "./editor";
+import { NoteEditor, validateNote } from "./editor";
 import {
-  IconBtn,
+  IconButton,
   Mark,
   Symbol,
   Choice,
@@ -145,13 +145,13 @@ function BoardNavigation({ canvas, count }) {
   }
   return (
     <nav aria-label="Navegação entre colunas" className="board-nav">
-      <IconBtn
+      <IconButton
         label="Ir para o início"
         icon={ChevronDoubleLeftIcon}
         disabled={limits.start}
         onClick={(e) => go(e, false)}
       />
-      <IconBtn
+      <IconButton
         label="Ir para o fim"
         icon={ChevronDoubleRightIcon}
         disabled={limits.end}
@@ -389,7 +389,7 @@ function App({ initial, showSpaces, sessionHistory }) {
         if (expanded && event.type !== "contextmenu") return finish();
         const target = event.currentTarget;
         const row = event.type === "contextmenu" ? target : null;
-        const trigger = row?.querySelector(".node-name, .ol-centro") ?? target;
+        const trigger = row?.querySelector(".node-name, .ol-row-content") ?? target;
         const rect = (row ?? trigger).getBoundingClientRect();
         const point =
           event.type === "contextmenu" && event.clientX
@@ -947,13 +947,13 @@ function App({ initial, showSpaces, sessionHistory }) {
     canRedo = !!future.current.length;
   const undoButtons = (
     <div className="undo">
-      <IconBtn
+      <IconButton
         label="Desfazer"
         icon={ArrowUturnLeftIcon}
         disabled={!canUndo}
         onClick={() => historyStep()}
       />
-      <IconBtn
+      <IconButton
         label="Refazer"
         icon={ArrowUturnRightIcon}
         disabled={!canRedo}
@@ -1136,7 +1136,7 @@ function App({ initial, showSpaces, sessionHistory }) {
                 >
                   {c.title}
                 </Choice>
-                <IconBtn
+                <IconButton
                   icon={EllipsisHorizontalIcon}
                   label={"Gerenciar " + c.title}
                   disabled={agent.locked(c.id)}
@@ -1348,7 +1348,7 @@ function App({ initial, showSpaces, sessionHistory }) {
               </button>
             )}
             <div className="inline">
-              <Acao onClick={finish}>Cancelar</Acao>
+              <ActionButton onClick={finish}>Cancelar</ActionButton>
               <button
                 ref={smoothCorners}
                 className={"confirm" + (!imp ? " red" : "")}
@@ -1477,7 +1477,7 @@ function App({ initial, showSpaces, sessionHistory }) {
       >
         {mobile && batch.list.length > 0 ? (
           <header className="topbar batch-bar">
-            <IconBtn
+            <IconButton
               icon={XMarkIcon}
               label="Encerrar seleção"
               onClick={batch.clear}
@@ -1485,17 +1485,17 @@ function App({ initial, showSpaces, sessionHistory }) {
             <strong aria-live="polite">
               {batch.list.length} {batch.list.length === 1 ? "item" : "itens"}
             </strong>
-            <IconBtn
+            <IconButton
               icon={ClipboardDocumentIcon}
               label="Copiar"
               onClick={() => batch.copyItems(batch.list[0])}
             />
-            <IconBtn
+            <IconButton
               icon={DocumentDuplicateIcon}
               label="Duplicar"
               onClick={() => batch.duplicate(batch.list[0])}
             />
-            <IconBtn
+            <IconButton
               icon={TrashIcon}
               label="Excluir"
               onClick={() => batch.askDelete(batch.list[0])}
@@ -1533,14 +1533,14 @@ function App({ initial, showSpaces, sessionHistory }) {
                   <kbd>Ctrl K</kbd>
                 </button>
               )}
-              <IconBtn
+              <IconButton
                 label="Filtrar por tipo"
                 icon={FunnelIcon}
                 onClick={() => dialog({ kind: "search", filtering: true })}
               />
               {undoButtons}
               {mobile && (
-                <IconBtn
+                <IconButton
                   label="Menu"
                   icon={EllipsisHorizontalIcon}
                   onClick={manage}
@@ -1645,7 +1645,7 @@ function App({ initial, showSpaces, sessionHistory }) {
           >
             <header className="path">
               <h2>Nova coluna</h2>
-              <IconBtn
+              <IconButton
                 label="Fechar painel"
                 icon={XMarkIcon}
                 onClick={closeTemplates}
@@ -1686,7 +1686,7 @@ function App({ initial, showSpaces, sessionHistory }) {
               )}
               <header className="path">
                 {mobile && (
-                  <IconBtn
+                  <IconButton
                     icon={ArrowLeftIcon}
                     label="Voltar"
                     onClick={closePanel}
@@ -1694,13 +1694,13 @@ function App({ initial, showSpaces, sessionHistory }) {
                 )}
                 {!preview && (
                   <nav aria-label="Navegação de itens" className="item-nav">
-                    <IconBtn
+                    <IconButton
                       icon={ChevronLeftIcon}
                       label="Item anterior"
                       disabled={!destination(-1)}
                       onClick={() => navigate(-1)}
                     />
-                    <IconBtn
+                    <IconButton
                       icon={ChevronRightIcon}
                       label="Próximo item"
                       disabled={!destination(1)}
@@ -1724,19 +1724,19 @@ function App({ initial, showSpaces, sessionHistory }) {
                   ))}
                 </div>
                 {preview ? (
-                  <IconBtn
+                  <IconButton
                     icon={DocumentDuplicateIcon}
                     label="Copiar existente"
                     onClick={() => dialog({ kind: "copy" })}
                   />
                 ) : (
                   <>
-                    <IconBtn
+                    <IconButton
                       icon={DocumentDuplicateIcon}
                       label="Duplicar item"
                       onClick={() => duplicate(item.id)}
                     />
-                    <IconBtn
+                    <IconButton
                       icon={TrashIcon}
                       label="Excluir item"
                       onClick={() => dialog({ kind: "delete", id: item.id })}
@@ -1744,7 +1744,7 @@ function App({ initial, showSpaces, sessionHistory }) {
                   </>
                 )}
                 {!mobile && (
-                  <IconBtn
+                  <IconButton
                     icon={XMarkIcon}
                     label="Fechar painel"
                     onClick={closePanel}
@@ -1825,7 +1825,7 @@ function App({ initial, showSpaces, sessionHistory }) {
                     />
                   </h1>
                 </section>
-                <EditorNota
+                <NoteEditor
                   key={item.id + ":" + epoch}
                   item={item}
                   dialog={dialog}
@@ -1845,8 +1845,8 @@ function App({ initial, showSpaces, sessionHistory }) {
                 />
                 {item.items.length > 0 && (
                   <div className="structure">
-                    <Estrutura
-                      diagrama={
+                    <Structure
+                      diagram={
                         <BranchMap
                           item={item}
                           total={statsNow.count}
@@ -1857,7 +1857,7 @@ function App({ initial, showSpaces, sessionHistory }) {
                       {item.items.map((n) => (
                         <PanelRow key={n.id} n={n} api={api} />
                       ))}
-                    </Estrutura>
+                    </Structure>
                   </div>
                 )}
               </div>

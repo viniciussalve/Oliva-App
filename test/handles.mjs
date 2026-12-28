@@ -139,7 +139,7 @@ async function desktop() {
   assert.equal(await menu.count(), 0);
   await end();
   assert.equal(
-    await p.locator(".structure .ol-centro").first().innerText(),
+    await p.locator(".structure .ol-row-content").first().innerText(),
     "Clara Dias",
   );
   await dragStart(subitem("Clara Dias"), btn("Encontros"));
@@ -148,7 +148,7 @@ async function desktop() {
   await dragStart(btn("Clara Dias"), subitem("Marina Lopes"), 0.1);
   await end();
   assert.equal(
-    await p.locator(".structure .ol-centro").first().innerText(),
+    await p.locator(".structure .ol-row-content").first().innerText(),
     "Clara Dias",
   );
   await subitem("Clara Dias").click();

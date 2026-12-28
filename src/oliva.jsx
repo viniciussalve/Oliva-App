@@ -21,18 +21,18 @@ import "./oliva.css";
 import { smoothCorners } from "./corners";
 
 /** Ação com ícone, texto ou os dois. Use label para botões sem texto. */
-export function Acao({
+export function ActionButton({
   children,
   label,
   icon: Icon,
-  estilo = "secundaria",
+  variant = "secondary",
   ...props
 }) {
   return (
     <button
       type="button"
       ref={smoothCorners}
-      className={"ol-acao " + estilo}
+      className={"ol-action " + variant}
       aria-label={label}
       title={label}
       {...props}
@@ -44,11 +44,11 @@ export function Acao({
 }
 
 /** Sem opções, funciona como etiqueta. Com opções, usa o seletor nativo. */
-export function Tipo({ children, tom = "oliva", opcoes = [], onChange }) {
+export function TypeTag({ children, tone = "oliva", options = [], onChange }) {
   return (
-    <span ref={smoothCorners} className={"ol-tipo " + tom}>
+    <span ref={smoothCorners} className={"ol-type " + tone}>
       {children}
-      {opcoes.length > 0 && (
+      {options.length > 0 && (
         <>
           <ChevronDownIcon aria-hidden="true" />
           <select
@@ -56,7 +56,7 @@ export function Tipo({ children, tom = "oliva", opcoes = [], onChange }) {
             value={children}
             onChange={(e) => onChange?.(e.target.value)}
           >
-            {opcoes.map((o) => (
+            {options.map((o) => (
               <option key={o}>{o}</option>
             ))}
           </select>
@@ -67,13 +67,13 @@ export function Tipo({ children, tom = "oliva", opcoes = [], onChange }) {
 }
 
 /** A expansão é independente da seleção. O conteúdo aceita qualquer nó React. */
-export function Linha({
+export function TreeRow({
   children,
-  estado = "padrao",
+  state = "default",
   icon: Icon,
-  aberta,
-  onExpandir,
-  destino = false,
+  expanded,
+  onToggle,
+  showArrow = false,
   rowProps,
   after,
   onClick,
@@ -81,53 +81,53 @@ export function Linha({
 }) {
   const Tag = onClick ? "button" : "div";
   return (
-    <div className={"ol-linha " + estado} {...rowProps}>
-      {onExpandir && (
-        <Acao
-          estilo="discreta"
-          icon={aberta ? ChevronDownIcon : ChevronRightIcon}
+    <div className={"ol-row " + state} {...rowProps}>
+      {onToggle && (
+        <ActionButton
+          variant="quiet"
+          icon={expanded ? ChevronDownIcon : ChevronRightIcon}
           label={
-            (aberta ? "Recolher " : "Expandir ") +
+            (expanded ? "Recolher " : "Expandir ") +
             (typeof children === "string" ? children : "ramo")
           }
-          aria-expanded={aberta}
-          onClick={onExpandir}
+          aria-expanded={expanded}
+          onClick={onToggle}
         />
       )}
       <Tag
-        className="ol-centro"
+        className="ol-row-content"
         {...(onClick ? { type: "button", onClick } : {})}
         {...props}
       >
         {Icon && <Icon aria-hidden="true" />}
         <span>{children}</span>
-        {destino && <ChevronRightIcon className="ol-seta" aria-hidden="true" />}
+        {showArrow && <ChevronRightIcon className="ol-arrow" aria-hidden="true" />}
       </Tag>
       {after}
     </div>
   );
 }
 
-export function Tarefa({
+export function TaskCheckbox({
   children,
-  concluida,
-  padrao = false,
+  checked,
+  defaultChecked = false,
   onChange,
   disabled = false,
 }) {
-  const [local, setLocal] = useState(padrao);
+  const [localChecked, setLocalChecked] = useState(defaultChecked);
   return (
-    <label className="ol-tarefa">
+    <label className="ol-task">
       <input
         type="checkbox"
         disabled={disabled}
-        checked={concluida ?? local}
+        checked={checked ?? localChecked}
         onChange={(e) => {
-          setLocal(e.target.checked);
+          setLocalChecked(e.target.checked);
           onChange?.(e.target.checked);
         }}
       />
-      <span className="ol-caixa">
+      <span className="ol-checkbox">
         <CheckIcon aria-hidden="true" />
       </span>
       <span>{children}</span>
@@ -135,7 +135,7 @@ export function Tarefa({
   );
 }
 
-const formatos = [
+const formats = [
   [
     ["Negrito", BoldIcon],
     ["Itálico", ItalicIcon],
@@ -152,29 +152,29 @@ const formatos = [
     ["Imagem", PhotoIcon],
   ],
 ];
-/** Barra visual controlada pelo consumidor. onAcao recebe o nome do comando. */
-export function Barra({ ativos = [], onAcao, children }) {
+/** onAction recebe o nome do comando. */
+export function FormattingToolbar({ activeFormats = [], onAction, children }) {
   return (
     <div
       ref={smoothCorners}
-      className="ol-barra"
+      className="ol-toolbar"
       role="group"
       aria-label="Formatação"
     >
       {children ??
-        formatos.map((grupo, i) => (
+        formats.map((group, i) => (
           <div key={i}>
-            {grupo.map(([nome, Icon]) => (
-              <Acao
-                key={nome}
+            {group.map(([name, Icon]) => (
+              <ActionButton
+                key={name}
                 icon={Icon}
-                label={nome}
-                estilo={ativos.includes(nome) ? "ativa" : "discreta"}
-                aria-pressed={ativos.includes(nome)}
-                onClick={() => onAcao?.(nome)}
+                label={name}
+                variant={activeFormats.includes(name) ? "active" : "quiet"}
+                aria-pressed={activeFormats.includes(name)}
+                onClick={() => onAction?.(name)}
               >
-                {!Icon && <span className="ol-cor" />}
-              </Acao>
+                {!Icon && <span className="ol-color" />}
+              </ActionButton>
             ))}
           </div>
         ))}
@@ -182,14 +182,14 @@ export function Barra({ ativos = [], onAcao, children }) {
   );
 }
 
-export function Notas({ children, subtitulo, tarefas, link }) {
+export function Notes({ children, subtitle, tasks, link }) {
   return (
-    <div className="ol-notas">
-      {children && <div className="ol-paragrafo">{children}</div>}
-      {tarefas && (
-        <div className="ol-tarefas">
-          {subtitulo && <strong>{subtitulo}</strong>}
-          {tarefas}
+    <div className="ol-notes">
+      {children && <div className="ol-paragraph">{children}</div>}
+      {tasks && (
+        <div className="ol-tasks">
+          {subtitle && <strong>{subtitle}</strong>}
+          {tasks}
         </div>
       )}
       {link && (
@@ -201,58 +201,58 @@ export function Notas({ children, subtitulo, tarefas, link }) {
     </div>
   );
 }
-export function Estrutura({
-  titulo = "Estrutura",
-  resumo,
-  diagrama,
+export function Structure({
+  title = "Estrutura",
+  summary,
+  diagram,
   children,
-  expandida = true,
+  defaultExpanded = true,
 }) {
-  const [aberta, set] = useState(expandida);
+  const [expanded, setExpanded] = useState(defaultExpanded);
   return (
-    <section className="ol-estrutura">
-      <button type="button" aria-expanded={aberta} onClick={() => set(!aberta)}>
-        {titulo}
-        {aberta ? <ChevronDownIcon /> : <ChevronRightIcon />}
+    <section className="ol-structure">
+      <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        {title}
+        {expanded ? <ChevronDownIcon /> : <ChevronRightIcon />}
       </button>
-      {resumo && <div>{resumo}</div>}
-      {aberta && (
-        <div className="ol-grupo">
-          {diagrama}
-          <div className="ol-lista">{children}</div>
+      {summary && <div>{summary}</div>}
+      {expanded && (
+        <div className="ol-group">
+          {diagram}
+          <div className="ol-list">{children}</div>
         </div>
       )}
     </section>
   );
 }
 
-const icones = {
-  pessoa: UserIcon,
-  arquivo: DocumentTextIcon,
-  pasta: FolderIcon,
+const icons = {
+  person: UserIcon,
+  file: DocumentTextIcon,
+  folder: FolderIcon,
 };
-function Ramo({ item, selecionado, onSelect }) {
-  const [aberto, set] = useState(item.aberto ?? true);
-  const ramo = !!item.filhos?.length;
+function Branch({ item, selectedId, onSelect }) {
+  const [expanded, setExpanded] = useState(item.expanded ?? true);
+  const hasChildren = !!item.children?.length;
   return (
     <li>
-      <Linha
-        estado={item.id === selecionado ? "selecionada" : "padrao"}
-        aberta={aberto}
-        onExpandir={ramo ? () => set(!aberto) : undefined}
-        icon={item.icon ?? icones[item.tipo] ?? FolderIcon}
-        aria-current={item.id === selecionado ? "true" : undefined}
+      <TreeRow
+        state={item.id === selectedId ? "selected" : "default"}
+        expanded={expanded}
+        onToggle={hasChildren ? () => setExpanded(!expanded) : undefined}
+        icon={item.icon ?? icons[item.type] ?? FolderIcon}
+        aria-current={item.id === selectedId ? "true" : undefined}
         onClick={() => onSelect(item)}
       >
-        {item.nome}
-      </Linha>
-      {ramo && aberto && (
+        {item.name}
+      </TreeRow>
+      {hasChildren && expanded && (
         <ul>
-          {item.filhos.map((f) => (
-            <Ramo
-              key={f.id}
-              item={f}
-              selecionado={selecionado}
+          {item.children.map((child) => (
+            <Branch
+              key={child.id}
+              item={child}
+              selectedId={selectedId}
               onSelect={onSelect}
             />
           ))}
@@ -262,17 +262,17 @@ function Ramo({ item, selecionado, onSelect }) {
   );
 }
 /** Cada ocorrência deve ter id próprio, mesmo quando os nomes coincidem. */
-export function Arvore({ itens = [], selecionado, onSelect }) {
-  const [local, set] = useState(null);
+export function Tree({ items = [], selectedId, onSelect }) {
+  const [localSelection, setLocalSelection] = useState(null);
   return (
-    <ul className="ol-arvore">
-      {itens.map((item) => (
-        <Ramo
+    <ul className="ol-tree">
+      {items.map((item) => (
+        <Branch
           key={item.id}
           item={item}
-          selecionado={selecionado === undefined ? local : selecionado}
+          selectedId={selectedId === undefined ? localSelection : selectedId}
           onSelect={(x) => {
-            set(x.id);
+            setLocalSelection(x.id);
             onSelect?.(x);
           }}
         />
@@ -280,19 +280,19 @@ export function Arvore({ itens = [], selecionado, onSelect }) {
     </ul>
   );
 }
-export function Coluna({ titulo, children, selecao, acoes, onDuplicar }) {
+export function Column({ title, children, selection, actions, onDuplicate }) {
   return (
-    <section className="ol-coluna" aria-label={titulo}>
+    <section className="ol-column" aria-label={title}>
       <header>
-        {selecao}
-        <strong>{titulo}</strong>
-        {acoes}
-        {onDuplicar && (
-          <Acao
+        {selection}
+        <strong>{title}</strong>
+        {actions}
+        {onDuplicate && (
+          <ActionButton
             label="Duplicar coluna"
-            estilo="discreta"
+            variant="quiet"
             icon={DocumentDuplicateIcon}
-            onClick={onDuplicar}
+            onClick={onDuplicate}
           />
         )}
       </header>

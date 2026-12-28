@@ -66,7 +66,7 @@ try {
     await checkVisibleIcons(p);
     assert.equal(
       await p
-        .locator(".ol-estrutura")
+        .locator(".ol-structure")
         .getByText(/nível|níveis/)
         .count(),
       0,
@@ -98,11 +98,11 @@ try {
     const box = tasks.locator("input").nth(1);
     await box.check();
     await box.uncheck();
-    const toggle = panel.locator(".ol-estrutura > button");
+    const toggle = panel.locator(".ol-structure > button");
     await toggle.click();
-    assert.equal(await panel.locator(".ol-grupo").count(),0);
+    assert.equal(await panel.locator(".ol-group").count(),0);
     await toggle.click();
-    await panel.locator(".ol-grupo .branch-map").waitFor();
+    await panel.locator(".ol-group .branch-map").waitFor();
     const footer = p.locator(".detail > footer");
     const top = (await footer.boundingBox()).y;
     await panel.evaluate(el => el.scrollTop = el.scrollHeight);

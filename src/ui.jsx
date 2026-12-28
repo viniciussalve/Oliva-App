@@ -1,5 +1,5 @@
 import React, { useRef, useLayoutEffect, useState } from "react";
-import { Acao } from "./oliva";
+import { ActionButton } from "./oliva";
 import { smoothCorners } from "./corners";
 
 import {
@@ -46,10 +46,10 @@ export function Symbol({ type, title, avatar = true }) {
     />
   );
 }
-export function IconBtn({ label, icon, onClick, ...props }) {
+export function IconButton({ label, icon, onClick, ...props }) {
   return (
-    <Acao
-      estilo="discreta"
+    <ActionButton
+      variant="quiet"
       label={label}
       icon={icon}
       onClick={onClick}
@@ -106,7 +106,7 @@ export function Sheet({ title, close, children, extra, kind = "" }) {
         <header>
           <h2>{title}</h2>
           {extra}
-          <IconBtn icon={XMarkIcon} label="Fechar janela" onClick={close} />
+          <IconButton icon={XMarkIcon} label="Fechar janela" onClick={close} />
         </header>
         <div className="sheet-scroll">{children}</div>
       </div>
@@ -156,7 +156,7 @@ export function ActionMenu({ title, anchor, close, children }) {
       if (
         !trigger.contains(event.target) ||
         (event.type === "pointerdown" &&
-          trigger.matches(".node-name, .ol-centro"))
+          trigger.matches(".node-name, .ol-row-content"))
       )
         dismiss.current();
     }
@@ -610,7 +610,7 @@ export function Search({
           }}
         />
         {q && (
-          <IconBtn
+          <IconButton
             icon={XMarkIcon}
             label="Limpar busca"
             onClick={() => {

@@ -53,8 +53,8 @@ try {
   await p.mouse.move(20, 32);
   await checkVisibleIcons(p);
   assert.equal((await rect(p.locator(".rich.empty"))).height, 39);
-  assert.equal((await rect(p.locator(".ol-barra"))).height, 30);
-  assert.equal((await rect(p.locator(".ol-barra"))).width, 269);
+  assert.equal((await rect(p.locator(".ol-toolbar"))).height, 30);
+  assert.equal((await rect(p.locator(".ol-toolbar"))).width, 269);
   assert.equal(
     (await rect(button("Alterar tipo de MASP").locator("svg"))).width,
     20,

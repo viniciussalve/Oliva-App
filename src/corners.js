@@ -40,13 +40,13 @@ function resize(entries) {
     // A coluna tem traço externo. Menus, janelas e busca têm traço interno.
     const outside = el.matches(".card") && !topOnly;
     const inside =
-      el.matches(".search,.ol-acao.secundaria") ||
+      el.matches(".search,.ol-action.secondary") ||
       (el.matches(".sheet,.action-menu") && !topOnly);
     const layered =
       outside ||
       inside ||
       el.matches(
-        ".card,.sheet,.ol-barra,.ol-barra .ol-acao,.ol-acao.primaria,.tabs button,.toast,.save-alert",
+        ".card,.sheet,.ol-toolbar,.ol-toolbar .ol-action,.ol-action.primary,.tabs button,.toast,.save-alert",
       );
     const shape = (inset) =>
       curve(width - 2 * inset, height - 2 * inset, radius - inset, topOnly);

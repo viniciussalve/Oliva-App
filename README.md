@@ -77,6 +77,8 @@ Fora de campos de edição, N cria um item e Ctrl/Cmd + K abre a busca. Ctrl/Cmd
 
 ## Desenvolvimento
 
+Use nomes em inglês no código e mantenha os textos da interface em português. Use `camelCase` para funções, variáveis e propriedades, `PascalCase` para componentes React e `kebab-case` para arquivos de código, classes e variáveis CSS. Mantenha o prefixo `ol-` nas classes dos componentes compartilhados. Use o sufixo `.test` antes da extensão nos testes com `node:test`. Preserve os nomes definidos por bibliotecas, protocolos e formatos de dados salvos.
+
 Use Node.js 22 e npm. O arquivo compilado já está em dist. Para editar, execute `npm ci`, depois `npm run build` e `npm start`. O servidor padrão é restrito a `127.0.0.1:4173`. Após editar o código, compile e reinicie o servidor. O aplicativo usa React, Tiptap, Heroicons, Segoe UI e Inter como alternativa.
 
 - `src/model.js` contém os tipos, dados de exemplo, operações de árvore e validação do backup.

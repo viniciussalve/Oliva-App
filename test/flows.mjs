@@ -136,7 +136,7 @@ try {
       for (const sel of [
         ".detail",
         ".who textarea",
-        ".ol-barra",
+        ".ol-toolbar",
         ".ProseMirror",
       ])
         assert.equal(await p.locator(sel).count(), 1);

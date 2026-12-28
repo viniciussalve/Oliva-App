@@ -11,8 +11,8 @@ import {
   ArrowsPointingInIcon,
   ArrowsPointingOutIcon,
 } from "@heroicons/react/24/outline";
-import { Symbol, IconBtn } from "./ui";
-import { Linha } from "./oliva";
+import { Symbol, IconButton } from "./ui";
+import { TreeRow } from "./oliva";
 import { savePosition, loadPosition } from "./storage";
 import { useDrag } from "./move";
 import { stats, columnRows } from "./model";
@@ -68,7 +68,7 @@ function useItemRow(n, api, source) {
           api.mobile &&
           e.isPrimary &&
           e.pointerType === "touch" &&
-          !e.target.closest(".row-type,.expand,.ol-acao")
+          !e.target.closest(".row-type,.expand,.ol-action")
         ) {
           hold.current.timer = setTimeout(() => {
             hold.current.suppress = true;
@@ -101,7 +101,7 @@ function useItemRow(n, api, source) {
       onContextMenu(e) {
         e.preventDefault();
         if (api.mobile) return;
-        if (!e.target.closest(".expand, .ol-acao")) menu.onClick(e);
+        if (!e.target.closest(".expand, .ol-action")) menu.onClick(e);
       },
     },
     controlProps: { onClick: open, "aria-controls": menu["aria-controls"] },
@@ -111,9 +111,9 @@ function useItemRow(n, api, source) {
 export function PanelRow({ n, api }) {
   const { rowProps, controlProps } = useItemRow(n, api, "subitem");
   return (
-    <Linha destino rowProps={rowProps} {...controlProps}>
+    <TreeRow showArrow rowProps={rowProps} {...controlProps}>
       {n.title}
-    </Linha>
+    </TreeRow>
   );
 }
 
@@ -176,7 +176,7 @@ function Row({ n, api, depth, guide, last }) {
           <span>{n.title}</span>
         </button>
         <span className="row-tools">
-          <IconBtn
+          <IconButton
             icon={BookmarkIcon}
             data-pin=""
             aria-pressed={!!n.pinned}
@@ -184,7 +184,7 @@ function Row({ n, api, depth, guide, last }) {
             onClick={(e) => api.pin(n.id, e.detail)}
           />
           {mobile && (
-            <IconBtn
+            <IconButton
               label={"Ações de " + n.title}
               icon={EllipsisHorizontalIcon}
               {...menuButton("item", n.id, "more")}
@@ -280,13 +280,13 @@ export function BoardColumn({ col, api }) {
           </h2>
         )}
         {!api.mobile && <small className="count">{count}</small>}
-        <IconBtn
+        <IconButton
           icon={PlusIcon}
           label="Adicionar item"
           onClick={() => add(col.id)}
         />
         {!!branches.length && (
-          <IconBtn
+          <IconButton
             label={
               (collapsed ? "Expandir tudo em " : "Recolher tudo em ") +
               col.title
@@ -295,7 +295,7 @@ export function BoardColumn({ col, api }) {
             onClick={() => api.toggleAll(branches, !!collapsed)}
           />
         )}
-        <IconBtn
+        <IconButton
           icon={EllipsisHorizontalIcon}
           label={"Opções da coluna " + col.title}
           {...api.menuButton("col", col.id, "column")}

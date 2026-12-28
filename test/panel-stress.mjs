@@ -44,7 +44,7 @@ try {
     await panel.waitFor();
     await p.evaluate(()=>document.fonts.ready);
     assert.equal(await p.locator(".item-tab").count(),25);
-    assert.equal(await p.locator(".ol-lista .ol-linha").count(),150);
+    assert.equal(await p.locator(".ol-list .ol-row").count(),150);
     assert.equal(await p.locator(".rich input").count(),50);
     for(const [width,height] of sizes) {
       const key=colorScheme+"-"+width+"x"+height;
@@ -61,7 +61,7 @@ try {
         if(title.clientHeight % parseFloat(getComputedStyle(title).lineHeight))errors.push("partial title");
         if(rect(footer).bottom>innerHeight+1 || rect(el).bottom>rect(footer).top+1) errors.push("footer");
         if(el.clientHeight<90) errors.push("viewport "+el.clientHeight);
-        for(const node of drawer.querySelectorAll(".path,.item-tabs,#current-item,.who,.rich,.ol-grupo,footer,.ProseMirror")) {
+        for(const node of drawer.querySelectorAll(".path,.item-tabs,#current-item,.who,.rich,.ol-group,footer,.ProseMirror")) {
           if(node.scrollWidth>node.clientWidth+1) errors.push(node.className+" overflow "+(node.scrollWidth-node.clientWidth));
         }
         for(const btn of drawer.querySelectorAll(".path button,footer button,.item-tabs>button")){
@@ -76,7 +76,7 @@ try {
       });
       if(colorScheme==="dark" && [280,640,761].includes(width))await p.locator(".detail").screenshot({path:"../stress-"+width+".png"});
       await panel.locator(".ProseMirror p").first().dblclick();
-      const bar=p.locator(".note-tools .ol-barra");
+      const bar=p.locator(".note-tools .ol-toolbar");
       await bar.waitFor();
       if(width<=760)await bar.locator("button[aria-expanded]").click();
       await p.waitForTimeout(60);
@@ -86,12 +86,12 @@ try {
       }))issues.push("toolbar");
       await p.keyboard.press("ArrowRight");
       await panel.evaluate(el=>{el.scrollTop=el.scrollHeight});
-      const last=await p.locator(".ol-centro").last().boundingBox();
+      const last=await p.locator(".ol-row-content").last().boundingBox();
       const bottom=await p.locator(".detail footer").boundingBox();
       if(last.y+last.height>bottom.y+1 || last.y<(await panel.boundingBox()).y-1)issues.push("last row");
       if(issues.length)failures.push([key,issues]);
     }
-    await p.locator(".ol-centro").last().click();
+    await p.locator(".ol-row-content").last().click();
     await p.getByLabel("Nome do item",{exact:true}).filter({visible:true}).waitFor();
     await p.waitForFunction(()=>document.querySelector(".who textarea").value==="Fotografia 150");
     await p.close();

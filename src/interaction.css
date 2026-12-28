@@ -2,7 +2,7 @@
   background: var(--hl);
   color: light-dark(#454d25, #e0edb9);
 }
-.desktop .ol-acao[aria-haspopup="menu"][aria-expanded="true"] {
+.desktop .ol-action[aria-haspopup="menu"][aria-expanded="true"] {
   background: var(--oliva-active);
   color: var(--accent);
 }
@@ -14,7 +14,7 @@
   flex-direction: column;
   color: var(--main);
   background: light-dark(white, #242622);
-  border: 1px solid var(--oliva-contorno);
+  border: 1px solid var(--oliva-border);
   border-radius: var(--radius-toolbar);
   box-shadow:
     0 8px 24px #30351f1c,
@@ -148,7 +148,7 @@ dialog.sheet {
   width: 15px;
   stroke-width: var(--stroke-small);
 }
-.sheet .choice + .ol-acao {
+.sheet .choice + .ol-action {
   margin-left: auto;
 }
 .sheet .field,
@@ -245,7 +245,7 @@ dialog.sheet {
   margin-top: 0;
   flex: 1;
 }
-.inline .ol-acao.secundaria {
+.inline .ol-action.secondary {
   min-height: 42px;
 }
 .sheet p + .inline,
@@ -258,7 +258,7 @@ dialog.sheet {
 .inline.column-choice {
   gap: 2px;
 }
-.column-choice + .ol-acao {
+.column-choice + .ol-action {
   margin-top: 12px;
   width: 100%;
 }
@@ -438,20 +438,20 @@ dialog.sheet {
 .mobile .undo {
   gap: 0;
 }
-.mobile .ol-acao.discreta,
-.mobile .ol-acao.ativa {
+.mobile .ol-action.quiet,
+.mobile .ol-action.active {
   height: 44px;
   width: 44px;
   min-width: 44px;
   padding: 10px;
 }
-.mobile .ol-acao svg,
+.mobile .ol-action svg,
 .mobile .symbol {
   width: 20px;
   height: 20px;
   stroke-width: var(--stroke-medium);
 }
-.mobile .row-tools .ol-acao svg {
+.mobile .row-tools .ol-action svg {
   color: light-dark(#818674, #b9bdb0);
 }
 .tabstrip {
@@ -462,7 +462,7 @@ dialog.sheet {
   scrollbar-width: none;
   scroll-padding: 14px;
 }
-.tabstrip button:not(.ol-acao) {
+.tabstrip button:not(.ol-action) {
   font-size: 15px;
   color: light-dark(#555942, #b9bdb0);
   flex: none;
@@ -496,7 +496,7 @@ dialog.sheet {
   margin: var(--space-inset) var(--space-inset) 5px;
   gap: 8px;
 }
-.mobile .card > header .ol-acao + .ol-acao {
+.mobile .card > header .ol-action + .ol-action {
   margin-left: -8px;
 }
 .mobile .card > header h2 {
@@ -539,7 +539,7 @@ dialog.sheet {
   gap: 0;
 }
 @media (pointer: fine) {
-  .mobile .row-tools .ol-acao {
+  .mobile .row-tools .ol-action {
     display: none;
   }
 }
@@ -614,7 +614,7 @@ dialog.sheet {
 .mobile .action-menu .choice {
   min-height: 44px;
 }
-.mobile .note .ol-barra {
+.mobile .note .ol-toolbar {
   padding: 3px;
   gap: 0;
   margin: 0;
@@ -660,8 +660,8 @@ dialog.sheet {
   width: 16px;
   height: 16px;
 }
-.mobile .ol-estrutura > button,
-.mobile .ol-estrutura .ol-centro {
+.mobile .ol-structure > button,
+.mobile .ol-structure .ol-row-content {
   min-height: 46px;
   font-size: 16px;
 }
@@ -699,7 +699,7 @@ dialog.sheet {
   font-size: 16px;
 }
 .mobile .sheet .bare,
-.mobile .sheet .ol-acao,
+.mobile .sheet .ol-action,
 .mobile .sheet .confirm,
 .mobile .sheet .tabs button {
   min-height: 44px;
@@ -824,54 +824,54 @@ dialog.sheet {
   color: var(--sub);
   font-weight: 500;
 }
-.desktop .ol-barra button[aria-expanded] {
+.desktop .ol-toolbar button[aria-expanded] {
   display: none;
 }
 .desktop .note {
   container-type: inline-size;
 }
 @container (max-width:268px) {
-  .desktop .note .ol-acao {
+  .desktop .note .ol-action {
     width: calc((100cqi - 29px) / 10);
     padding: 3px 2px;
   }
 }
-.mobile .note .ol-barra {
+.mobile .note .ol-toolbar {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   align-items: center;
   justify-items: center;
   overflow: visible;
 }
-.mobile .note .ol-barra .ol-acao {
+.mobile .note .ol-toolbar .ol-action {
   width: 100%;
   min-width: 0;
   height: 36px;
   padding: 8px;
   margin-left: 0;
 }
-.mobile .note .ol-acao:nth-child(5):before,
-.mobile .note .ol-acao:nth-child(8):before {
+.mobile .note .ol-action:nth-child(5):before,
+.mobile .note .ol-action:nth-child(8):before {
   display: none;
 }
-.mobile .note .ol-acao[data-tool="3"] {
+.mobile .note .ol-action[data-tool="3"] {
   order: 6;
 }
-.mobile .note .ol-acao[data-tool="6"] {
+.mobile .note .ol-action[data-tool="6"] {
   order: 7;
 }
-.mobile .note .ol-acao[data-tool="7"] {
+.mobile .note .ol-action[data-tool="7"] {
   order: 8;
 }
-.mobile .note .ol-acao[data-tool="8"] {
+.mobile .note .ol-action[data-tool="8"] {
   order: 9;
 }
-.mobile .note .ol-acao[data-tool="9"] {
+.mobile .note .ol-action[data-tool="9"] {
   order: 10;
 }
 .mobile
   .note
-  .ol-barra:has([aria-expanded="false"])
+  .ol-toolbar:has([aria-expanded="false"])
   [data-tool]:not(
     [data-tool="0"],
     [data-tool="1"],
@@ -881,10 +881,10 @@ dialog.sheet {
   ) {
   display: none;
 }
-.mobile .note .ol-barra:has([aria-expanded="true"]) {
+.mobile .note .ol-toolbar:has([aria-expanded="true"]) {
   box-shadow: 0 2px 4px #38392c0a;
 }
-.mobile .note .ol-barra:has([aria-expanded="true"]) button[aria-expanded] {
+.mobile .note .ol-toolbar:has([aria-expanded="true"]) button[aria-expanded] {
   background: var(--oliva-active);
 }
 .mobile .sheet .search-field input {
@@ -983,14 +983,14 @@ dialog.sheet {
 .search-sheet .search-field input {
   min-width: 0;
 }
-.app .search-sheet .search-field .ol-acao {
+.app .search-sheet .search-field .ol-action {
   margin: -10px -7px -10px 0;
   width: 32px;
   height: 32px;
   min-height: 32px;
   padding: 7px;
 }
-.app .search-sheet .search-field .ol-acao svg {
+.app .search-sheet .search-field .ol-action svg {
   width: 18px;
   height: 18px;
   stroke-width: var(--stroke-regular);

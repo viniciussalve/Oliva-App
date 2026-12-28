@@ -55,9 +55,9 @@ try {
     const detailRadii = {
       ".detail": 0,
       ".type-trigger": 6,
-      ".ol-barra": 12,
-      ".ol-barra .ol-acao": 6,
-      ".ol-estrutura .ol-linha": 8,
+      ".ol-toolbar": 12,
+      ".ol-toolbar .ol-action": 6,
+      ".ol-structure .ol-row": 8,
       ".rich input[type=checkbox]": phone ? 6 : 4,
     };
     const openPanel = async () => {
@@ -122,23 +122,23 @@ try {
           tabs: rect(".item-tabs").height,
           content: after(".item-tabs", ".who"),
           typeGap: rect(".who h1").left - rect(".type-trigger").right,
-          toolbarGap: after(".type-trigger", ".ol-barra"),
-          toolbarHeight: rect(".ol-barra").height,
-          editorGap: after(".ol-barra", ".rich"),
+          toolbarGap: after(".type-trigger", ".ol-toolbar"),
+          toolbarHeight: rect(".ol-toolbar").height,
+          editorGap: after(".ol-toolbar", ".rich"),
           titleGap: after(".rich p", ".rich h3"),
           taskGap: after(".rich li", ".rich li+li"),
           structure: after(".note", ".structure"),
-          list: after(".map-frame", ".ol-lista"),
+          list: after(".map-frame", ".ol-list"),
           countGap: rect(".card .count").left - rect(".card h2").right,
           newColumnAction: !!document.querySelector(
-            ".topbar .actions :is(.primaria,i)",
+            ".topbar .actions :is(.primary,i)",
           ),
-          subrow: rect(".ol-lista .ol-linha").height,
+          subrow: rect(".ol-list .ol-row").height,
           panel: rect(".detail").width,
           search: rect(".actions .search").width,
           toolsFit:
-            document.querySelector(".ol-barra").scrollWidth <=
-            rect(".ol-barra").width + 1,
+            document.querySelector(".ol-toolbar").scrollWidth <=
+            rect(".ol-toolbar").width + 1,
         };
       });
       assert.deepEqual(layout, {

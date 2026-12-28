@@ -14,9 +14,9 @@ import {
   ShieldCheckIcon,
   ArrowPathIcon,
 } from "@heroicons/react/24/outline";
-import { IconBtn, Symbol as ItemSymbol } from "./ui";
+import { IconButton, Symbol as ItemSymbol } from "./ui";
 import { column, walk } from "./model";
-import { snapshot, propose, reviewChildren } from "./agentDraft";
+import { snapshot, propose, reviewChildren } from "./agent-draft";
 import "./agent.css";
 
 const desktop = window.olivaDesktop;
@@ -215,7 +215,7 @@ export function AgentGuide({ panel, agent, close }) {
     >
       <header className="path">
         <h2>Conectar IA</h2>
-        <IconBtn icon={XMarkIcon} label="Fechar painel" onClick={close} />
+        <IconButton icon={XMarkIcon} label="Fechar painel" onClick={close} />
       </header>
       <div className="details-scroll">
         {!desktop ? (

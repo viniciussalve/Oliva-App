@@ -44,7 +44,7 @@ function destinationAt(x, y, source, column, index, locked) {
   }
   if (listRow) return null;
   let row = over?.closest("[data-node]");
-  if (!row && over?.closest(".tree, .ol-lista")) {
+  if (!row && over?.closest(".tree, .ol-list")) {
     // O intervalo de 2 px entre as linhas também aceita a soltura.
     row =
       document.elementFromPoint(x, y - 2)?.closest("[data-node]") ||
@@ -101,7 +101,7 @@ export function useDrag(item, api, column = false) {
     moved.current = false;
     if (
       (column && api.columnCount < 2) ||
-      e.target.closest(".expand, .ol-acao")
+      e.target.closest(".expand, .ol-action")
     )
       return;
     const row = e.currentTarget;
@@ -109,12 +109,12 @@ export function useDrag(item, api, column = false) {
     if (
       e.pointerType === "touch" &&
       !row.matches("header") &&
-      !e.target.closest(".row-type, .ol-centro, .choice")
+      !e.target.closest(".row-type, .ol-row-content, .choice")
     )
       return;
     // Manter a captura no botão de conteúdo preserva seu clique normal.
     const capture =
-      e.target.closest(".node-name, .row-type, .ol-centro, .choice") || row;
+      e.target.closest(".node-name, .row-type, .ol-row-content, .choice") || row;
     const surface = row.closest("dialog") || row.closest(".app");
     const origin = row.closest("[data-node],[data-list-col],[data-col]");
     const { pointerId, clientX: x0, clientY: y0 } = e;

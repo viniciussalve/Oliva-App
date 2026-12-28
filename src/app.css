@@ -61,7 +61,7 @@ select {
   --main: light-dark(#383b2e, #eceee6);
   --accent: light-dark(#5d653b, #c0d18f);
   --hl: light-dark(#ebeedc, #3a422e);
-  --oliva-destaque: var(--accent);
+  --oliva-accent: var(--accent);
   --oliva-ink: var(--main);
   position: relative;
   display: flex;
@@ -107,26 +107,26 @@ select {
 .app :is(button, select, a):focus-visible {
   outline-offset: -2px;
 }
-.app .ol-acao {
+.app .ol-action {
   border-radius: var(--radius-control);
   font-weight: 600;
 }
-.app .ol-acao.discreta {
+.app .ol-action.quiet {
   color: light-dark(#616651, #b9bdb0);
   border-radius: var(--radius-compact);
 }
-.app .topbar .actions .ol-acao {
+.app .topbar .actions .ol-action {
   border-radius: var(--radius-control);
 }
 .app .type-trigger,
-.app .ol-tipo,
+.app .ol-type,
 .app .crumbs button {
   border-radius: var(--radius-compact);
 }
-.app .ol-estrutura .ol-linha {
+.app .ol-structure .ol-row {
   border-radius: var(--radius-list);
 }
-.app .ol-acao.ativa {
+.app .ol-action.active {
   border-radius: var(--radius-compact);
   background: light-dark(#dce0c9, #474f39);
 }
@@ -331,12 +331,12 @@ select {
 .undo {
   gap: var(--space-control);
 }
-.desktop .undo .ol-acao {
+.desktop .undo .ol-action {
   width: 36px;
   min-height: 36px;
   padding: 8px;
 }
-.desktop .actions .ol-acao svg {
+.desktop .actions .ol-action svg {
   width: 20px;
   height: 20px;
   stroke-width: var(--stroke-medium);
@@ -419,7 +419,7 @@ kbd {
     0 0 0 1px var(--line),
     0 3px 12px #0001;
 }
-.app .board-nav .ol-acao {
+.app .board-nav .ol-action {
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -462,13 +462,13 @@ kbd {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.desktop .card > header .ol-acao {
+.desktop .card > header .ol-action {
   min-height: 30px;
   width: 30px;
   padding: 5px;
   margin: -5px;
 }
-.card > header .ol-acao svg {
+.card > header .ol-action svg {
   width: 20px;
   height: 20px;
   stroke-width: var(--stroke-medium);
@@ -696,7 +696,7 @@ kbd {
   letter-spacing: 0;
 }
 [data-node],
-[data-node] :is(.node-name, .ol-centro),
+[data-node] :is(.node-name, .ol-row-content),
 .card > header[data-movable],
 .column-choice,
 .column-choice .choice {
@@ -709,7 +709,7 @@ kbd {
   touch-action: none;
 }
 .mobile .entry .row-type { touch-action: none; }
-.mobile :is(.column-choice .choice, .structure .ol-centro) { touch-action: pan-y; }
+.mobile :is(.column-choice .choice, .structure .ol-row-content) { touch-action: pan-y; }
 .card,
 .column-choice,
 .tabstrip [data-tab-col] {
@@ -736,7 +736,7 @@ kbd {
   padding: 6px 10px;
   font-weight: 600;
   background: light-dark(white, #242622);
-  border: 1px solid var(--oliva-contorno);
+  border: 1px solid var(--oliva-border);
   border-radius: var(--radius-list);
   box-shadow: 0 4px 16px #25291e24;
 }
@@ -877,11 +877,11 @@ kbd {
   padding: 5px 9px 5px var(--space-page);
   gap: var(--oliva-gap-10);
 }
-.desktop .path .ol-acao {
+.desktop .path .ol-action {
   padding: 5px;
   margin-inline: -3px;
 }
-.desktop .path .ol-acao svg {
+.desktop .path .ol-action svg {
   width: 22px;
   height: 22px;
   stroke-width: var(--stroke-large);
@@ -995,13 +995,13 @@ kbd {
   border-radius:var(--radius-toolbar);
   box-shadow:0 3px 12px #0002,0 0 0 1px var(--line);
 }
-.note .note-tools .ol-barra {position:relative; top:0}
+.note .note-tools .ol-toolbar {position:relative; top:0}
 .note [data-empty-tools] {position:absolute;right:0;top:0;z-index:1;color:var(--sub)}
 .note .ProseMirror::selection, .note .ProseMirror *::selection {
   background-color:var(--accent);
   color:light-dark(white,#23281b);
 }
-.app .note .ol-barra {
+.app .note .ol-toolbar {
   padding: 3px 4px;
   gap: 1px;
   max-width: 100%;
@@ -1016,20 +1016,20 @@ kbd {
   scrollbar-width: none;
   overscroll-behavior-x: contain;
 }
-.note .ol-acao {
+.note .ol-action {
   flex: none;
   min-height: 24px;
   width: 24px;
   padding: 3px;
   border-radius: var(--radius-compact);
 }
-.note .ol-acao:nth-child(5),
-.note .ol-acao:nth-child(8) {
+.note .ol-action:nth-child(5),
+.note .ol-action:nth-child(8) {
   margin-left: 6px;
   position: relative;
 }
-.note .ol-acao:nth-child(5):before,
-.note .ol-acao:nth-child(8):before {
+.note .ol-action:nth-child(5):before,
+.note .ol-action:nth-child(8):before {
   content: "";
   position: absolute;
   width: 1px;
@@ -1037,12 +1037,12 @@ kbd {
   left: -4px;
   background: light-dark(#d7d9c8, #363931);
 }
-.note .ol-acao svg {
+.note .ol-action svg {
   width: 18px;
   height: 18px;
   stroke-width: var(--stroke-regular);
 }
-.note .ol-acao.ativa {
+.note .ol-action.active {
   color: light-dark(#3f452a, #e0edb9);
 }
 .rich {
@@ -1258,24 +1258,24 @@ kbd {
   fill: var(--hl);
   stroke: var(--accent);
 }
-.app .ol-estrutura > button {
+.app .ol-structure > button {
   padding-right: 2px;
   font-weight: 600;
   font-size: 16px;
 }
-.app .ol-estrutura > div:not(.ol-grupo) {
+.app .ol-structure > div:not(.ol-group) {
   font-size: 14px;
 }
-.app .ol-estrutura .ol-lista {
+.app .ol-structure .ol-list {
   gap: var(--space-row);
   margin: 3px 0 0;
 }
-.app .ol-estrutura .ol-centro {
+.app .ol-structure .ol-row-content {
   font-weight: 600;
   padding: 6px 0;
   min-height: 32px;
 }
-.app .ol-estrutura .ol-seta {
+.app .ol-structure .ol-arrow {
   color: light-dark(#888e74, #b9bdb0);
 }
 .structure [data-node] {
@@ -1309,7 +1309,7 @@ kbd {
   }
   .desktop .entry:not(.chosen):hover:not(:has(> .guide-hit:hover)),
   .choice:not(:disabled):hover,
-  .app .ol-acao.discreta:not(:disabled):hover,
+  .app .ol-action.quiet:not(:disabled):hover,
   .add-child:hover {
     background: light-dark(#f4f5ed, #30332c);
   }
@@ -1758,7 +1758,7 @@ kbd {
 /* Keep the scrollbar geometry stable. Touch devices retain native scrolling. */
 @media (any-hover: hover) and (forced-colors: none) {
   .app :is(.scroll-tree, .details-scroll, .sheet-scroll, .branch-map,
-    .menu-scroll, .all-icons, .type-options, .ol-conteudo, textarea, .item-tabs [role="tablist"]) {
+    .menu-scroll, .all-icons, .type-options, .ol-content, textarea, .item-tabs [role="tablist"]) {
     --scroll-ink: transparent;
     scrollbar-width: thin;
     scrollbar-color: var(--scroll-ink) transparent;
@@ -1777,7 +1777,7 @@ kbd {
       &::-webkit-scrollbar-thumb:active { background: var(--sub); }
     }
   }
-  .app :is(.ol-barra, .tabstrip) {
+  .app :is(.ol-toolbar, .tabstrip) {
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
     transition: scrollbar-color 120ms ease-out;

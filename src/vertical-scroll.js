@@ -1,5 +1,5 @@
 const areas =
-  ".scroll-tree,.details-scroll,.sheet-scroll,.branch-map,.menu-scroll,.all-icons,.type-options,.ol-conteudo,textarea";
+  ".scroll-tree,.details-scroll,.sheet-scroll,.branch-map,.menu-scroll,.all-icons,.type-options,.ol-content,textarea";
 
 export function watchVerticalScroll() {
   const events = new AbortController();

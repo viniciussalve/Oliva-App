@@ -35,7 +35,7 @@ try {
     );
     await p.locator(".ProseMirror").click();
     await p.keyboard.type("Teste de abas");
-    const bar = p.locator(".note .ol-barra");
+    const bar = p.locator(".note .ol-toolbar");
     assert(!await bar.isVisible());
     const y=(await p.locator(".ProseMirror").boundingBox()).y;
     await p.keyboard.press("Control+a");

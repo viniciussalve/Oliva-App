@@ -61,7 +61,7 @@ try {
         ),
       [a, b],
     );
-  assert.equal(await gap(".ol-barra", ".ProseMirror"), 28);
+  assert.equal(await gap(".ol-toolbar", ".ProseMirror"), 28);
   await btn("Próximo item").click();
   assert.equal(await field.inputValue(), "Novo site");
   await btn("Item anterior").click();

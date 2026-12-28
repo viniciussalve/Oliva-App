@@ -12,7 +12,7 @@ import {
   QueueListIcon,
   ViewColumnsIcon,
 } from "@heroicons/react/24/outline";
-import { IconBtn } from "./ui";
+import { IconButton } from "./ui";
 
 const native = [
   [
@@ -69,14 +69,14 @@ export function ColumnTemplates({ api }) {
         </button>
         {t.id && (
           <>
-            <IconBtn
+            <IconButton
               label={"Renomear modelo " + t.title}
               icon={PencilSquareIcon}
               onClick={() =>
                 api.dialog({ kind: "renameTemplate", template: t })
               }
             />
-            <IconBtn
+            <IconButton
               label={"Excluir modelo " + t.title}
               icon={TrashIcon}
               onClick={() =>

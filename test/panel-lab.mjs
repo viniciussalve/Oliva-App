@@ -9,8 +9,8 @@ try{
   await p.goto(new URL("../../../outputs/Oliva-Exemplos.html",import.meta.url).href);
   const f=p.frameLocator("iframe");
   for(const [i,selector,count] of [
-    [0,".ol-centro",3],[1,".who textarea",1],[2,".rich input",50],
-    [3,".ol-centro",150],[4,".item-tab",25],[5,".ol-centro",150]
+    [0,".ol-row-content",3],[1,".who textarea",1],[2,".rich input",50],
+    [3,".ol-row-content",150],[4,".item-tab",25],[5,".ol-row-content",150]
   ]){
     await p.locator("nav button").nth(i).click();
     await f.locator("#current-item").waitFor();

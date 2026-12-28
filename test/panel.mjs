@@ -87,7 +87,7 @@ try {
   assert.equal(await diagram.locator(".pele-node").count(), 3);
   assert.equal(await diagram.locator(".pele-edge").count(), 2);
   assert.equal(
-    await p.locator(".map-frame + .ol-lista [data-node]").count(),
+    await p.locator(".map-frame + .ol-list [data-node]").count(),
     2,
   );
   await checkVisibleIcons(p);
@@ -228,7 +228,7 @@ try {
   await diagram.waitFor();
   await settle();
   assert.equal(await diagram.locator(".pele-node").count(), 34);
-  assert.equal(await p.locator(".ol-lista [data-node]").count(), 85);
+  assert.equal(await p.locator(".ol-list [data-node]").count(), 85);
   assert(
     await diagram.locator('[data-id="n0"]').evaluate((n) => {
       const root = n.getBoundingClientRect(),

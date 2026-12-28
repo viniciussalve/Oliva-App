@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, types, readBackup } from "../src/model.js";
-import { propose, snapshot, reviewChildren } from "../src/agentDraft.js";
+import { propose, snapshot, reviewChildren } from "../src/agent-draft.js";
 
 test("review preserves order and shows moved rows only once at their origin", () => {
   const items = [..."abcdef"].map(id => ({id, items:[]}));
