@@ -45,6 +45,18 @@ Compare o valor de `Hash` com o [SHA-256 da mesma versão](https://github.com/vi
 | **Ctrl + Z** / **Ctrl + Shift + Z** | Desfazer ou refazer |
 | **Esc** | Fechar o menu ou painel aberto |
 
+### Atalhos de coluna na próxima versão
+
+Clique no cabeçalho da coluna ou use **Tab** para selecioná-la. Os atalhos de itens e a edição de texto têm prioridade. A cópia de uma coluna fica no Oliva apenas enquanto você trabalha no mesmo espaço.
+
+| Atalho | Ação |
+| --- | --- |
+| **Ctrl + D** | Duplicar a coluna à direita |
+| **Ctrl + C** | Copiar a coluna e seus itens |
+| **Ctrl + V** | Colar à direita da coluna selecionada |
+| **Ctrl + X** | Marcar a coluna para mover com **Ctrl + V**. **Esc** cancela |
+| **Ctrl + R** | Substituir os itens da coluna pelo conteúdo copiado, após confirmação. O título e a posição são mantidos |
+
 ## Escrever no Oliva 1.0.25
 
 Abra uma nota e clique em **Modo de escrita** para concentrar a tela no texto. Pressione **Esc** para voltar ao quadro. O botão **Aa** abre as ferramentas de formatação e o contador mostra quantas palavras você selecionou.

@@ -229,6 +229,7 @@ export function ActionMenu({ title, anchor, close, children }) {
     <div
       ref={ref}
       id="action-menu"
+      data-source={anchor.source}
       role="menu"
       className="action-menu"
       aria-label={title}

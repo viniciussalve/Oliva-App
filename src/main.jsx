@@ -34,6 +34,8 @@ import {
   MagnifyingGlassIcon,
   ViewColumnsIcon,
   DocumentDuplicateIcon,
+  ScissorsIcon,
+  ArrowPathRoundedSquareIcon,
   PencilSquareIcon,
   TrashIcon,
   ArrowDownTrayIcon,
@@ -70,6 +72,7 @@ import {
   savePosition,
 } from "./storage";
 import { useBatch } from "./batch";
+import { useColumnClipboard } from "./column-clipboard";
 import { BoardColumn, PanelRow } from "./board";
 import { Drawer } from "./drawer";
 import { BranchMap } from "./diagram";
@@ -476,6 +479,9 @@ function App({ initial, showSpaces, sessionHistory }) {
         ?.scrollIntoView({ block: "nearest", inline }),
     );
   };
+  const columns = useColumnClipboard({
+    book, index, closed, setClosed, canvas, agent, batch, commit, finish, dialog, notify, showCol,
+  });
   function reveal(id) {
     nextPaint(() =>
       document
@@ -654,7 +660,7 @@ function App({ initial, showSpaces, sessionHistory }) {
     };
   }, [book, active, selected, closed, tabs, retrySave]);
   function snapshot() {
-    return preview?.before ?? { book, selected, active, closed };
+    return preview?.before ?? { book, selected, active, closed, spot, tabs };
   }
   function commit(b, group = null) {
     if(!agent.matches(b)){finish();notify('Conclua a revisão antes de alterar essa coluna.');return false}
@@ -692,6 +698,8 @@ function App({ initial, showSpaces, sessionHistory }) {
     setBook(snap.book);
     setClosed(snap.closed);
     setActive(snap.active);
+    focusColumn(snap.spot ?? null);
+    if (snap.tabs) setTabs(snap.tabs);
     pick(snap.selected);
     finish();
     refresh((v) => v + 1);
@@ -724,7 +732,7 @@ function App({ initial, showSpaces, sessionHistory }) {
   function duplicate(id) {
     const n = index.get(id),
       clone = copy(n.item);
-    if (n.parent) itemMotion([clone]);
+    itemMotion([clone]);
     const folds = new Set(closed);
     function copyFolds(source, target) {
       if (closed.has(source.id)) folds.add(target.id);
@@ -732,13 +740,12 @@ function App({ initial, showSpaces, sessionHistory }) {
     }
     copyFolds(n.item, clone);
     if (folds.size !== closed.size) setClosed(folds);
-    change((map, b) => {
+    change((map) => {
       const r = map.get(id),
-        list = r.parent?.items || b.cols;
+        list = r.parent.items;
       list.splice(list.indexOf(r.item) + 1, 0, clone);
     });
-    if (!n.parent) showCol(clone.id);
-    notify(n.parent ? "Item duplicado" : "Coluna duplicada", true, true);
+    notify("Item duplicado", true, true);
   }
   function remove(id) {
     const target = index.get(id);
@@ -827,6 +834,7 @@ function App({ initial, showSpaces, sessionHistory }) {
   }
   useEffect(() => {
     const key = (e) => {
+      if (e.defaultPrevented || e.isComposing) return;
       if (
         !modal &&
         isPanel &&
@@ -877,6 +885,11 @@ function App({ initial, showSpaces, sessionHistory }) {
         e.preventDefault();
         return;
       }
+      if (!panelOpen && !editingColumn && !installing &&
+          !document.querySelector(".is-moving") && columns.handle(e,spot)) {
+        e.preventDefault();
+        return;
+      }
       const cmd = e.ctrlKey || e.metaKey;
       if (cmd && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -923,6 +936,7 @@ function App({ initial, showSpaces, sessionHistory }) {
     positions.current.clear();
     batch.clear();
     batch.clip.current = [];
+    columns.reset();
     commit(b);
     pick(null);
     setClosed(new Set());
@@ -946,6 +960,7 @@ function App({ initial, showSpaces, sessionHistory }) {
     locked:agent.locked,
     nova,
     focusColumn,
+    cutId:columns.cutId,
     spot,
     editingColumn,
     finishTitle(id, text) {
@@ -1208,6 +1223,17 @@ function App({ initial, showSpaces, sessionHistory }) {
           </Sheet>
         );
       }
+      case "replaceColumn":
+        return (
+          <Sheet title="Substituir conteúdo?" close={finish}>
+            <p>Os itens, notas e anexos de “{target.title}” serão substituídos por uma cópia do conteúdo de “{columns.source.title}”. O nome e a posição da coluna serão mantidos.</p>
+            <div className="inline">
+              <ActionButton onClick={finish}>Cancelar</ActionButton>
+              <button ref={smoothCorners} className="confirm red"
+                onClick={()=>columns.run("replace",id,true)}>Substituir conteúdo</button>
+            </div>
+          </Sheet>
+        );
       case "col":
       case "item":
         if (
@@ -1323,13 +1349,24 @@ function App({ initial, showSpaces, sessionHistory }) {
                 Colar abaixo
               </Choice>
             )}
-            <Choice
-              role={role}
-              icon={DocumentDuplicateIcon}
-              action={() => duplicate(id)}
-            >
-              {colMode ? "Duplicar coluna" : "Duplicar item"}
-            </Choice>
+            {colMode ? <>
+              <hr/>
+              {[
+                ["duplicate","Duplicar coluna",DocumentDuplicateIcon,"D"],
+                ["copy","Copiar coluna",ClipboardDocumentIcon,"C"],
+                ["cut","Recortar coluna",ScissorsIcon,"X"],
+                ["paste","Colar à direita",ClipboardIcon,"V",!columns.available],
+                ["replace","Substituir conteúdo",ArrowPathRoundedSquareIcon,"R",!columns.source],
+              ].map(([action,label,icon,key,disabled])=>
+                <Choice key={action} role={role} icon={icon} disabled={disabled}
+                  action={()=>columns.run(action,id)}
+                  after={floating && <kbd aria-hidden="true">Ctrl+{key}</kbd>}>
+                  {label}
+                </Choice>
+              )}
+            </> : <Choice role={role} icon={DocumentDuplicateIcon} action={()=>duplicate(id)}>
+              Duplicar item
+            </Choice>}
             <hr />
             <Choice
               role={role}
@@ -1613,6 +1650,7 @@ function App({ initial, showSpaces, sessionHistory }) {
                 onClick={() => {
                   batch.clear();
                   setGallery(false);
+                  focusColumn(c.id);
                   setActive(c.id);
                 }}
               >

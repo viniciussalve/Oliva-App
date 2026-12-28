@@ -256,8 +256,20 @@ export function BoardColumn({ col, api }) {
     <section
       ref={smoothCorners}
       className="card"
+      tabIndex={0}
+      aria-keyshortcuts="Control+D Control+C Control+V Control+X Control+R"
       data-focus-col={api.spot === col.id || undefined}
-      onClickCapture={() => api.focusColumn(col.id)}
+      data-column-cut={api.cutId === col.id || undefined}
+      onFocus={e=>{
+        if(e.target===e.currentTarget){
+          api.batch.clear();
+          api.focusColumn(col.id);
+        }
+      }}
+      onClickCapture={e=>{
+        api.focusColumn(col.id);
+        if (!e.target.closest("[data-node]")) api.batch.clear();
+      }}
       aria-label={col.title}
       data-col={col.id}
     >

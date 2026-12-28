@@ -1486,6 +1486,14 @@ kbd {
 .desktop .card[data-focus-col][data-lisse] {
   box-shadow: 0 0 0 1.75px var(--card-edge);
 }
+.board .card[data-column-cut] {
+  outline: 2px dashed var(--accent);
+  outline-offset: -3px;
+}
+.board .card[data-column-cut] .scroll-tree { opacity: .6 }
+@media (prefers-reduced-motion: no-preference) {
+  .board .card .scroll-tree { transition: opacity 130ms ease }
+}
 .app .search kbd {
   font-size: 11px;
   line-height: 18px;
