@@ -29,11 +29,26 @@
   scrollbar-width: thin;
 }
 .action-menu .choice {
-  min-height: 32px;
+  min-height: 36px;
   border-radius: var(--radius-compact);
-  padding: 6px 8px;
-  gap: 8px;
+  padding: 6px 10px;
+  gap: 10px;
   line-height: 20px;
+}
+.menu-sheet .choice {
+  gap: 12px;
+}
+:is(.menu-sheet, .action-menu) .choice > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.action-menu .choice[aria-checked="true"] {
+  color: var(--accent);
+  font-weight: 600;
+  background: var(--soft);
+}
+.action-menu .choice:focus-visible {
+  outline-offset: -2px;
 }
 .action-menu .choice svg {
   width: 16px;
@@ -683,7 +698,9 @@ dialog.sheet {
   min-width: 70px;
   text-align: right;
 }
-.mobile dialog.sheet.search-sheet{max-height:min(78dvh,calc(var(--vh,100dvh) - 16px))}
+.mobile dialog.sheet.search-sheet {
+  height: min(78dvh, calc(var(--vh, 100dvh) - 16px));
+}
 .mobile dialog.sheet {
   margin: auto 0 0 0;
   inset: auto 0 max(0px, calc(100dvh - var(--vh, 100dvh))) 0;
@@ -929,12 +946,59 @@ dialog.sheet {
 .toast button {
   pointer-events: auto;
 }
-.desktop dialog.sheet.search-sheet {max-height:min(560px,72dvh);
+.desktop dialog.sheet.search-sheet {
+  height: min(560px, 80dvh);
   width: min(600px, calc(100% - 40px));
 }
+.search-sheet .sheet-body {
+  height: 100%;
+}
+.sheet.search-sheet .search-field {
+  flex: none;
+  width: auto;
+  margin: 4px var(--space-page) 10px;
+  gap: 9px;
+}
+.search-sheet .search-field > svg {
+  color: var(--sub);
+}
+.search-sheet .sheet-scroll {
+  flex: 1;
+  padding: 2px 10px calc(12px + var(--safe, 0px));
+  scroll-padding-block: 4px;
+}
 .app .search-sheet .choice {
-  gap: 14px;
-  padding-inline: 12px;
+  gap: 10px;
+  padding: 8px 10px;
+}
+.search-sheet .choice strong {
+  font-weight: 550;
+  line-height: 1.4;
+}
+.search-sheet .choice small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app .search-sheet .choice[aria-selected="true"],
+.type-options button[aria-selected="true"] {
+  background: var(--hl);
+  color: var(--accent);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.search-sheet [role="status"] {
+  text-align: center;
+  padding: clamp(12px, 6vh, 44px) 10px;
+}
+.search-sheet [role="status"] strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--main);
+  font-size: 15px;
+}
+.search-sheet .bare {
+  margin: 8px auto;
 }
 .search-sheet .choice > span:not(.avatar) {
   min-width: 0;
@@ -942,6 +1006,7 @@ dialog.sheet {
 }
 .search-sheet .choice > .symbol,
 .search-sheet .choice > .avatar {
+  margin: 0;
   width: 22px;
   height: 22px;
   flex: none;
@@ -950,10 +1015,8 @@ dialog.sheet {
 .search-sheet .type-options {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  max-height: 144px;
-  overflow: auto;
-  margin: 0 0 12px;
+  gap: 6px;
+  margin: 0 10px 8px;
 }
 .type-options button {
   display: flex;
@@ -972,10 +1035,13 @@ dialog.sheet {
   flex: none;
   stroke-width: var(--stroke-small);
 }
-.type-options button:is(:hover, .current, :active) {
+.type-options button:is(:hover, :active) {
   background: var(--hl);
 }
 .mobile .type-options button {
+  flex: 1 0 auto;
+  max-width: 100%;
+  justify-content: center;
   min-height: 44px;
 }
 @media (prefers-reduced-motion: no-preference) {

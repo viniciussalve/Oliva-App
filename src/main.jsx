@@ -1197,6 +1197,7 @@ function App({ initial, showSpaces, sessionHistory }) {
               >
                 Duplicar
               </Choice>
+              <hr />
               <Choice
                 role={role}
                 danger
@@ -1255,6 +1256,7 @@ function App({ initial, showSpaces, sessionHistory }) {
                 Alterar tipo
               </Choice>
             )}
+            {!colMode && <hr />}
             {colMode && target.items.length > 0 && (
               <Choice
                 role={role}

@@ -24,7 +24,9 @@ try {
     node.evaluate((el) => el.getBoundingClientRect().toJSON());
   async function check(anchor, name, above = false) {
     await menu.waitFor();
-    await menu.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+    await menu.evaluate((el) =>
+      Promise.all(el.getAnimations().map((a) => a.finished)),
+    );
     await checkVisibleIcons(p);
     assert.equal(await menu.getAttribute("aria-label"), name);
     assert.equal(await p.locator("dialog[open]").count(), 0);
@@ -41,7 +43,7 @@ try {
     assert.equal(above ? a.top - m.bottom : m.top - a.bottom, 4);
     assert(m.right >= a.left && m.left <= a.right);
   }
-  await panel.waitFor({state:"detached"});
+  await panel.waitFor({ state: "detached" });
   await p.evaluate(() => document.fonts.ready);
   await button("Hierarquia visual").dblclick();
   await hidden();
@@ -52,7 +54,14 @@ try {
   await p.locator(".board").evaluate((el) => (el.scrollLeft = el.scrollWidth));
   await p.mouse.move(20, 32);
   await checkVisibleIcons(p);
-  assert.equal((await rect(p.locator(".rich.empty"))).height, 39);
+  const emptyNote = p.locator(".rich.empty");
+  const editor = emptyNote.locator(".ProseMirror");
+  const lineHeight = await editor.evaluate((el) =>
+    parseFloat(getComputedStyle(el).lineHeight),
+  );
+  assert(Math.abs((await rect(emptyNote)).height - lineHeight - 15) < 0.1);
+  await editor.click();
+  await button("Ferramentas da nota").click();
   assert.equal((await rect(p.locator(".ol-toolbar"))).height, 30);
   assert.equal((await rect(p.locator(".ol-toolbar"))).width, 269);
   assert.equal(
@@ -65,7 +74,8 @@ try {
     22,
   );
   await screenshot("references");
-  await button("Fechar painel").click();await panel.waitFor({state:"detached"});
+  await button("Fechar painel").click();
+  await panel.waitFor({ state: "detached" });
   await column.click();
   await check(column, "Referências");
   assert.doesNotMatch(await menu.innerText(), /Esquerda|Direita|Mover/);
@@ -80,7 +90,7 @@ try {
   await brief.click({ button: "right" });
   assert.doesNotMatch(await menu.innerText(), /Mover|Subir|Descer/);
   await check(row, "Briefing");
-  await panel.waitFor({state:"detached"});
+  await panel.waitFor({ state: "detached" });
   await screenshot("item-menu");
   await p.keyboard.press("ArrowDown");
   assert(
@@ -96,6 +106,11 @@ try {
   assert.equal(await p.locator(".who textarea").inputValue(), "Briefing");
   await button("Alterar tipo · Arquivo").click();
   await check(button("Alterar tipo · Arquivo"), "Tipo do item");
+  assert(
+    await menu
+      .locator('[aria-checked="true"]')
+      .evaluate((el) => el === document.activeElement),
+  );
   await p.keyboard.press("Escape");
   await hidden();
   assert(await panel.isVisible());
@@ -108,7 +123,14 @@ try {
   assert.equal(await brief.count(), 0);
   await hidden();
   await button("Expandir Novo site").click();
-  await brief.evaluate(el => Promise.all(el.closest(".branch").getAnimations().map(a => a.finished)));
+  await brief.evaluate((el) =>
+    Promise.all(
+      el
+        .closest(".branch")
+        .getAnimations()
+        .map((a) => a.finished),
+    ),
+  );
   await brief.click({ button: "right" });
   await check(row, "Briefing");
   await p.keyboard.press("F2");
@@ -131,7 +153,7 @@ try {
     .first()
     .evaluate((el) => (el.scrollTop = 0));
   await hidden();
-  await column.scrollIntoViewIfNeeded();
+  await p.locator(".board").evaluate((el) => (el.scrollLeft = el.scrollWidth));
   await column.click();
   await check(column, "Referências");
   await p.locator(".board").evaluate((el) => (el.scrollLeft = 0));

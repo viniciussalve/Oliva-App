@@ -72,7 +72,7 @@ export function Mark() {
     </span>
   );
 }
-export function Sheet({ title, close, children, extra, kind = "" }) {
+export function Sheet({ title, close, children, extra, controls, kind = "" }) {
   const ref = useRef();
   useLayoutEffect(() => {
     const n = ref.current;
@@ -108,6 +108,7 @@ export function Sheet({ title, close, children, extra, kind = "" }) {
           {extra}
           <IconButton icon={XMarkIcon} label="Fechar janela" onClick={close} />
         </header>
+        {controls}
         <div className="sheet-scroll">{children}</div>
       </div>
     </dialog>
@@ -148,7 +149,11 @@ export function ActionMenu({ title, anchor, close, children }) {
       ) +
       "px " +
       (up ? "bottom" : "top");
-    menu.querySelector("button:enabled")?.focus({ preventScroll: true });
+    const initial =
+      menu.querySelector('button:enabled[aria-checked="true"]') ??
+      menu.querySelector("button:enabled");
+    initial?.focus({ preventScroll: true });
+    initial?.scrollIntoView({ block: "nearest" });
 
     function outside(event) {
       if (menu.contains(event.target)) return;
@@ -181,7 +186,7 @@ export function ActionMenu({ title, anchor, close, children }) {
 
   if (!anchor)
     return (
-      <Sheet title={title} close={close}>
+      <Sheet title={title} close={close} kind="menu-sheet">
         {children}
       </Sheet>
     );
@@ -494,19 +499,20 @@ export function TypeForm({ types, submit, close }) {
     </Sheet>
   );
 }
-export function Result({ entry, choose, catalog }) {
+export function Result({ entry, choose, catalog, option }) {
   const { item, path } = entry;
   return (
     <button
       ref={smoothCorners}
       type="button"
       className="choice"
+      {...option}
       onClick={() => choose(item)}
     >
       <Symbol type={catalog.get(item.type)} title={item.title} />
       <span>
-        {item.title}
-        <small>{path.map((k) => k.title).join("  /  ")}</small>
+        <strong>{item.title}</strong>
+        <small>{path.map((k) => k.title).join(" / ")}</small>
       </span>
       <ChevronRightIcon />
     </button>
@@ -548,6 +554,7 @@ export function Search({
   const [q, set] = useState(filtering ? "@" : ""),
     [limit, more] = useState(40);
   const input = useRef();
+  const list = useRef();
   const token = fold(q).match(/(?:^|\s)(@\S*)$/)?.[1];
   const [cursor, highlight] = useState(-1);
   const options = token
@@ -555,101 +562,132 @@ export function Search({
         (t) => typeTag(t).startsWith(token) && typeTag(t) !== token,
       )
     : [];
-  function complete(t) {
-    set(q.slice(0, q.lastIndexOf("@")) + typeTag(t) + " ");
+  function update(value) {
+    set(value);
     more(40);
     highlight(-1);
+    list.current.parentElement.scrollTop = 0;
+  }
+  function complete(t) {
+    update(q.slice(0, q.lastIndexOf("@")) + typeTag(t) + " ");
     input.current.focus();
   }
-  const results = matching([...index.values()], q, catalog);
+  const results = React.useMemo(
+    () => matching([...index.values()], q, catalog),
+    [index, q, catalog],
+  );
+  const count = options.length + Math.min(limit, results.length);
+  const active = cursor >= 0 && cursor < count ? cursor : -1;
+  function option(i) {
+    return {
+      id: "search-option-" + i,
+      role: "option",
+      tabIndex: -1,
+      "aria-selected": active === i,
+    };
+  }
+  function navigate(e) {
+    if (e.nativeEvent.isComposing) return;
+    if (count && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      const next =
+        e.key === "ArrowDown"
+          ? (active + 1) % count
+          : active <= 0
+            ? count - 1
+            : active - 1;
+      highlight(next);
+      document
+        .getElementById(option(next).id)
+        ?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (active >= 0) {
+        if (active < options.length) complete(options[active]);
+        else select(results[active - options.length].item);
+      } else if (options.length && (token === "@" || !results.length)) {
+        complete(options[0]);
+      } else if (results.length) select(results[0].item);
+    }
+  }
+  const controls = (
+    <div className="search-field">
+      <MagnifyingGlassIcon aria-hidden="true" />
+      <input
+        data-focus
+        type="search"
+        role="combobox"
+        aria-controls="search-options"
+        aria-expanded="true"
+        aria-autocomplete="list"
+        aria-activedescendant={active >= 0 ? option(active).id : undefined}
+        aria-label={copying ? "Buscar existente" : "Busca"}
+        value={q}
+        ref={input}
+        placeholder="Nome, notas ou @tipo"
+        onChange={(e) => update(e.target.value)}
+        onKeyDown={navigate}
+      />
+      {q && (
+        <IconButton
+          icon={XMarkIcon}
+          label="Limpar busca"
+          onClick={() => {
+            update("");
+            input.current.focus();
+          }}
+        />
+      )}
+    </div>
+  );
   return (
     <Sheet
       title={copying ? "Copiar existente" : "Buscar no espaço"}
       close={close}
       kind="search-sheet"
+      controls={controls}
     >
-      <div className="search-field">
-        <MagnifyingGlassIcon />
-        <input
-          data-focus
-          type="search"
-          aria-label={copying ? "Buscar existente" : "Busca"}
-          value={q}
-          ref={input}
-          placeholder="Nome, notas ou @tipo"
-          onChange={(e) => {
-            set(e.target.value);
-            highlight(-1);
-            more(40);
-          }}
-          onKeyDown={(e) => {
-            if (e.nativeEvent.isComposing) return;
-            if (options.length && ["ArrowDown", "ArrowUp"].includes(e.key)) {
-              e.preventDefault();
-              const i =
-                e.key === "ArrowDown"
-                  ? (cursor + 1) % options.length
-                  : cursor <= 0
-                    ? options.length - 1
-                    : cursor - 1;
-              highlight(i);
-              document
-                .getElementById("filter-" + i)
-                ?.scrollIntoView({ block: "nearest" });
-              return;
-            }
-            if (e.key === "Enter") {
-              e.preventDefault();
-              if (
-                options.length &&
-                (cursor >= 0 || token === "@" || !results.length)
-              )
-                complete(options[Math.max(cursor, 0)]);
-              else if (results[0]) select(results[0].item);
-            }
-          }}
-        />
-        {q && (
-          <IconButton
-            icon={XMarkIcon}
-            label="Limpar busca"
-            onClick={() => {
-              set("");
-              highlight(-1);
-              more(40);
-              input.current.focus();
-            }}
-          />
+      <div
+        id="search-options"
+        ref={list}
+        role="listbox"
+        aria-label="Resultados"
+      >
+        {!!options.length && (
+          <div
+            className="type-options"
+            role="group"
+            aria-label="Filtrar por tipo"
+          >
+            {options.map((t, i) => (
+              <button
+                key={t.id}
+                {...option(i)}
+                type="button"
+                onClick={() => complete(t)}
+              >
+                <Symbol type={t} avatar={false} />
+                {t.title}
+              </button>
+            ))}
+          </div>
         )}
+        {results.slice(0, limit).map((r, i) => (
+          <Result
+            key={r.item.id}
+            entry={r}
+            choose={select}
+            catalog={catalog}
+            option={option(options.length + i)}
+          />
+        ))}
       </div>
-      {!!options.length && (
-        <div
-          className="type-options"
-          role="group"
-          aria-label="Filtrar por tipo"
-        >
-          {options.map((t, i) => (
-            <button
-              key={t.id}
-              id={"filter-" + i}
-              className={cursor === i ? "current" : ""}
-              type="button"
-              onClick={() => complete(t)}
-            >
-              <Symbol type={t} avatar={false} />
-              {t.title}
-            </button>
-          ))}
-        </div>
-      )}
-      {!results.length && (
+      {!results.length && !options.length && (
         <p className="muted" role="status">
-          Nenhum item encontrado.
+          <strong>Nenhum item encontrado.</strong>
+          Tente outro nome ou remova um filtro.
         </p>
       )}
-      {results.slice(0, limit).map((r) => (
-        <Result key={r.item.id} entry={r} choose={select} catalog={catalog} />
-      ))}
       {limit < results.length && (
         <button
           ref={smoothCorners}

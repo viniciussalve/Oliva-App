@@ -13,6 +13,13 @@ try {
     const btn = (name) => page.getByRole("button", { name, exact: true });
     await btn("Buscar").click();
     const input = page.getByLabel("Busca", { exact: true });
+    await input.waitFor();
+    await page
+      .locator(".search-sheet")
+      .evaluate((el) =>
+        Promise.all(el.getAnimations().map((animation) => animation.finished)),
+      );
+    const fieldTop = (await input.boundingBox()).y;
     await input.fill("@");
     const dialog = page.locator(".search-sheet");
     if (width > 760) assert.equal((await dialog.boundingBox()).width, 600);
@@ -26,8 +33,25 @@ try {
     assert.equal(await dialog.locator(".choice").count(), 1);
     await input.fill("@arquivo marina");
     assert.equal(await dialog.locator(".choice").count(), 0);
+    assert.equal((await input.boundingBox()).y, fieldTop);
     await btn("Limpar busca").click();
     assert.equal(await input.inputValue(), "");
+    await input.press("ArrowUp");
+    assert.equal((await input.boundingBox()).y, fieldTop);
+    assert(
+      await dialog.locator(".sheet-scroll").evaluate((el) => el.scrollTop > 0),
+    );
+    await input.fill("@pessoa ");
+    await input.press("ArrowDown");
+    await input.press("ArrowDown");
+    const selected = dialog.locator('.choice[aria-selected="true"]');
+    const title = await selected.locator("strong").innerText();
+    await input.press("Enter");
+    await page.locator(".who textarea").waitFor();
+    assert.equal(await page.locator(".who textarea").inputValue(), title);
+    await page.keyboard.press("Escape");
+    await page.locator(".detail").waitFor({ state: "detached" });
+    await btn("Buscar").click();
     await input.fill("@loc");
     await input.press("ArrowDown");
     await input.press("Enter");
