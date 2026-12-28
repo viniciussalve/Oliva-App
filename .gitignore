@@ -6,6 +6,8 @@ node_modules/
 dist/
 build/
 out/
+/pack/.build/
+/pack/release/
 
 # IDE
 .idea/

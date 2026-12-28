@@ -2,17 +2,24 @@
 
 Use uma distribuição oficial do Node.js 22 para Windows x64 com o npm no PATH. Esta edição foi montada com o Node.js 22.16.0 portátil, que inclui o arquivo LICENSE ao lado de node.exe. Se a licença do Node estiver em outra pasta, indique o caminho completo do arquivo na variável NODE_LICENSE. A primeira compilação precisa de internet para baixar as ferramentas e o Electron.
 
-Execute em PowerShell na raiz do projeto, onde estão src, desktop e pack.
+Na raiz do projeto, instale as dependências pelo PowerShell na primeira execução e sempre que os arquivos de dependências mudarem.
 
 ```powershell
 npm.cmd ci
-npm.cmd run build
-Set-Location pack
-npm.cmd ci
-npm.cmd run build
+npm.cmd ci --prefix pack
 ```
 
-O instalador fica em pack/release/Oliva-Setup.exe. Para escolher a pasta de saída, use por exemplo `npm.cmd run build -- C:\Entregas`. A compilação usa uma pasta temporária exclusiva em pack/.build e não publica arquivos. Ao finalizar, pode excluir essa pasta de trabalho.
+Para cada entrega, use o perfil que contém a chave de publicação e execute o comando a seguir na raiz do projeto.
+
+```powershell
+npm.cmd run build:desktop
+```
+
+O comando recompila a interface a partir de `src` diretamente na pasta exclusiva do pacote em `pack/.build`. O comando antigo `npm.cmd run build` dentro de `pack` executa o mesmo processo. Ambos ignoram o HTML em `dist` na raiz. Se a compilação falhar, o processo para e os arquivos de uma entrega anterior permanecem na pasta de saída.
+
+O instalador e o manifesto assinado ficam em `pack/release`. Para escolher outra pasta, use `npm.cmd run build:desktop -- C:\Entregas` na raiz. Caminhos relativos são resolvidos a partir de `pack`. Nenhum arquivo é publicado automaticamente. Ao finalizar, pode excluir `pack/.build`.
+
+Para conferir a interface e os arquivos do Electron sem gerar o instalador, execute `npm run build:desktop -- --prepare-only`. Essa etapa também funciona no Linux e dispensa a chave de publicação. O comando mostra a pasta do app preparado.
 
 O script cria o ícone da folha a partir de oliva.svg, empacota a interface e os arquivos .cjs de desktop e insere node.exe, a licença do Node e mcp.cjs em resources/bridge. A integração usa essa cópia local do Node sem exigir uma instalação separada. O instalador NSIS instala apenas para o usuário atual e cria atalhos. Para atualizações, mantenha o nome Oliva e o mesmo identificador de app.setAppUserModelId em desktop/main.cjs e incremente a versão em pack/package.json.
 

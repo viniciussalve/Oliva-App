@@ -77,6 +77,8 @@ Fora de campos de edição, N cria um item e Ctrl/Cmd + K abre a busca. Ctrl/Cmd
 
 ## Desenvolvimento
 
+No Windows x64, execute `npm ci` e `npm ci --prefix pack` na raiz para instalar as dependências. Depois, `npm run build:desktop` recompila a interface e gera o instalador. Consulte os [requisitos de assinatura e distribuição](pack/README.md).
+
 Use nomes em inglês no código e mantenha os textos da interface em português. Use `camelCase` para funções, variáveis e propriedades, `PascalCase` para componentes React e `kebab-case` para arquivos de código, classes e variáveis CSS. Mantenha o prefixo `ol-` nas classes dos componentes compartilhados. Use o sufixo `.test` antes da extensão nos testes com `node:test`. Preserve os nomes definidos por bibliotecas, protocolos e formatos de dados salvos.
 
 Use Node.js 22 e npm. O arquivo compilado já está em dist. Para editar, execute `npm ci`, depois `npm run build` e `npm start`. O servidor padrão é restrito a `127.0.0.1:4173`. Após editar o código, compile e reinicie o servidor. O aplicativo usa React, Tiptap, Heroicons, Segoe UI e Inter como alternativa.

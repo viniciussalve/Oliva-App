@@ -21,12 +21,20 @@ import {payload} from "../desktop/updates.cjs";
 process.chdir(import.meta.dirname);
 const pkg = JSON.parse(readFileSync("package.json"));
 const test = process.argv.includes("--sample");
+const prepareOnly = process.argv.includes("--prepare-only");
+if (!prepareOnly && (process.platform !== "win32" || process.arch !== "x64")) {
+  throw new Error(
+    "Use Node.js para Windows x64 para gerar o instalador. Para preparar apenas o app, use --prepare-only.",
+  );
+}
 const temp = resolve(".build");
 mkdirSync(temp, { recursive: true });
 const dir = mkdtempSync(join(temp, test ? "sample-" : "app-"));
 const app = join(dir, "app");
 const bridge = join(dir, "bridge");
-const icon = resolve("oliva.ico");
+for (const folder of [bridge, join(app, "desktop"), join(app, "dist")])
+  mkdirSync(folder, { recursive: true });
+const icon = join(app, "desktop/oliva.ico");
 const svg = readFileSync("oliva.svg", "utf8");
 writeFileSync(
   icon,
@@ -38,8 +46,6 @@ writeFileSync(
     ),
   ),
 );
-for (const folder of [bridge, join(app, "desktop"), join(app, "dist")])
-  mkdirSync(folder, { recursive: true });
 const { name, version, description, author, main } = pkg;
 writeFileSync(
   join(app, "package.json"),
@@ -50,13 +56,22 @@ if (test) {
   writeFileSync(join(app, "desktop/mcp.cjs"), "process.exit(0)");
   writeFileSync(join(app, "dist/index.html"), "<title>Teste</title>");
 } else {
+  console.log("Compilando a interface do Oliva para o instalador...");
+  execFileSync(process.execPath, ["build.mjs", "--outdir", join(app, "dist")], {
+    cwd: resolve(".."),
+    stdio: "inherit",
+    env: { ...process.env, DEBUG_APP: "" },
+  });
   for (const file of readdirSync("../desktop").filter((f) =>
     f.endsWith(".cjs"),
   )) {
     execFileSync(process.execPath, ["--check", "../desktop/" + file]);
     copyFileSync("../desktop/" + file, join(app, "desktop", file));
   }
-  copyFileSync("../dist/index.html", join(app, "dist/index.html"));
+}
+if (prepareOnly) {
+  console.log("App preparado em", app);
+  process.exit(0);
 }
 copyFileSync(join(app, "desktop/mcp.cjs"), join(bridge, "mcp.cjs"));
 copyFileSync(process.execPath, join(bridge, "node.exe"));
@@ -64,7 +79,6 @@ copyFileSync(
   process.env.NODE_LICENSE || join(dirname(process.execPath), "LICENSE"),
   join(bridge, "LICENSE-node.txt"),
 );
-copyFileSync(icon, join(app, "desktop/oliva.ico"));
 execFileSync(process.execPath, ["node_modules/electron/install.js"], {
   stdio: "inherit",
 });
@@ -150,4 +164,5 @@ if (!test) {
   release.signature=sign(payload(release));
   copyFileSync(join(output, "Oliva-Setup.exe"), join(dest, "Oliva-Setup.exe"));
   writeFileSync(join(dest,"Oliva-update.json"),JSON.stringify(release));
+  console.log("Instalador e atualização do Oliva", version, "gerados em", dest);
 }
