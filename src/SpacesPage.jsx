@@ -16,8 +16,10 @@ import { createSpace, openSpace, listSpaces, manage } from "./spaces";
 import "./spaces.css";
 
 function ago(time) {
-  if (!time) return "";
-  const minutes = Math.floor((Date.now() - time) / 60000);
+  const stamp = Number(time);
+  if (!Number.isFinite(stamp) || stamp <= 0) return "";
+  const minutes = Math.floor((Date.now() - stamp) / 60000);
+  if (!Number.isFinite(minutes)) return "";
   if (minutes < 1) return "Editado agora";
   const fmt = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
   const [unit, size] =
@@ -36,13 +38,17 @@ function ago(time) {
 function Folder({ row, editing, onSave, cancel, showMenu, open, active }) {
   const input = useRef(null);
   useLayoutEffect(() => {
-    if (editing) {
+    if (editing && input.current) {
       input.current.focus();
       input.current.select();
       input.current.scrollIntoView({ block: "nearest" });
     }
   }, [editing]);
-  const [first, second] = row.leaves;
+  const [first, second] = Array.isArray(row.leaves) ? row.leaves : [];
+  const name = String(row.name ?? "");
+  const editedAt = Number(row.edited);
+  const edited =
+    Number.isFinite(editedAt) && editedAt > 0 ? editedAt : null;
   return (
     <article className={"space-folder" + (active ? " menu-open" : "")}>
       <div className="folder-art" aria-hidden="true">
@@ -70,14 +76,14 @@ function Folder({ row, editing, onSave, cancel, showMenu, open, active }) {
           className="folder-edit"
           onSubmit={(e) => {
             e.preventDefault();
-            const name = input.current.value.trim();
-            if (name) onSave(name);
+            const next = input.current?.value.trim();
+            if (next) onSave(next);
           }}
         >
           <input
             ref={input}
             aria-label="Nome do espaço"
-            defaultValue={row.name}
+            defaultValue={name}
             maxLength={120}
             required
             pattern=".*\S.*"
@@ -96,23 +102,23 @@ function Folder({ row, editing, onSave, cancel, showMenu, open, active }) {
         <>
           <button
             className="folder-open"
-            aria-label={row.name}
-            title={row.name}
+            aria-label={name}
+            title={name}
             onClick={open}
           >
-            <strong>{row.name}</strong>
-            {row.edited && (
+            <strong>{name}</strong>
+            {edited && (
               <time
-                dateTime={new Date(row.edited).toISOString()}
-                title={new Date(row.edited).toLocaleString("pt-BR")}
+                dateTime={new Date(edited).toISOString()}
+                title={new Date(edited).toLocaleString("pt-BR")}
               >
-                {ago(row.edited)}
+                {ago(edited)}
               </time>
             )}
           </button>
           <button
             className="folder-more"
-            aria-label={"Opções de " + row.name}
+            aria-label={"Opções de " + name}
             aria-haspopup="menu"
             aria-expanded={active}
             onClick={showMenu}
@@ -126,7 +132,7 @@ function Folder({ row, editing, onSave, cancel, showMenu, open, active }) {
 }
 
 export function SpacesPage({ initial, onOpen, back, forget }) {
-  const [rows, setRows] = useState(initial),
+  const [rows, setRows] = useState(Array.isArray(initial) ? initial : []),
     [query, search] = useState(""),
     [edit, setEdit] = useState(null),
     [menu, setMenu] = useState(null),
@@ -209,9 +215,11 @@ export function SpacesPage({ initial, onOpen, back, forget }) {
       }
     });
   }
-  const results = rows.filter((r) => fold(r.name).includes(fold(query.trim())));
+  const results = rows.filter(
+    (r) => r && fold(r.name).includes(fold(query.trim())),
+  );
   if (edit && !edit.id) results.unshift(edit);
-  const previous = rows.find((r) => r.id === back);
+  const previous = rows.find((r) => r?.id === back);
   const open = (row) => run(async () => onOpen(await openSpace(row)));
   return (
     <div className="oliva app desktop spaces-view" data-status="Salvo">
@@ -264,7 +272,7 @@ export function SpacesPage({ initial, onOpen, back, forget }) {
             >
               <Folder
                 row={row}
-                active={menu?.row.id === row.id}
+                active={menu?.row?.id === row.id}
                 editing={edit?.id === row.id}
                 cancel={() => setEdit(null)}
                 onSave={(name) =>
@@ -276,7 +284,7 @@ export function SpacesPage({ initial, onOpen, back, forget }) {
                 showMenu={(e) => {
                   const trigger = e.currentTarget;
                   setMenu(
-                    menu?.row.id === row.id
+                    menu?.row?.id === row.id
                       ? null
                       : {
                           row,

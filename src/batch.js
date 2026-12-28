@@ -30,14 +30,15 @@ export function useBatch({
     if (list.length !== ids.length) setIds(list);
   }, [ids, book, closed]);
   const roots = list.filter(
-    (id) => !index.get(id).path.some((p) => marked.has(p.id)),
+    (id) => !index.get(id)?.path.some((p) => marked.has(p.id)),
   );
   function clear() {
     setIds([]);
     anchor.current = null;
   }
   function select(id, e = {}) {
-    const col = index.get(id).col;
+    const col = index.get(id)?.col;
+    if (!col) return;
     setActive(col.id);
     if (
       e.shiftKey &&
@@ -66,7 +67,10 @@ export function useBatch({
   const targets = (id) => (marked.has(id) ? roots : [id]);
   function copyItems(id) {
     const keys = targets(id);
-    clip.current = keys.map((k) => copy(index.get(k).item, false));
+    clip.current = keys
+      .map((k) => index.get(k)?.item)
+      .filter(Boolean)
+      .map((item) => copy(item, false));
     finish();
     if (mobile) clear();
     notify(
@@ -91,9 +95,14 @@ export function useBatch({
   function paste(id) {
     const dest = index.get(id);
     if (!dest?.parent || !clip.current.length) return;
-    const types = new Set(book.types.map((t) => t.id));
+    const types = new Set((book.types || []).map((t) => t?.id));
     function missing(n) {
-      return !types.has(n.type) || n.items.some(missing);
+      return (
+        !n ||
+        typeof n !== "object" ||
+        !types.has(n.type) ||
+        (Array.isArray(n.items) && n.items.some(missing))
+      );
     }
     if (clip.current.some(missing))
       return notify("Restaure o tipo antes de colar.");
@@ -102,8 +111,10 @@ export function useBatch({
       return notify("A hierarquia ficou longa demais.");
     itemMotion(copies);
     change((map) => {
-      const r = map.get(id),
-        arr = r.parent.items;
+      const r = map.get(id);
+      if (!r?.parent) return;
+      if (!Array.isArray(r.parent.items)) r.parent.items = [];
+      const arr = r.parent.items;
       arr.splice(arr.indexOf(r.item) + 1, 0, ...copies);
     });
     focus(copies.map((n) => n.id));
@@ -117,13 +128,18 @@ export function useBatch({
     const folds = new Set(closed),
       created = [];
     function mirror(a, b) {
+      if (!a || !b) return;
       if (closed.has(a.id)) folds.add(b.id);
-      a.items.forEach((c, i) => mirror(c, b.items[i]));
+      const source = Array.isArray(a.items) ? a.items : [];
+      const target = Array.isArray(b.items) ? b.items : [];
+      source.forEach((c, i) => mirror(c, target[i]));
     }
     change((map) => {
       for (const k of targets(id)) {
-        const r = map.get(k),
-          arr = r.parent.items,
+        const r = map.get(k);
+        if (!r?.parent) continue;
+        if (!Array.isArray(r.parent.items)) r.parent.items = [];
+        const arr = r.parent.items,
           n = copy(r.item);
         arr.splice(arr.indexOf(r.item) + 1, 0, n);
         mirror(r.item, n);
@@ -144,11 +160,12 @@ export function useBatch({
   function askDelete(id) {
     dialog({ kind: "deleteBatch", keys: targets(id) });
   }
-  function remove(keys) {
+  function remove(keys = []) {
     itemMotion([], keys);
     change((map) => {
       for (const k of keys) {
         const r = map.get(k);
+        if (!r?.parent || !Array.isArray(r.parent.items)) continue;
         r.parent.items.splice(r.parent.items.indexOf(r.item), 1);
       }
     });

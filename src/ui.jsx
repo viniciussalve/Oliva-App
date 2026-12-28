@@ -27,8 +27,14 @@ const colors = {
 };
 export function Symbol({ type, title, avatar = true }) {
   const Icon = iconsById.get(type?.icon)?.Icon ?? FolderIcon;
-  if (type?.id === "person" && type.icon === "person" && avatar && title) {
-    const parts = title.trim().split(/\s+/);
+  if (
+    type?.id === "person" &&
+    type.icon === "person" &&
+    avatar &&
+    typeof title === "string" &&
+    title.trim()
+  ) {
+    const parts = title.trim().split(/\s+/).filter(Boolean);
     return (
       <span className="avatar" aria-hidden="true">
         {(
@@ -259,13 +265,14 @@ export function Field({
   submit,
   close,
 }) {
-  const [text, set] = useState(value);
+  const [text, set] = useState(value ?? "");
+  const trimmed = String(text ?? "").trim();
   return (
     <Sheet title={title} close={close}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (text.trim()) submit(text.trim());
+          if (trimmed) submit(trimmed);
         }}
       >
         <label className="field">
@@ -277,7 +284,7 @@ export function Field({
             onChange={(e) => set(e.target.value)}
           />
         </label>
-        <button ref={smoothCorners} className="confirm" disabled={!text.trim()}>
+        <button ref={smoothCorners} className="confirm" disabled={!trimmed}>
           {ok}
         </button>
       </form>
@@ -285,7 +292,7 @@ export function Field({
   );
 }
 export function LinkSheet({ data, close }) {
-  const [url, set] = useState(data.href),
+  const [url, set] = useState(data.href ?? ""),
     [title, label] = useState("");
   const safe = safeURL(url);
   return (
@@ -358,7 +365,7 @@ function IconPicker({ icon, select, color }) {
     ? searchIcons(query)
     : quickIcons.some((i) => i.id === icon)
       ? quickIcons
-      : [iconsById.get(icon), ...quickIcons.slice(1)];
+      : [iconsById.get(icon) ?? quickIcons[0], ...quickIcons.slice(1)];
 
   function collapse() {
     expand(false);

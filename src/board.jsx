@@ -137,12 +137,17 @@ function Row({ n, api, depth, guide, last }) {
     api;
   const { rowProps, controlProps } = useItemRow(n, api, "row");
   const expanded = !closed.has(n.id),
-    children = n.items,
+    children = Array.isArray(n.items) ? n.items : [],
     branch = !!children.length;
   const flat = depth >= (mobile ? 5 : 6);
   const collapse = () => toggle(n.id);
   const reveal = useBranchMotion(expanded && branch, closed);
-  const type = catalog.get(n.type);
+  const type = catalog.get(n.type) ?? {
+    id: n.type || "item",
+    title: n.type || "Item",
+    icon: "folder",
+    color: "olive",
+  };
   const active = selected === n.id || api.batch.marked.has(n.id);
   return (
     <li style={{ "--depth": Math.min(5, depth - 1) }}>
@@ -160,7 +165,7 @@ function Row({ n, api, depth, guide, last }) {
         <button
           className="row-type"
           aria-label={"Alterar tipo de " + n.title}
-          title={"Alterar tipo · " + type.title}
+          title={"Alterar tipo · " + (type.title || "")}
           {...api.menuButton("type", n.id, "tree-icon")}
         >
           <Symbol type={type} title={n.title} />

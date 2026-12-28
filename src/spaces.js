@@ -25,7 +25,18 @@ function transaction(change) {
         const req = s.get(indexKey);
         req.onsuccess = () => {
           try {
-            const catalog = req.result || { last: null, spaces: [] };
+            const catalog =
+              req.result &&
+              typeof req.result === "object" &&
+              !Array.isArray(req.result)
+                ? req.result
+                : { last: null, spaces: [] };
+            catalog.spaces = Array.isArray(catalog.spaces)
+              ? catalog.spaces.filter(
+                  (row) =>
+                    row && typeof row === "object" && typeof row.id === "string",
+                )
+              : [];
             result = change(catalog, s);
             s.put(catalog, indexKey);
           } catch (error) {
@@ -37,19 +48,23 @@ function transaction(change) {
   );
 }
 function excerpt(item) {
+  if (!item?.note) return null;
   let text = "",
     image = "";
   function collect(n) {
+    if (!n || typeof n !== "object") return;
     if (n.type === "reference" && text.length < 220)
       text += (n.attrs?.title || n.attrs?.href || "") + " ";
-    if (n.text && text.length < 220) text += n.text.slice(0, 220);
+    if (typeof n.text === "string" && n.text && text.length < 220)
+      text += n.text.slice(0, 220);
     if (
       !image &&
       n.type === "image" &&
-      /^data:image\/(png|jpeg|webp|gif);base64,/i.test(n.attrs?.src)
+      typeof n.attrs?.src === "string" &&
+      /^data:image\/(png|jpeg|webp|gif);base64,/i.test(n.attrs.src)
     )
       image = n.attrs.src;
-    n.content?.forEach(collect);
+    if (Array.isArray(n.content)) n.content.forEach(collect);
     if (n.type === "paragraph" || n.type === "heading") text += " ";
   }
   collect(item.note);
@@ -66,10 +81,13 @@ async function thumbnail(src) {
     const canvas = document.createElement("canvas");
     canvas.width = 320;
     canvas.height = 160;
+    if (!img.width || !img.height) return "";
     const scale = Math.max(320 / img.width, 160 / img.height),
       w = img.width * scale,
       h = img.height * scale;
-    canvas.getContext("2d").drawImage(img, (320 - w) / 2, (160 - h) / 2, w, h);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return "";
+    ctx.drawImage(img, (320 - w) / 2, (160 - h) / 2, w, h);
     cachedThumb = canvas.toDataURL("image/webp", 0.75);
     cachedSrc = src;
     return cachedThumb;
@@ -120,11 +138,22 @@ function put(catalog, s, state) {
   s.put(state, key(id));
 }
 export async function listSpaces() {
-  return (await get(indexKey, store)).spaces;
+  const data = await get(indexKey, store);
+  return Array.isArray(data?.spaces)
+    ? data.spaces.filter(
+        (row) => row && typeof row === "object" && typeof row.id === "string",
+      )
+    : [];
 }
 export async function readSpace(row) {
+  if (!row?.id) throw Error("Não foi possível abrir esta versão do espaço.");
   const data = await get(key(row.id), store);
-  if (!data?.book || data.version !== row.version)
+  if (
+    !data?.book ||
+    !Array.isArray(data.book.cols) ||
+    !data.book.cols.length ||
+    data.version !== row.version
+  )
     throw Error("Não foi possível abrir esta versão do espaço.");
   return data;
 }
@@ -133,7 +162,17 @@ export async function boot() {
     fresh = false;
   if (!catalog) {
     const old = await get(legacy, store);
-    const data = old || initial();
+    const usable =
+      old &&
+      typeof old === "object" &&
+      old.book &&
+      typeof old.book === "object" &&
+      Array.isArray(old.book.types) &&
+      Array.isArray(old.book.cols) &&
+      old.book.cols.length
+        ? old
+        : null;
+    const data = usable || initial();
     data.book = migrateTypes(data.book);
     const state = {
       ...data,
@@ -147,10 +186,24 @@ export async function boot() {
         c.initialized = true;
         c.last = state.id;
         put(c, s, state);
-        fresh = !old;
+        fresh = !usable;
       }
       return c;
     });
+  } else {
+    const existing =
+      catalog && typeof catalog === "object" && !Array.isArray(catalog)
+        ? catalog
+        : { last: null, spaces: [] };
+    catalog = {
+      ...existing,
+      spaces: Array.isArray(existing.spaces)
+        ? existing.spaces.filter(
+            (row) =>
+              row && typeof row === "object" && typeof row.id === "string",
+          )
+        : [],
+    };
   }
   const last = catalog.spaces.find((x) => x.id === catalog.last);
   if (!last) return { spaces: catalog.spaces };
@@ -193,11 +246,13 @@ export async function openSpace(row) {
   return state;
 }
 export async function createSpace(name) {
+  const title =
+    typeof name === "string" && name.trim() ? name.trim() : "Novo espaço";
   const col = column("Minha coluna");
   const state = {
     id: uid(),
     version: uid(),
-    book: { name, format: "oliva-1", types: [...types], cols: [col] },
+    book: { name: title, format: "oliva-1", types: [...types], cols: [col] },
     active: col.id,
     closed: [],
     selected: null,
@@ -222,7 +277,10 @@ export async function manage(row, action, name) {
     a.href = url;
     a.download =
       "Oliva-" +
-      row.name.replace(/[^\p{L}\p{N} _-]/gu, "_").slice(0, 100) +
+      String(row.name ?? state.book.name ?? "Oliva").replace(
+        /[^\p{L}\p{N} _-]/gu,
+        "_",
+      ).slice(0, 100) +
       ".json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
@@ -234,17 +292,19 @@ export async function manage(row, action, name) {
     for (const { item } of walk(state.book.cols).values()) {
       const id = uid();
       ids.set(item.id, id);
-      if (item.note) times[id] = state.times[item.id];
+      if (item.note) times[id] = state.times?.[item.id] ?? 0;
       item.id = id;
     }
     state.book.templates?.forEach((t) => (t.id = uid()));
     state.id = uid();
     state.times = times;
-    state.active = ids.get(state.active) || state.book.cols[0].id;
-    state.closed = state.closed.map((x) => ids.get(x)).filter(Boolean);
+    state.active = ids.get(state.active) || state.book.cols[0]?.id || null;
+    state.closed = (Array.isArray(state.closed) ? state.closed : [])
+      .map((x) => ids.get(x))
+      .filter(Boolean);
     state.selected = null;
     state.tabs = [];
-    name = row.name + " (cópia)";
+    name = String(row.name ?? state.book.name ?? "Oliva") + " (cópia)";
   }
   await transaction((c, s) => {
     check(c, row);
@@ -253,7 +313,10 @@ export async function manage(row, action, name) {
       if (c.last === row.id) c.last = null;
       s.delete(key(row.id));
     } else {
-      state.book.name = name;
+      state.book.name =
+        typeof name === "string" && name.trim()
+          ? name
+          : row.name || state.book.name || "Meu espaço";
       state.version = uid();
       state.edited = Date.now();
       put(c, s, state);

@@ -325,7 +325,7 @@ function App({ initial, showSpaces, sessionHistory }) {
   const item = entry?.item;
   const current = modal?.id ? index.get(modal.id) : null;
   const dialog = (m) => {
-    if(agent.locked(index.get(m?.id)?.col.id))return notify("Coluna reservada para a IA.");
+    if(agent.locked(index.get(m?.id)?.col?.id))return notify("Coluna reservada para a IA.");
     setModal(m);
     say(null);
   };
@@ -360,7 +360,7 @@ function App({ initial, showSpaces, sessionHistory }) {
     blocked:!!(preview||editingColumn||modal||initial.blocked||status==='Não salvo'),
     prepare(id,fresh){
       batch.clear();
-      if(entry?.col.id===id)closePanel();
+      if(entry?.col?.id===id)closePanel();
       if(fresh)setActive(id);
       if(!gallery)showCol(id);
     },
@@ -400,25 +400,31 @@ function App({ initial, showSpaces, sessionHistory }) {
     };
   }
   function add(id = activeCol.id) {
-    if(agent.locked(id)||agent.locked(index.get(id)?.col.id)||(!isPanel&&mobile&&agent.locked(active)))return notify("Coluna reservada para a IA.");
+    if(agent.locked(id)||agent.locked(index.get(id)?.col?.id)||(!isPanel&&mobile&&agent.locked(active)))return notify("Coluna reservada para a IA.");
     const parent = index.get(id);
+    if (!parent) return notify("Item indisponível.");
     if (parent.path.length >= 150)
       return notify("A hierarquia ficou longa demais.");
     const placeholder = node("Sem título");
     const b = draft(book);
     const map = walk(b.cols);
-    map.get(id).item.items.push(placeholder);
+    const parentNode = map.get(id);
+    if (!parentNode) return notify("Item indisponível.");
+    parentNode.item.items.push(placeholder);
     itemMotion([placeholder]);
     setPreview({ book: b, before: snapshot() });
     open(placeholder.id, walk(b.cols));
   }
   function replacePlaceholder(items) {
     if (!items.length) return;
-    if (items.some((n) => stats(n).depth + entry.path.length > 150))
+    const target = index.get(selected);
+    if (!target?.parent) return;
+    if (items.some((n) => stats(n).depth + target.path.length > 150))
       return notify("A hierarquia ficou longa demais.");
     itemMotion(items);
     const b = change((map) => {
       const r = map.get(selected);
+      if (!r?.parent) return;
       r.parent.items.splice(r.parent.items.indexOf(r.item), 1, ...items);
     });
     open(items[0].id, walk(b.cols));
@@ -459,12 +465,14 @@ function App({ initial, showSpaces, sessionHistory }) {
     open(id, index, step);
   }
   function pin(id, pointer) {
-    const wasPinned = index.get(id).item.pinned;
+    const target = index.get(id);
+    if (!target) return;
+    const wasPinned = target.item.pinned;
     if (pointer) itemMotion([]);
     if (wasPinned)
       setClosed((old) => {
         const next = new Set(old);
-        for (const a of index.get(id).path) next.delete(a.id);
+        for (const a of target.path) next.delete(a.id);
         return next;
       });
     requestAnimationFrame(() => {
@@ -473,20 +481,22 @@ function App({ initial, showSpaces, sessionHistory }) {
       );
       if (!row) return;
       const scroller = row.closest(".scroll-tree");
-      if (!wasPinned) scroller.scrollTop = 0;
-      else row.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (!wasPinned) {
+        if (scroller) scroller.scrollTop = 0;
+      } else row.scrollIntoView({ block: "nearest", inline: "nearest" });
       if (!pointer)
         row.querySelector("[data-pin]")?.focus({ preventScroll: true });
     });
     change((map) => {
-      const n = map.get(id).item;
-      n.pinned = !n.pinned;
+      const r = map.get(id);
+      if (!r) return;
+      r.item.pinned = !r.item.pinned;
     });
   }
   function open(id, map = index, step = 0) {
-    if(agent.locked(map.get(id)?.col.id)){finish();return notify("Coluna reservada para a IA.")}
+    if(agent.locked(map.get(id)?.col?.id)){finish();return notify("Coluna reservada para a IA.")}
     setGallery(false);
-    focusColumn(map.get(id)?.col.id);
+    focusColumn(map.get(id)?.col?.id);
     batch.clear();
     const e = map.get(id);
     if (!e?.parent) return;
@@ -643,7 +653,7 @@ function App({ initial, showSpaces, sessionHistory }) {
     const from = redo ? future : past,
       to = redo ? past : future;
     if (!from.current.length) return;
-    if(!agent.matches(from.current.at(-1).book)||agent.locked(walk(from.current.at(-1).book.cols).get(from.current.at(-1).selected)?.col.id))return notify('Conclua a tarefa antes de alterar essa coluna.');
+    if(!agent.matches(from.current.at(-1).book)||agent.locked(walk(from.current.at(-1).book.cols).get(from.current.at(-1).selected)?.col?.id))return notify('Conclua a tarefa antes de alterar essa coluna.');
     setPreview(null);
     const snap = from.current.pop();
     to.current.push(snapshot());
@@ -671,7 +681,7 @@ function App({ initial, showSpaces, sessionHistory }) {
   }
   const branches = (col) =>
     [...index.values()]
-      .filter((n) => n.col === col && n.parent && n.item.items.length)
+      .filter((n) => n.col === col && n.parent && n.item.items?.length)
       .map((n) => n.item);
   function toggleAll(list, expand, animate = true) {
     const next = new Set(closed);
@@ -686,13 +696,17 @@ function App({ initial, showSpaces, sessionHistory }) {
     showCol(c.id);
   }
   function duplicate(id) {
-    const n = index.get(id),
-      clone = copy(n.item);
+    const n = index.get(id);
+    if (!n) return;
+    const clone = copy(n.item);
     if (n.parent) itemMotion([clone]);
     const folds = new Set(closed);
     function copyFolds(source, target) {
+      if (!source || !target) return;
       if (closed.has(source.id)) folds.add(target.id);
-      source.items.forEach((child, i) => copyFolds(child, target.items[i]));
+      const sourceItems = Array.isArray(source.items) ? source.items : [];
+      const targetItems = Array.isArray(target.items) ? target.items : [];
+      sourceItems.forEach((child, i) => copyFolds(child, targetItems[i]));
     }
     copyFolds(n.item, clone);
     if (folds.size !== closed.size) setClosed(folds);
@@ -706,10 +720,12 @@ function App({ initial, showSpaces, sessionHistory }) {
   }
   function remove(id) {
     const target = index.get(id);
+    if (!target) return;
     if (target.parent) itemMotion([], id);
     const b = change((map, b) => {
-      const r = map.get(id),
-        list = r.parent?.items || b.cols;
+      const r = map.get(id);
+      if (!r) return;
+      const list = r.parent?.items || b.cols;
       list.splice(list.indexOf(r.item), 1);
     });
     const map = walk(b.cols);
@@ -717,7 +733,7 @@ function App({ initial, showSpaces, sessionHistory }) {
       pick(null);
       if (history.state?.oliva) emptyRoute();
     }
-    if (!map.has(active)) setActive(b.cols[0].id);
+    if (!map.has(active) && b.cols[0]) setActive(b.cols[0].id);
     notify(target.parent ? "Item excluído" : "Coluna excluída", true);
   }
   function reorderColumn(id, target) {
@@ -729,7 +745,7 @@ function App({ initial, showSpaces, sessionHistory }) {
     showCol(id, "nearest");
   }
   function moveTo(id, target, pos) {
-    if([id,target].some(k=>agent.locked(index.get(k)?.col.id)))return notify("Coluna reservada para a IA.");
+    if([id,target].some(k=>agent.locked(index.get(k)?.col?.id)))return notify("Coluna reservada para a IA.");
     if (!isPanel && batch.marked.has(id) && batch.list.length > 1)
       return batch.moveGroup(id, target, pos);
     const b = draft(book);
@@ -738,12 +754,12 @@ function App({ initial, showSpaces, sessionHistory }) {
       return;
     }
     const map = walk(b.cols);
-    if (stats(map.get(id).item).depth + map.get(id).path.length > 150) {
+    const moved = map.get(id);
+    if (!moved || stats(moved.item).depth + moved.path.length > 150) {
       notify("A hierarquia ficou longa demais.");
       return;
     }
     commit(b);
-    const moved = map.get(id);
     setActive(moved.col.id);
     toggleAll(moved.path, true, false);
     if (matchMedia("(prefers-reduced-motion:no-preference)").matches)
@@ -774,9 +790,9 @@ function App({ initial, showSpaces, sessionHistory }) {
     }
     if (!e.altKey && (k === "ArrowLeft" || k === "ArrowRight")) {
       e.preventDefault();
-      if (n.items.length && closed.has(n.id) === (k === "ArrowRight"))
+      if (n.items?.length && closed.has(n.id) === (k === "ArrowRight"))
         toggle(n.id);
-      else if (k === "ArrowLeft")
+      else if (k === "ArrowLeft" && r?.parent)
         document
           .querySelector('[data-node="' + r.parent.id + '"] .node-name')
           ?.focus();
@@ -784,7 +800,7 @@ function App({ initial, showSpaces, sessionHistory }) {
     if (k === "ArrowUp" || k === "ArrowDown") {
       e.preventDefault();
       const list = Array.from(
-        e.currentTarget.closest(".tree").querySelectorAll(".node-name"),
+        e.currentTarget.closest(".tree")?.querySelectorAll(".node-name") || [],
       );
       list[list.indexOf(e.currentTarget) + (k === "ArrowUp" ? -1 : 1)]?.focus();
     }
@@ -913,7 +929,7 @@ function App({ initial, showSpaces, sessionHistory }) {
     editingColumn,
     finishTitle(id, text) {
       editColumn(null);
-      const name = text.trim();
+      const name = String(text ?? "").trim();
       if (name && name !== index.get(id)?.item.title && index.has(id))
         change((map) => {
           map.get(id).item.title = name;
@@ -1064,20 +1080,21 @@ function App({ initial, showSpaces, sessionHistory }) {
           </Sheet>
         );
       case "workspaceName":
-        return field("Renomear espaço", book.name, (title) =>
+        return field("Renomear espaço", book.name ?? "", (title) =>
           change((m, b) => {
             b.name = title;
           }),
         );
       case "saveTemplate":
+        if (!target) return null;
         return field(
           "Salvar como modelo",
-          target.title,
+          target.title ?? "",
           (title) => {
             change((m, b) => {
               b.templates = [
                 ...(b.templates || []),
-                { id: uid(), title, items: structure(target.items) },
+                { id: uid(), title, items: structure(target.items || []) },
               ];
             });
             notify("Modelo salvo", true);
@@ -1085,25 +1102,27 @@ function App({ initial, showSpaces, sessionHistory }) {
           "Salvar",
         );
       case "renameTemplate":
-        return field("Renomear modelo", modal.template.title, (title) =>
+        if (!modal.template) return null;
+        return field("Renomear modelo", modal.template.title ?? "", (title) =>
           change((m, b) => {
-            b.templates = b.templates.map((t) =>
+            b.templates = (b.templates || []).map((t) =>
               t.id === modal.template.id ? { ...t, title } : t,
             );
           }),
         );
       case "deleteTemplate":
+        if (!modal.template) return null;
         return (
           <Sheet title="Excluir modelo" close={finish}>
             <p>
-              Excluir “{modal.template.title}”? As colunas existentes serão
+              Excluir “{modal.template.title ?? ""}”? As colunas existentes serão
               mantidas.
             </p>
             <button
               className="confirm red"
               onClick={() =>
                 change((m, b) => {
-                  b.templates = b.templates.filter(
+                  b.templates = (b.templates || []).filter(
                     (t) => t.id !== modal.template.id,
                   );
                 })
@@ -1114,9 +1133,10 @@ function App({ initial, showSpaces, sessionHistory }) {
           </Sheet>
         );
       case "rename":
+        if (!current || !target) return null;
         return field(
           current.parent ? "Renomear item" : "Renomear coluna",
-          target.title,
+          target.title ?? "",
           (title) =>
             change((m) => {
               m.get(id).item.title = title;
@@ -1147,10 +1167,11 @@ function App({ initial, showSpaces, sessionHistory }) {
           </Sheet>
         );
       case "deleteBatch": {
-        const count = modal.keys.reduce(
-          (a, k) => a + 1 + stats(index.get(k).item).count,
-          0,
-        );
+        const keys = Array.isArray(modal.keys) ? modal.keys : [];
+        const count = keys.reduce((a, k) => {
+          const item = index.get(k)?.item;
+          return a + (item ? 1 + stats(item).count : 0);
+        }, 0);
         return (
           <Sheet title="Confirmar exclusão" close={finish}>
             <p>
@@ -1162,7 +1183,7 @@ function App({ initial, showSpaces, sessionHistory }) {
             </p>
             <button
               className="confirm red"
-              onClick={() => batch.remove(modal.keys)}
+              onClick={() => batch.remove(keys)}
             >
               Excluir
             </button>
@@ -1171,6 +1192,7 @@ function App({ initial, showSpaces, sessionHistory }) {
       }
       case "col":
       case "item":
+        if (!target) return null;
         if (
           !colMode &&
           !isPanel &&
@@ -1208,7 +1230,7 @@ function App({ initial, showSpaces, sessionHistory }) {
             </ActionMenu>
           );
         return (
-          <ActionMenu title={target.title} anchor={modal.anchor} close={finish}>
+          <ActionMenu title={target.title ?? ""} anchor={modal.anchor} close={finish}>
             {floating && !colMode && modal.anchor.source !== "panel" && (
               <Choice
                 role={role}
@@ -1255,7 +1277,7 @@ function App({ initial, showSpaces, sessionHistory }) {
                 Alterar tipo
               </Choice>
             )}
-            {colMode && target.items.length > 0 && (
+            {colMode && (target.items || []).length > 0 && (
               <Choice
                 role={role}
                 icon={RectangleStackIcon}
@@ -1308,8 +1330,11 @@ function App({ initial, showSpaces, sessionHistory }) {
       case "reset":
       case "import": {
         const del = modal.kind === "delete",
-          imp = modal.kind === "import",
-          q = del ? stats(target).count : 0;
+          imp = modal.kind === "import";
+        if (imp && !pending) return null;
+        const q = del ? stats(target).count : 0,
+          pendingName = String(pending?.name ?? ""),
+          pendingCols = Array.isArray(pending?.cols) ? pending.cols : [];
         return (
           <Sheet
             title={
@@ -1324,16 +1349,16 @@ function App({ initial, showSpaces, sessionHistory }) {
             <p>
               {del
                 ? "Excluir “" +
-                  target.title +
+                  (target?.title ?? "") +
                   "”" +
                   (q ? " e " + q + (q === 1 ? " subitem" : " subitens") : "") +
                   "?"
                 : imp
                   ? "O conteúdo atual será substituído por “" +
-                    pending.name +
+                    pendingName +
                     "”, com " +
-                    pending.cols.length +
-                    " coluna(s) e " + (walk(pending.cols).size-pending.cols.length) + " item(ns)."
+                    pendingCols.length +
+                    " coluna(s) e " + (walk(pendingCols).size-pendingCols.length) + " item(ns)."
                   : "Todos os itens e colunas deste espaço serão removidos. Os tipos serão mantidos."}
             </p>
             {!del && (
@@ -1369,6 +1394,7 @@ function App({ initial, showSpaces, sessionHistory }) {
         );
       }
       case "type":
+        if (!target) return null;
         return (
           <ActionMenu title="Tipo do item" close={finish} anchor={modal.anchor}>
             {book.types.map((t) => (
@@ -1426,7 +1452,12 @@ function App({ initial, showSpaces, sessionHistory }) {
   }
   const title = book.name;
   const statsNow = isPanel ? stats(item) : null;
-  const type = catalog.get(item?.type);
+  const type = catalog.get(item?.type) ?? {
+    id: item?.type || "item",
+    title: item?.type || "Item",
+    icon: "folder",
+    color: "olive",
+  };
   const message = (
     <span role="status" className={"save " + (failed ? "failed" : "")}>
       {failed ? (
@@ -1837,13 +1868,16 @@ function App({ initial, showSpaces, sessionHistory }) {
                   }
                   onFile={(f, i) =>
                     change((map) => {
-                      let files = map.get(item.id).item.files;
+                      const target = map.get(item.id)?.item;
+                      if (!target) return;
+                      let files = target.files;
+                      if (!Array.isArray(files)) files = target.files = [];
                       if (f) files.push(f);
                       else files.splice(i, 1);
                     })
                   }
                 />
-                {item.items.length > 0 && (
+                {(item.items || []).length > 0 && (
                   <div className="structure">
                     <Estrutura
                       diagrama={
@@ -1854,7 +1888,7 @@ function App({ initial, showSpaces, sessionHistory }) {
                         />
                       }
                     >
-                      {item.items.map((n) => (
+                      {(item.items || []).map((n) => (
                         <PanelRow key={n.id} n={n} api={api} />
                       ))}
                     </Estrutura>
@@ -1923,7 +1957,7 @@ function App({ initial, showSpaces, sessionHistory }) {
         accept=".json,application/json"
         ref={upload}
         onChange={(e) => {
-          importSpace(e.target.files[0]);
+          importSpace(e.target.files?.[0]);
           e.target.value = "";
         }}
       />

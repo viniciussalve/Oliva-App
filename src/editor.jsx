@@ -179,7 +179,9 @@ export function EditorNota({ item, onEdit, onFile, dialog, notify }) {
       } else
         callbacks.current.onFile({
           name: file.name,
-          data: "data:application/octet-stream;base64," + src.split(",")[1],
+          data:
+            "data:application/octet-stream;base64," +
+            (typeof src === "string" ? src.split(",")[1] || "" : ""),
         });
     } catch {
       notify("Não foi possível carregar o arquivo.");
@@ -240,8 +242,7 @@ export function EditorNota({ item, onEdit, onFile, dialog, notify }) {
           const href = webURL(e.clipboardData?.getData("text/plain")?.trim());
           if (href) {
             const label =
-              e.clipboardData
-                .getData("text/uri-list")
+              (e.clipboardData?.getData("text/uri-list") || "")
                 .split(/\r?\n/)
                 .find((l) => l.startsWith("# "))
                 ?.slice(2, 202) || "";
@@ -287,8 +288,9 @@ export function EditorNota({ item, onEdit, onFile, dialog, notify }) {
       return;
     }
     const float = tools.current;
-    const host = root.current.parentElement;
-    const scroll = host.closest(".details-scroll");
+    const host = root.current?.parentElement;
+    const scroll = host?.closest(".details-scroll");
+    if (!float || !host || !scroll) return;
     function position(){
       if(ed.isDestroyed) return;
       const {from,to}=ed.state.selection;
@@ -400,7 +402,7 @@ export function EditorNota({ item, onEdit, onFile, dialog, notify }) {
       />
       <div ref={root} onPointerDown={()=>setManual(false)} onInput={()=>setManual(false)}
         className={"rich" + (ed?.isEmpty ? " empty" : "")} />
-      {item.files.map((f, i) => (
+      {(Array.isArray(item.files) ? item.files : []).filter(Boolean).map((f, i) => (
         <div key={i} className="attachment">
           <a href={f.data} download={f.name}>
             <DocumentArrowDownIcon />

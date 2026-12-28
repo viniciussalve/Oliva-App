@@ -16,19 +16,21 @@ export function column(title, items = []) {
   return { id: uid(), title, items };
 }
 export const fold = (s) =>
-  s
+  String(s ?? "")
     .toLocaleLowerCase("pt-BR")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
 export function walk(cols) {
   const map = new Map();
   function visit(item, parent, col, path) {
+    if (!item || typeof item !== "object" || item.id == null) return;
     map.set(item.id, { item, parent, col, path });
-    for (const child of item.items) visit(child, item, col, [...path, item]);
+    for (const child of Array.isArray(item.items) ? item.items : [])
+      visit(child, item, col, [...path, item]);
   }
-  for (const [order, c] of cols.entries()) {
+  for (const [order, c] of (Array.isArray(cols) ? cols : []).entries()) {
     visit(c, null, c, []);
-    map.get(c.id).order = order;
+    if (map.has(c?.id)) map.get(c.id).order = order;
   }
   return map;
 }
@@ -36,8 +38,9 @@ export function stats(item) {
   let depth = 0,
     count = 0;
   function dive(n, d) {
+    if (!n || typeof n !== "object") return;
     depth = Math.max(depth, d);
-    for (const child of n.items) {
+    for (const child of Array.isArray(n.items) ? n.items : []) {
       count++;
       dive(child, d + 1);
     }
@@ -46,20 +49,28 @@ export function stats(item) {
   return { depth, count };
 }
 export function copy(n, fresh = true) {
+  if (!n || typeof n !== "object") return n;
   return {
     ...n,
     ...(fresh && n.pinned ? { pinned: false } : {}),
     id: fresh ? uid() : n.id,
-    items: n.items.map((k) => copy(k, fresh)),
-    ...(n.files ? { files: n.files.slice() } : {}),
+    items: Array.isArray(n.items)
+      ? n.items.map((k) => copy(k, fresh))
+      : [],
+    ...(Array.isArray(n.files) ? { files: n.files.slice() } : {}),
   };
 }
 // Os documentos do editor e os anexos são imutáveis entre operações.
-export const draft = (b) => ({
-  ...b,
-  types: b.types.slice(),
-  cols: b.cols.map((c) => copy(c, false)),
-});
+export const draft = (b) =>
+  b && typeof b === "object"
+    ? {
+        ...b,
+        types: Array.isArray(b.types) ? b.types.slice() : [],
+        cols: Array.isArray(b.cols)
+          ? b.cols.map((c) => copy(c, false))
+          : [],
+      }
+    : b;
 export function move(cols, id, targetId, position = "inside") {
   const index = walk(cols),
     src = index.get(id),
@@ -79,7 +90,7 @@ export function move(cols, id, targetId, position = "inside") {
 export function outline(value, type) {
   const root = { items: [] },
     stack = [[-1, root]];
-  for (const line of value.split(/\r?\n/)) {
+  for (const line of String(value ?? "").split(/\r?\n/)) {
     const title = line
       .trim()
       .replace(/^[-*•]\s+/, "")
@@ -94,6 +105,7 @@ export function outline(value, type) {
   return root.items;
 }
 export function safeURL(raw) {
+  if (typeof raw !== "string") return "";
   let v = raw.trim();
   if (!/^[a-z]+:/i.test(v)) v = "https://" + v;
   try {
@@ -106,35 +118,51 @@ export function safeURL(raw) {
 export const webURL = (raw) =>
   typeof raw === "string" && /^https?:\/\/\S+$/i.test(raw) ? safeURL(raw) : "";
 export function plain(doc) {
-  if (doc?.type === "reference")
-    return [doc.attrs.title, doc.attrs.href].join(" ");
-  return doc?.text || doc?.content?.map(plain).join(" ") || "";
+  if (!doc || typeof doc !== "object") return "";
+  if (doc.type === "reference")
+    return [doc.attrs?.title, doc.attrs?.href]
+      .filter((v) => typeof v === "string" && v)
+      .join(" ");
+  if (doc.text) return doc.text;
+  return Array.isArray(doc.content)
+    ? doc.content.map(plain).filter(Boolean).join(" ")
+    : "";
 }
 // Preserve the stored hierarchy so unpinning restores the original position.
 export function columnRows(col) {
   const pinned = [];
   function visit(n) {
+    if (!n || typeof n !== "object") return;
     if (n.pinned) pinned.push(n);
-    n.items.forEach(visit);
+    for (const child of Array.isArray(n.items) ? n.items : []) visit(child);
   }
-  col.items.forEach(visit);
-  return [...pinned, ...col.items.filter((n) => !n.pinned)];
+  const items = Array.isArray(col?.items) ? col.items : [];
+  items.forEach(visit);
+  return [...pinned, ...items.filter((n) => n && !n.pinned)];
 }
 export function visibleIds(col, closed) {
   const ids = [];
+  const hidden = closed || new Set();
   function visit(n) {
+    if (!n || typeof n !== "object") return;
     ids.push(n.id);
-    if (!closed.has(n.id))
-      n.items.forEach((child) => {
-        if (!child.pinned) visit(child);
-      });
+    if (!hidden.has(n.id))
+      for (const child of Array.isArray(n.items) ? n.items : []) {
+        if (child && !child.pinned) visit(child);
+      }
   }
   columnRows(col).forEach(visit);
   return ids;
 }
 export function migrateTypes(book) {
-  if (!book.types.some((t) => t.id === "team")) return book;
-  book.types = book.types.filter((t) => t.id !== "team");
+  if (
+    !book ||
+    typeof book !== "object" ||
+    !Array.isArray(book.types) ||
+    !book.types.some((t) => t?.id === "team")
+  )
+    return book;
+  book.types = book.types.filter((t) => t?.id !== "team");
   for (const { item } of walk(book.cols).values())
     if (item.type === "team") item.type = "item";
   return book;
@@ -148,6 +176,7 @@ export function readBackup(raw) {
     check(typeof s === "string" && s.trim().length > 0);
     return s;
   };
+  check(b && typeof b === "object" && !Array.isArray(b));
   check(
     b.format === "oliva-1" &&
       Array.isArray(b.cols) &&
@@ -160,25 +189,31 @@ export function readBackup(raw) {
     ),
   );
   function rich(n, d = 0) {
-    check(d < 80 && allowed.has(n.type));
+    check(
+      n && typeof n === "object" && !Array.isArray(n) && d < 80 && allowed.has(n.type),
+    );
     const r = { type: n.type };
     if (n.type === "text") {
       check(typeof n.text === "string" && n.text.length);
       r.text = n.text;
-      if (n.marks)
+      if (n.marks != null) {
+        check(Array.isArray(n.marks));
         r.marks = n.marks.map((m) => {
           check(
-            ["bold", "italic", "underline", "strike", "link", "code"].includes(
-              m.type,
-            ),
+            m &&
+              typeof m === "object" &&
+              ["bold", "italic", "underline", "strike", "link", "code"].includes(
+                m.type,
+              ),
           );
           if (m.type === "link") {
-            const href = safeURL(string(m.attrs.href));
+            const href = safeURL(string(m.attrs?.href));
             check(href);
             return { type: "link", attrs: { href } };
           }
           return { type: m.type };
         });
+      }
     }
     if (n.type === "reference") {
       const href = webURL(n.attrs?.href);
@@ -186,11 +221,11 @@ export function readBackup(raw) {
       r.attrs = {
         href,
         title:
-          typeof n.attrs.title === "string" ? n.attrs.title.slice(0, 200) : "",
+          typeof n.attrs?.title === "string" ? n.attrs.title.slice(0, 200) : "",
       };
     }
     if (n.type === "image") {
-      const src = string(n.attrs.src);
+      const src = string(n.attrs?.src);
       check(/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(src));
       r.attrs = { src };
     }
@@ -204,7 +239,10 @@ export function readBackup(raw) {
       ["left", "center", "right"].includes(n.attrs?.textAlign)
     )
       r.attrs = { ...r.attrs, textAlign: n.attrs.textAlign };
-    if (n.content) r.content = n.content.map((k) => rich(k, d + 1));
+    if (n.content != null) {
+      check(Array.isArray(n.content));
+      r.content = n.content.map((k) => rich(k, d + 1));
+    }
     return r;
   }
   const used = new Set();
@@ -213,29 +251,41 @@ export function readBackup(raw) {
     used.add(s);
     return s;
   }
-  const catalog = b.types.map((t) => ({
-    id: key(t.id),
-    title: string(t.title),
-    icon: string(t.icon),
-    color: string(t.color),
-  }));
+  const catalog = b.types.map((t) => {
+    check(t && typeof t === "object" && !Array.isArray(t));
+    return {
+      id: key(t.id),
+      title: string(t.title),
+      icon: string(t.icon),
+      color: string(t.color),
+    };
+  });
   const tids = new Set(catalog.map((t) => t.id));
   check(types.every((t) => tids.has(t.id)));
   function read(n, d = 0) {
-    check(d < 160 && Array.isArray(n.items));
+    check(n && typeof n === "object" && !Array.isArray(n) && d < 160);
+    check(Array.isArray(n.items));
     const x = {
       id: key(n.id),
       title: string(n.title),
       items: n.items.map((child) => read(child, d + 1)),
     };
     if (!d) return x;
-    check(tids.has(n.type) && (!n.note || n.note.type === "doc"));
+    check(tids.has(n.type));
+    if (n.note)
+      check(
+        typeof n.note === "object" &&
+          !Array.isArray(n.note) &&
+          n.note.type === "doc",
+      );
+    if (n.files != null) check(Array.isArray(n.files));
     return {
       ...x,
       ...(n.pinned === true ? { pinned: true } : {}),
       type: n.type,
       note: n.note ? rich(n.note) : null,
       files: (n.files || []).map((f) => {
+        check(f && typeof f === "object");
         check(
           /^data:application\/octet-stream;base64,[a-z0-9+/=]*$/i.test(f.data),
         );
@@ -246,6 +296,7 @@ export function readBackup(raw) {
   function branch(items, d = 1) {
     check(Array.isArray(items) && d <= 160);
     return items.map((i) => {
+      check(i && typeof i === "object" && !Array.isArray(i));
       check(tids.has(i.type));
       return {
         title: string(i.title),
@@ -258,11 +309,14 @@ export function readBackup(raw) {
   return migrateTypes({
     ...(b.templates
       ? {
-          templates: b.templates.map((t) => ({
-            id: key(t.id),
-            title: string(t.title),
-            items: branch(t.items),
-          })),
+          templates: b.templates.map((t) => {
+            check(t && typeof t === "object" && !Array.isArray(t));
+            return {
+              id: key(t.id),
+              title: string(t.title),
+              items: branch(t.items),
+            };
+          }),
         }
       : {}),
     name: string(b.name),
