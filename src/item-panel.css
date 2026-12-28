@@ -11,12 +11,12 @@
   padding-inline: calc(var(--gutter) - 11px) calc(var(--gutter) - 7px);
 }
 .detail:has(> #current-item) .item-tabs {
-  padding-inline: clamp(10px, var(--gutter) - 12px, 14px);
+  padding-inline: var(--gutter);
 }
 .app .detail:has(> #current-item) > .path > .ol-action svg {
   width: 18px;
   height: 18px;
-  stroke-width: var(--stroke-medium);
+  stroke-width: var(--stroke-regular);
 }
 #current-item {
   flex: 1;

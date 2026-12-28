@@ -8,7 +8,7 @@ body,
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: light-dark(#e9eae5, #191b18);
+  background: light-dark(#f1f2ee, #191b18);
 }
 button,
 input,
@@ -53,7 +53,7 @@ select {
   --space-inset: var(--oliva-gap-7);
   --space-row: var(--oliva-gap-2);
   --space-control: 6px;
-  --bg: light-dark(#e9eae5, #191b18);
+  --bg: light-dark(#f1f2ee, #191b18);
   --line: light-dark(#e4e5dd, #363931);
   --soft: light-dark(#f6f7f2, #30332c);
   --item-icon: light-dark(#737373, #adadad);
@@ -348,7 +348,7 @@ select {
   height: 36px;
   background: light-dark(#ffffffb5, #292c26);
   padding: 8px 12px;
-  color: light-dark(#707361, #b9bdb0);
+  color: var(--sub);
   font-weight: 400;
   border-radius: var(--radius-control);
   box-shadow:
@@ -455,7 +455,8 @@ kbd {
   flex: none;
 }
 .card > header h2 {
-  font-size: 15px;
+  font-size: 16px;
+  letter-spacing: -0.2px;
   line-height: 20px;
   font-weight: 600;
   white-space: nowrap;
@@ -481,9 +482,9 @@ kbd {
   margin-right: auto;
   margin-left: -2px;
   flex: none;
-  background: light-dark(#f1f2ec, #30332c);
-  color: light-dark(#686c59, #b9bdb0);
-  padding: 0 6px 2px;
+  background: var(--soft);
+  color: var(--sub);
+  padding: 1px 6px;
   text-align: center;
   border-radius: var(--radius-compact);
   font-weight: 600;
@@ -637,7 +638,7 @@ kbd {
   color: light-dark(#454d25, #e0edb9);
 }
 .node-name {
-  font-weight: 600;
+  font-weight: 450;
   min-width: 0;
   flex: 1;
   gap: var(--space-control);
@@ -645,6 +646,13 @@ kbd {
   align-self: stretch;
   padding: 5px 0;
   line-height: 20px;
+}
+.entry:has(> .expand) > .node-name,
+.entry.chosen > .node-name {
+  font-weight: 600;
+}
+.entry:has(> .expand) > .row-type .symbol {
+  color: var(--path-icon, var(--accent));
 }
 .node-name > span:last-child {
   white-space: nowrap;
@@ -682,8 +690,8 @@ kbd {
   line-height: 22px;
 }
 .avatar {
-  background: light-dark(#727272, #484848);
-  color: #fff;
+  background: var(--hl);
+  color: var(--accent);
   font: 600 9px/20px var(--ui-font);
   display: inline-block;
   flex: none;
@@ -1374,8 +1382,9 @@ kbd {
   box-shadow: 0 0 0 1.75px var(--card-edge);
 }
 .app .search kbd {
-  font-size: 10px;
-  line-height: 14px;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--sub);
 }
 .app.mobile .return-models {
   bottom: calc(90px + var(--safe, 0px));
@@ -1618,13 +1627,13 @@ kbd {
 }
 .item-tabs {
   padding: 1px 16px 2px;
-  gap: 2px;
+  gap: 4px;
   flex: none;
   color: var(--sub);
 }
 .item-tabs [role="tablist"] {
   position: relative;
-  gap: 2px;
+  gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
   min-width: 0;
@@ -1645,13 +1654,13 @@ kbd {
   color: var(--accent);
 }
 .item-tab [role="tab"] {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 3px 2px 5px 8px;
+  padding: 5px 2px 5px 9px;
   line-height: 16px;
 }
 .item-tabs button:not([role="tab"]) {
@@ -1695,10 +1704,10 @@ kbd {
   }
 }
 .mobile .item-tabs button:not([role="tab"]) {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
 }
-.mobile .item-tab [role="tab"] { padding-block: 6px; }
+.mobile .item-tab [role="tab"] { padding-block: 8px; }
 
 .app .panning, .app .panning * {
   cursor: grabbing !important;

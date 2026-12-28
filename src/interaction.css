@@ -424,6 +424,7 @@ dialog.sheet {
   height: 25px;
 }
 .mobile .workspace-name {
+  min-width: 0;
   max-width: 100%;
   min-height: 44px;
   flex: 1;
@@ -433,6 +434,9 @@ dialog.sheet {
 }
 .mobile .workspace-name span {
   max-width: 100%;
+}
+.mobile .workspace-name svg {
+  flex: none;
 }
 .mobile .actions,
 .mobile .undo {
@@ -751,7 +755,7 @@ dialog.sheet {
   min-height: 44px;
   margin: -10px 0;
 }
-@media (max-width: 365px) {
+@media (max-width: 429px) {
   .mobile .identity strong,
   .mobile .identity i {
     display: none;
@@ -759,6 +763,8 @@ dialog.sheet {
   .mobile .identity {
     gap: 9px;
   }
+}
+@media (max-width: 365px) {
   .mobile .tree {
     --tree-indent: 20px;
   }
