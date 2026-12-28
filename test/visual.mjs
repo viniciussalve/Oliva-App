@@ -1,0 +1,268 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+import { checkVisibleIcons } from "./icons.mjs";
+const b = await chromium.launch({ channel: "msedge", headless: true });
+try {
+  for (const [width, height, name, phone] of [
+    [1440, 900, "desk", false],
+    [390, 844, "phone", true],
+    [320, 620, "small", true],
+    [1024, 730, "medium", false],
+    [880, 720, "narrow", false],
+  ]) {
+    const p = await b.newPage({
+      viewport: { width, height },
+      isMobile: phone,
+      hasTouch: phone,
+      deviceScaleFactor: 1,
+    });
+    p.on("pageerror", (e) => console.log("error", e));
+    p.on("console", (m) => {
+      if (m.type() === "error" || m.type() === "warning")
+        console.log(m.text().slice(0, 350));
+    });
+    await p.goto(new URL("../dist/index.html", import.meta.url).href);
+    await p.waitForSelector(".node-name", { timeout: 4000 });
+    await p.evaluate(() => document.fonts.ready);
+    await checkVisibleIcons(p);
+    async function checkCorners(expected) {
+      const measured = await p.evaluate(
+        (expected) =>
+          Object.fromEntries(
+            Object.keys(expected).map((selector) => [
+              selector,
+              getComputedStyle(document.querySelector(selector))
+                .borderTopLeftRadius,
+            ]),
+          ),
+        expected,
+      );
+      for (const [selector, radius] of Object.entries(expected))
+        if (measured[selector] !== radius + "px")
+          throw Error(selector + " fora do padrão: " + measured[selector]);
+    }
+    await checkCorners({
+      ".card": 15,
+      ".entry": 6,
+      ...(phone
+        ? { ".dock-add": 11 }
+        : {
+            ".search": 11,
+            ".search kbd": 0,
+            ".workspace-name": 6,
+          }),
+    });
+    const detailRadii = {
+      ".detail": 0,
+      ".type-trigger": 6,
+      ".ol-barra": 12,
+      ".ol-barra .ol-acao": 6,
+      ".ol-estrutura .ol-linha": 8,
+      ".rich input[type=checkbox]": phone ? 6 : 4,
+    };
+    const openPanel = async () => {
+      await p
+        .getByRole("button", { name: "Design", exact: true })
+        .click({ clickCount: phone ? 1 : 2 });
+      await p
+        .locator(".detail")
+        .evaluate((el) =>
+          Promise.all(el.getAnimations().map((a) => a.finished)),
+        );
+    };
+    if (!phone) {
+      await openPanel();
+      await checkCorners(detailRadii);
+      await checkVisibleIcons(p);
+    }
+    const widths = await p
+      .locator(".card")
+      .evaluateAll((cards) =>
+        cards.map((card) => card.getBoundingClientRect().width),
+      );
+    console.log(name, "larguras", widths);
+    if (widths.some((w) => w !== (phone ? width : 280)))
+      throw Error("Largura inesperada da coluna");
+    const steps = await p
+      .locator(".card")
+      .first()
+      .locator(".entry")
+      .evaluateAll((rows) =>
+        rows
+          .slice(1)
+          .map(
+            (row, i) =>
+              row.getBoundingClientRect().top -
+              rows[i].getBoundingClientRect().top,
+          ),
+      );
+    console.log(name, [...new Set(steps)]);
+    if (steps.some((step) => step !== (phone ? 46 : 34)))
+      throw Error("Espaçamento inesperado");
+    if (!phone) {
+      const layout = await p.evaluate(() => {
+        const rect = (s) => document.querySelector(s).getBoundingClientRect();
+        const after = (prev, next) => rect(next).top - rect(prev).bottom;
+        return {
+          edge: rect(".card").left,
+          columnGap: rect(".card + .card").left - rect(".card").right,
+          topGap: after(".actions", ".card"),
+          headerHeight: rect(".card > header").height,
+          columnTitle: getComputedStyle(
+            document.querySelector(".card > header h2"),
+          ).fontSize,
+          inset: rect(".tree").left - rect(".card").left,
+          headerGap: after(".card > header", ".tree"),
+          row: rect(".entry").height,
+          avatar: rect(".entry .avatar").width,
+          symbol: rect(".entry .symbol").width,
+          rowGap: getComputedStyle(document.querySelector(".tree")).rowGap,
+          gutter: rect(".who").left - rect(".detail").left,
+          header: rect(".path").height,
+          tabs: rect(".item-tabs").height,
+          content: after(".item-tabs", ".who"),
+          typeGap: rect(".who h1").left - rect(".type-trigger").right,
+          toolbarGap: after(".type-trigger", ".ol-barra"),
+          toolbarHeight: rect(".ol-barra").height,
+          editorGap: after(".ol-barra", ".rich"),
+          titleGap: after(".rich p", ".rich h3"),
+          taskGap: after(".rich li", ".rich li+li"),
+          structure: after(".note", ".structure"),
+          list: after(".map-frame", ".ol-lista"),
+          countGap: rect(".card .count").left - rect(".card h2").right,
+          newColumnAction: !!document.querySelector(
+            ".topbar .actions :is(.primaria,i)",
+          ),
+          subrow: rect(".ol-lista .ol-linha").height,
+          panel: rect(".detail").width,
+          search: rect(".actions .search").width,
+          toolsFit:
+            document.querySelector(".ol-barra").scrollWidth <=
+            rect(".ol-barra").width + 1,
+        };
+      });
+      assert.deepEqual(layout, {
+        edge: 32,
+        columnGap: 13,
+        topGap: 28,
+        headerHeight: 30,
+        columnTitle: "14px",
+        inset: 7,
+        headerGap: 5,
+        row: 32,
+        avatar: 22,
+        symbol: 20,
+        rowGap: "2px",
+        gutter: 16,
+        header: 54,
+        tabs: 36,
+        content: 13,
+        typeGap: 4,
+        toolbarGap: 20,
+        toolbarHeight: 36,
+        editorGap: 28,
+        titleGap: 13,
+        taskGap: 10,
+        structure: 13,
+        list: 10,
+        subrow: 32,
+        panel: Math.round(Math.min(480, width * 0.46) * 64) / 64,
+        countGap: 8,
+        newColumnAction: false,
+        search: 280,
+        toolsFit: true,
+      });
+      const offsets = await p
+        .locator(".tree")
+        .first()
+        .evaluate((tree) => {
+          const x = tree.getBoundingClientRect().left;
+          return Array.from(
+            tree.querySelectorAll(".node-name > span:last-child"),
+          )
+            .slice(0, 4)
+            .map((n) => n.getBoundingClientRect().left - x);
+        });
+      console.log("Recuos:", offsets);
+      if (offsets.join() !== "58,82,82,82")
+        throw Error("Recuos inesperados com ícones de 20 px");
+    }
+    await p.screenshot({ path: "../" + name + ".png", animations: "disabled" });
+    if (!phone) await p.getByRole("button", { name: "Fechar painel" }).click();
+    if (name === "desk" || name === "phone" || name === "small") {
+      await p.locator(".workspace-name").click();
+      await p.getByRole("button", { name: "Criar tipo", exact: true }).click();
+      await p.getByLabel("Nome", { exact: true }).fill("Missão");
+      await p.getByRole("button", { name: "Heroicons (316)" }).click();
+      await checkVisibleIcons(p);
+      await p.screenshot({
+        path: "../" + name + "-icons.png",
+        animations: "disabled",
+      });
+      await p.getByRole("button", { name: "Fechar janela" }).click();
+    }
+    if (!phone) {
+      for (const panelOpen of [false, true]) {
+        if (panelOpen) await openPanel();
+        const separation = await p
+          .locator(".actions .search")
+          .evaluate((search) => {
+            const undo = search.nextElementSibling.getBoundingClientRect();
+            return undo.left - search.getBoundingClientRect().right;
+          });
+        if (separation < 0 || separation > 7) throw Error("Busca desalinhada");
+        if (panelOpen) await p.keyboard.press("Control+k");
+        else
+          await p.getByRole("button", { name: "Buscar", exact: true }).click();
+        await p.locator("dialog").waitFor();
+        await p.keyboard.press("Escape");
+        await p.locator("dialog").waitFor({ state: "detached" });
+        const info = await p.locator(".board").evaluate((board) => {
+          const cards = [...board.querySelectorAll(".card")];
+          const panel = document.querySelector(".detail");
+          const before = panel?.getBoundingClientRect().left;
+          board.scrollLeft = board.scrollWidth;
+          return {
+            fixed: cards.every(
+              (card) => card.getBoundingClientRect().width === 280,
+            ),
+            scroll: board.scrollLeft,
+            visible:
+              cards.at(-1).getBoundingClientRect().right <=
+              board.getBoundingClientRect().right,
+            stable:
+              before === panel?.getBoundingClientRect().left &&
+              document.body.scrollWidth <= innerWidth,
+          };
+        });
+        console.log(name, panelOpen ? "aberto" : "fechado", info);
+        if (
+          !info.fixed ||
+          !info.visible ||
+          !info.stable ||
+          (width === 880 && !info.scroll)
+        )
+          throw Error("Falha na rolagem das colunas");
+      }
+    }
+    if (phone) {
+      await p.getByRole("button", { name: "Design", exact: true }).tap();
+      await p.waitForSelector(".ProseMirror", { timeout: 4000 });
+      await checkCorners(detailRadii);
+      await p.screenshot({
+        path: "../" + name + "-editor.png",
+        animations: "disabled",
+      });
+      await p.getByRole("button", { name: "Novo", exact: true }).tap();
+      assert.equal(await p.locator("dialog[open]").count(), 0);
+      assert.equal(await p.locator(".who textarea").inputValue(), "");
+      await p.screenshot({
+        path: "../" + name + "-add.png",
+        animations: "disabled",
+      });
+    }
+    await p.close();
+  }
+} finally {
+  await b.close();
+}

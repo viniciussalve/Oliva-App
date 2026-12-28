@@ -1,0 +1,17 @@
+{
+  "name": "oliva",
+  "private": true,
+  "version": "1.0.23",
+  "main": "desktop/main.cjs",
+  "description": "Oliva",
+  "author": "Oliva",
+  "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "png-to-ico": "3.0.2"
+  },
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}

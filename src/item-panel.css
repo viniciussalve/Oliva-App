@@ -1,0 +1,111 @@
+/* The item drawer can be resized independently of the workspace. */
+.detail:has(> #current-item) {
+  --gutter: 26px;
+  --inset: 17px;
+  --group-radius: 16px;
+  --group-fill: light-dark(#f7f8f4, #2b2d28);
+  --group-edge: light-dark(#e4e6dd, #3b3e35);
+  --group-gap: 28px;
+}
+.desktop .detail:has(> #current-item) > .path {
+  padding-inline: calc(var(--gutter) - 11px) calc(var(--gutter) - 7px);
+}
+.detail:has(> #current-item) .item-tabs {
+  padding-inline: clamp(10px, var(--gutter) - 12px, 14px);
+}
+.app .detail:has(> #current-item) > .path > .ol-acao svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: var(--stroke-medium);
+}
+#current-item {
+  flex: 1;
+  padding: 16px var(--gutter) 32px;
+}
+#current-item .who { gap: 0 }
+.desktop #current-item .type-trigger .symbol { position: relative; top: 2px }
+#current-item .who h1 { font-size: 30px; line-height: 38px }
+#current-item .note { margin-top: 20px }
+#current-item .rich { margin-top: 0 }
+#current-item .rich:not(.empty) { padding-bottom: 0 }
+#current-item .ProseMirror { font-size: 16px; line-height: 1.6 }
+#current-item .rich.empty::before { font-size: 16px }
+
+/* Style adjacent editor blocks as one surface without altering the note schema. */
+#current-item .ProseMirror > :is(h1,h2,h3):has(+ ul[data-type="taskList"]),
+#current-item .ProseMirror > ul[data-type="taskList"] {
+  background: var(--group-fill);
+  border: 1px solid var(--group-edge);
+  border-radius: var(--group-radius);
+  padding: var(--inset);
+}
+#current-item .ProseMirror > :is(h1,h2,h3):has(+ ul[data-type="taskList"]) {
+  padding-bottom: 12px;
+  border-bottom: none;
+  border-radius: var(--group-radius) var(--group-radius) 0 0;
+}
+#current-item .ProseMirror > :is(h1,h2,h3) + ul[data-type="taskList"] {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+  border-radius: 0 0 var(--group-radius) var(--group-radius);
+}
+#current-item .ProseMirror > :not(:first-child):has(+ ul[data-type="taskList"]):is(h1,h2,h3),
+#current-item .ProseMirror > :not(h1,h2,h3) + ul[data-type="taskList"],
+#current-item .ProseMirror > ul[data-type="taskList"] + :not(ul) {
+  margin-top: var(--group-gap);
+}
+#current-item .ProseMirror h3 { font-size: 17px; line-height: 24px }
+.desktop #current-item .ProseMirror > ul[data-type="taskList"] { gap: 12px }
+.desktop #current-item .rich ul[data-type="taskList"] > li {
+  font-size: 15px;
+  line-height: 22px;
+  padding: 0;
+}
+.desktop #current-item .rich li > label { top: 2px }
+#current-item .structure { border: 0; padding: 0; margin-top: var(--group-gap) }
+#current-item .ol-estrutura { gap: 12px }
+#current-item .ol-estrutura > button { font-size: 18px; line-height: 26px }
+#current-item .ol-grupo {
+  border-radius: var(--group-radius);
+  background: var(--group-fill);
+  border: 1px solid var(--group-edge);
+  min-width: 0;
+}
+#current-item .map-frame {
+  margin: 0;
+  padding-block: 8px;
+  border-radius: calc(var(--group-radius) - 1px) calc(var(--group-radius) - 1px) 0 0;
+}
+#current-item .ol-lista { gap: 0; margin: 0; padding: 3px 6px }
+#current-item .ol-linha { padding-inline: calc(var(--inset) - 8px); border-radius: 10px }
+#current-item .ol-centro { min-height: 46px; font-size: 15px; padding-inline-start: 2px }
+#current-item .ol-linha + .ol-linha .ol-centro { box-shadow: 0 -1px var(--group-edge) }
+.item-footer {
+  flex: none;
+  padding: 10px var(--gutter);
+  border-top: 1px solid var(--line);
+}
+.item-footer .add-child { margin: 0 0 0 -7px; font-size: 15px }
+.mobile .detail:has(> #current-item) {
+  --gutter: clamp(16px,5vw,24px);
+  --inset: 14px;
+  --group-gap: 22px;
+}
+.mobile #current-item { padding-top: 14px }
+.mobile #current-item .type-trigger { margin-left: -11px }
+.mobile #current-item .who h1 { font-size: 27px; line-height: 36px }
+.mobile #current-item .ol-estrutura { gap: 4px }
+.mobile #current-item .ol-centro { font-size: 16px }
+.mobile #current-item .ProseMirror > :is(h1,h2,h3):has(+ ul[data-type="taskList"]) { padding-bottom: 4px }
+.mobile #current-item .ProseMirror > ul[data-type="taskList"] { padding-bottom: 8px }
+@media (max-height: 560px) {
+  #current-item .who textarea { max-height: 2lh }
+  .detail:has(> #current-item) { --group-gap: 18px }
+  #current-item { padding-block: 12px 20px }
+  .item-footer { padding-block: 4px }
+}
+@media (max-height: 320px) {
+  #current-item .who textarea { max-height: 1lh }
+  #current-item .note { margin-top: 12px }
+}

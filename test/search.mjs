@@ -1,0 +1,60 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+import { checkVisibleIcons } from "./icons.mjs";
+const browser = await chromium.launch({ channel: "msedge", headless: true });
+try {
+  for (const width of [1158, 320]) {
+    const page = await browser.newPage({
+      viewport: { width, height: width === 320 ? 620 : 947 },
+      offline: true,
+    });
+    page.setDefaultTimeout(4500);
+    await page.goto(new URL("../dist/index.html", import.meta.url).href);
+    const btn = (name) => page.getByRole("button", { name, exact: true });
+    await btn("Buscar").click();
+    const input = page.getByLabel("Busca", { exact: true });
+    await input.fill("@");
+    const dialog = page.locator(".search-sheet");
+    if (width > 760) assert.equal((await dialog.boundingBox()).width, 600);
+    assert.equal(await dialog.locator(".type-options button").count(), 6);
+    assert.equal(await dialog.getByText("Equipe", { exact: true }).count(), 0);
+    await checkVisibleIcons(page);
+    await page.screenshot({ path: "../search-" + width + ".png" });
+    await dialog.getByText("Pessoa", { exact: true }).click();
+    assert.equal(await input.inputValue(), "@pessoa ");
+    await input.fill("@pessoa marina");
+    assert.equal(await dialog.locator(".choice").count(), 1);
+    await input.fill("@arquivo marina");
+    assert.equal(await dialog.locator(".choice").count(), 0);
+    await btn("Limpar busca").click();
+    assert.equal(await input.inputValue(), "");
+    await input.fill("@loc");
+    await input.press("ArrowDown");
+    await input.press("Enter");
+    assert.equal(await input.inputValue(), "@local ");
+    await input.fill("masp @LOCAL");
+    await input.press("Enter");
+    await btn("Alterar tipo · Local").waitFor();
+    await page.waitForTimeout(360);
+    const trigger = page.locator(".type-trigger");
+    await trigger.hover();
+    assert.equal(
+      await trigger.evaluate((el) => getComputedStyle(el).backgroundColor),
+      "rgba(0, 0, 0, 0)",
+    );
+    assert.equal((await trigger.locator("svg").boundingBox()).width, 22);
+    if (width > 760) {
+      const sizes = await page
+        .locator(".path > button svg")
+        .evaluateAll((nodes) =>
+          nodes.map((n) => n.getBoundingClientRect().width),
+        );
+      console.log(sizes);
+      assert.equal(new Set(sizes).size, 1);
+    }
+    await page.close();
+    console.log("OK busca", width);
+  }
+} finally {
+  await browser.close();
+}

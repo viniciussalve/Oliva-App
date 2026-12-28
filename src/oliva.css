@@ -1,0 +1,381 @@
+@font-face {
+  font-family: Inter;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+.oliva {
+  --oliva-ink: light-dark(#38392c, #eceee6);
+  --oliva-fundo: light-dark(#e6e6e2, #191b18);
+  --oliva-superficie: light-dark(#fff, #242622);
+  --oliva-contorno: light-dark(#dcdcd1, #363931);
+  --oliva-destaque: light-dark(#62643c, #c0d18f);
+  --oliva-conteudo-secundario: light-dark(#686850, #b9bdb0);
+  --oliva-superficie-suave: light-dark(#f9f9f4, #30332c);
+  --oliva-selection: light-dark(#eeefe0, #3a422e);
+  --oliva-active: light-dark(#ddded1, #474f39);
+  --oliva-tag: light-dark(#f1f2e5, #3a422e);
+  --oliva-lilac: light-dark(#f1eff9, #3e324f);
+  --oliva-purple: light-dark(#665486, #d3b6fc);
+  --oliva-gap-2: 2px;
+  --oliva-gap-7: 7px;
+  --oliva-gap-10: 10px;
+  --oliva-gap-13: 13px;
+  --oliva-gap-20: 20px;
+  --oliva-gap-28: 28px;
+  color: var(--oliva-ink);
+  font:
+    400 14px/20px "Segoe UI",
+    Inter,
+    system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.oliva *,
+.oliva *:after,
+.oliva *:before {
+  box-sizing: border-box;
+}
+.oliva :where(h1, h2, h3, p, ul) {
+  margin: 0;
+  padding: 0;
+}
+.oliva :where(button, input, select) {
+  font: inherit;
+  color: inherit;
+}
+.oliva :where(button) {
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  background: none;
+  text-align: left;
+}
+.oliva :where(button, select, input, a):focus-visible,
+.ol-tipo:focus-within {
+  outline: 2px solid var(--oliva-destaque);
+  outline-offset: 2px;
+}
+.oliva button:disabled,
+.ol-tarefa:has(input:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+.oliva :where(strong) {
+  font-weight: 600;
+}
+.oliva svg:where(:not(.pele)) {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.ol-acao,
+.ol-tipo,
+.ol-linha,
+.ol-centro,
+.ol-tarefa,
+.ol-barra,
+.ol-barra > div,
+.ol-link,
+.ol-coluna > header,
+.ol-painel > header,
+.ol-estrutura > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ol-acao {
+  justify-content: center;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-weight: 500;
+  gap: 6px;
+  min-height: 36px;
+}
+.ol-acao.primaria {
+  background: var(--oliva-destaque);
+  color: light-dark(white, #242622);
+}
+.ol-acao.secundaria {
+  box-shadow: inset 0 0 0 1px var(--oliva-contorno);
+  background: light-dark(white, #242622);
+}
+.ol-acao.discreta,
+.ol-acao.ativa {
+  min-height: 32px;
+  padding: 6px;
+  border-radius: 6px;
+  color: var(--oliva-destaque);
+  flex: none;
+}
+.ol-acao.ativa,
+.ol-acao.discreta:hover:not(:disabled) {
+  background: var(--oliva-active);
+}
+.ol-acao.primaria:hover,
+.ol-acao.secundaria:hover {
+  filter: brightness(0.95);
+}
+.ol-tipo {
+  display: inline-flex;
+  position: relative;
+  width: fit-content;
+  background: var(--oliva-tag);
+  color: var(--oliva-destaque);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.ol-tipo.lilas {
+  background: var(--oliva-lilac);
+  color: var(--oliva-purple);
+}
+.ol-tipo svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: var(--stroke-small);
+}
+.ol-tipo select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.ol-linha {
+  border-radius: 6px;
+  padding: 0 7px;
+  gap: 4px;
+}
+.ol-linha:hover,
+.ol-linha.foco {
+  background: var(--oliva-superficie-suave);
+}
+.ol-linha.selecionada {
+  background: var(--oliva-selection);
+}
+.ol-linha .ol-acao {
+  min-height: 24px;
+  padding: 4px;
+  margin-left: -4px;
+}
+.ol-centro {
+  flex: 1;
+  padding: 6px 0;
+  line-height: 20px;
+  min-height: 32px;
+}
+.ol-centro span {
+  flex: 1;
+  min-width: 0;
+}
+.ol-linha svg,
+.ol-link svg {
+  width: 18px;
+  height: 18px;
+  color: var(--oliva-destaque);
+  stroke-width: var(--stroke-regular);
+}
+.ol-linha .ol-acao svg,
+.ol-linha .ol-seta {
+  width: 14px;
+  height: 14px;
+  stroke-width: var(--stroke-small);
+}
+.ol-tarefa {
+  cursor: pointer;
+  position: relative;
+  gap: var(--oliva-gap-10);
+}
+.ol-tarefa input {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  opacity: 0;
+  left: 0;
+  margin: 0;
+}
+.ol-caixa {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border: 1px solid var(--oliva-contorno);
+  border-radius: 4px;
+}
+.ol-caixa svg {
+  width: 13px;
+  height: 13px;
+  color: transparent;
+  stroke-width: var(--stroke-small);
+}
+.ol-tarefa input:checked + .ol-caixa {
+  background: var(--oliva-destaque);
+  border-color: var(--oliva-destaque);
+}
+.ol-tarefa input:checked + .ol-caixa svg {
+  color: light-dark(white, #242622);
+}
+.ol-tarefa input:checked ~ span:last-child {
+  text-decoration: line-through;
+  color: var(--oliva-conteudo-secundario);
+}
+.ol-tarefa input:focus-visible + .ol-caixa {
+  outline: 2px solid var(--oliva-destaque);
+  outline-offset: 2px;
+}
+.ol-barra {
+  gap: 0;
+  flex-wrap: wrap;
+  background: var(--oliva-selection);
+  border-radius: 12px;
+  padding: 8px;
+  width: fit-content;
+  max-width: 100%;
+}
+.ol-barra > div {
+  gap: 2px;
+}
+.ol-barra > div + div:before {
+  content: "";
+  height: 20px;
+  border-left: 1px solid var(--oliva-contorno);
+  margin: 0 6px 0 7px;
+}
+.ol-cor {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--oliva-ink);
+  margin: 0 2px;
+}
+.ol-notas,
+.ol-tarefas,
+.ol-estrutura,
+.ol-lista,
+.ol-arvore,
+.ol-arvore ul,
+.ol-coluna,
+.ol-identidade,
+.ol-conteudo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ol-notas {
+  gap: var(--oliva-gap-13);
+}
+.ol-paragrafo {
+  font-size: 15px;
+  line-height: 24px;
+  white-space: pre-wrap;
+}
+.ol-tarefas {
+  gap: var(--oliva-gap-10);
+}
+.ol-tarefas strong,
+.ol-estrutura button:first-child:not(.ol-centro) {
+  font-size: 15px;
+  font-weight: 600;
+}
+.ol-link,
+.ol-link a {
+  color: var(--oliva-destaque);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ol-estrutura {
+  gap: var(--oliva-gap-7);
+}
+.ol-estrutura > button {
+  justify-content: space-between;
+  width: 100%;
+}
+.ol-estrutura > button svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: var(--stroke-small);
+}
+.ol-estrutura > div:not(.ol-grupo) {
+  color: var(--oliva-conteudo-secundario);
+}
+.ol-estrutura .ol-lista {
+  margin-top: 3px;
+}
+.ol-arvore .ol-centro,
+.ol-painel .ol-estrutura .ol-centro {
+  font-weight: 600;
+}
+.ol-lista,
+.ol-arvore,
+.ol-arvore ul {
+  gap: var(--oliva-gap-2);
+  list-style: none;
+}
+.ol-arvore ul {
+  margin: 2px 0 0 12px;
+  border-left: 1px solid var(--oliva-contorno);
+  padding-left: 11px;
+}
+.ol-coluna,
+.ol-painel {
+  width: 100%;
+  color: var(--oliva-ink);
+  background: var(--oliva-superficie);
+  box-shadow:
+    0 0 0 1px var(--oliva-contorno),
+    0 1px 3px #38392c12;
+  min-width: 0;
+}
+.ol-coluna {
+  max-width: 280px;
+  padding: 7px;
+  gap: 5px;
+  border-radius: 15px;
+}
+.ol-coluna > header {
+  padding: 0 5px;
+  min-height: 32px;
+  font-size: 13px;
+}
+.ol-coluna > header strong,
+.ol-painel > header > div {
+  flex: 1;
+  min-width: 0;
+}
+.ol-painel {
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+}
+.ol-painel > header {
+  padding: 10px 20px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--oliva-contorno);
+  font-size: 13px;
+  color: var(--oliva-conteudo-secundario);
+}
+.ol-identidade {
+  gap: 7px;
+}
+.ol-identidade h2 {
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.ol-conteudo {
+  padding: 13px var(--oliva-gap-20) 28px;
+  gap: var(--oliva-gap-28);
+  overflow: auto;
+}
+.ol-extra {
+  padding-top: 13px;
+  border-top: 1px solid var(--oliva-contorno);
+}

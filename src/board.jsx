@@ -1,0 +1,326 @@
+import { useBranchMotion } from "./motion";
+import { smoothCorners } from "./corners";
+
+import React, { useRef, useLayoutEffect } from "react";
+import {
+  PlusIcon,
+  FolderPlusIcon,
+  BookmarkIcon,
+  ChevronRightIcon,
+  EllipsisHorizontalIcon,
+  ArrowsPointingInIcon,
+  ArrowsPointingOutIcon,
+} from "@heroicons/react/24/outline";
+import { Symbol, IconBtn } from "./ui";
+import { Linha } from "./oliva";
+import { savePosition, loadPosition } from "./storage";
+import { useDrag } from "./move";
+import { stats, columnRows } from "./model";
+
+function useScrollRef(key) {
+  const ref = useRef();
+  useLayoutEffect(() => {
+    let node = ref.current;
+    node.scrollTop = loadPosition(key);
+  }, [key]);
+  return { ref, onScroll: (e) => savePosition(key, e.currentTarget.scrollTop) };
+}
+function useItemRow(n, api, source) {
+  const drag = useDrag(n, api);
+  const menu = api.menuButton("item", n.id, source);
+  const hold = useRef({}),
+    tree = source === "row";
+  function stop() {
+    clearTimeout(hold.current.timer);
+  }
+  useLayoutEffect(() => stop, []);
+  function open(e) {
+    if (!tree) return api.open(n.id);
+    if (hold.current.suppress) {
+      hold.current.suppress = false;
+      return;
+    }
+    if (api.mobile) {
+      if (api.batch.list.length) api.batch.select(n.id, { ctrlKey: true });
+      else api.open(n.id);
+      return;
+    }
+    if (
+      !e.detail ||
+      (e.detail === 2 && !e.ctrlKey && !e.metaKey && !e.shiftKey)
+    )
+      return api.open(n.id);
+    e.currentTarget
+      .closest(".entry")
+      ?.querySelector(".node-name")
+      ?.focus({ preventScroll: true });
+    api.batch.select(n.id, e);
+  }
+
+  return {
+    rowProps: {
+      ...drag,
+      onPointerDown(e) {
+        stop();
+        hold.current = { x: e.clientX, y: e.clientY };
+        if (
+          tree &&
+          api.mobile &&
+          e.isPrimary &&
+          e.pointerType === "touch" &&
+          !e.target.closest(".row-type,.expand,.ol-acao")
+        ) {
+          hold.current.timer = setTimeout(() => {
+            hold.current.suppress = true;
+            api.batch.select(n.id, { ctrlKey: true });
+          }, 450);
+        }
+        drag.onPointerDown(e);
+      },
+      onPointerMove(e) {
+        if (
+          Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > 8
+        )
+          stop();
+        drag.onPointerMove(e);
+      },
+      onPointerUp(e) {
+        stop();
+        drag.onPointerUp(e);
+      },
+      onPointerCancel(e) {
+        stop();
+        drag.onPointerCancel(e);
+      },
+
+      "data-node": n.id,
+      "data-menu-open": menu["aria-expanded"] || undefined,
+      onClick(e) {
+        if (!e.target.closest("button")) open(e);
+      },
+      onContextMenu(e) {
+        e.preventDefault();
+        if (api.mobile) return;
+        if (!e.target.closest(".expand, .ol-acao")) menu.onClick(e);
+      },
+    },
+    controlProps: { onClick: open, "aria-controls": menu["aria-controls"] },
+  };
+}
+
+export function PanelRow({ n, api }) {
+  const { rowProps, controlProps } = useItemRow(n, api, "subitem");
+  return (
+    <Linha destino rowProps={rowProps} {...controlProps}>
+      {n.title}
+    </Linha>
+  );
+}
+
+// The disclosure button remains the keyboard and screen-reader control.
+function GuideHit({ collapse }) {
+  return (
+    <span
+      className="guide-hit"
+      aria-hidden="true"
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (e.detail < 2) collapse();
+      }}
+    />
+  );
+}
+
+function Row({ n, api, depth, guide, last }) {
+  const { closed, catalog, selected, toggle, menuButton, mobile, shortcut } =
+    api;
+  const { rowProps, controlProps } = useItemRow(n, api, "row");
+  const expanded = !closed.has(n.id),
+    children = n.items,
+    branch = !!children.length;
+  const flat = depth >= (mobile ? 5 : 6);
+  const collapse = () => toggle(n.id);
+  const reveal = useBranchMotion(expanded && branch, closed);
+  const type = catalog.get(n.type);
+  const active = selected === n.id || api.batch.marked.has(n.id);
+  return (
+    <li style={{ "--depth": Math.min(5, depth - 1) }}>
+      <div className={active ? "entry chosen" : "entry"} {...rowProps}>
+        {branch && (
+          <button
+            className="expand"
+            aria-label={(expanded ? "Recolher " : "Expandir ") + n.title}
+            aria-expanded={expanded}
+            onClick={() => toggle(n.id)}
+          >
+            <ChevronRightIcon />
+          </button>
+        )}
+        <button
+          className="row-type"
+          aria-label={"Alterar tipo de " + n.title}
+          title={"Alterar tipo · " + type.title}
+          {...api.menuButton("type", n.id, "tree-icon")}
+        >
+          <Symbol type={type} title={n.title} />
+        </button>
+        <button
+          className="node-name"
+          title={n.title}
+          aria-pressed={api.batch.marked.has(n.id)}
+          aria-current={selected === n.id ? "true" : undefined}
+          {...controlProps}
+          onKeyDown={(e) => shortcut(e, n)}
+        >
+          <span>{n.title}</span>
+        </button>
+        <span className="row-tools">
+          <IconBtn
+            icon={BookmarkIcon}
+            data-pin=""
+            aria-pressed={!!n.pinned}
+            label={(n.pinned ? "Desafixar " : "Fixar ") + n.title}
+            onClick={(e) => api.pin(n.id, e.detail)}
+          />
+          {mobile && (
+            <IconBtn
+              label={"Ações de " + n.title}
+              icon={EllipsisHorizontalIcon}
+              {...menuButton("item", n.id, "more")}
+            />
+          )}
+        </span>
+        {last && guide}
+      </div>
+      {reveal.visible && (
+        <ul
+          ref={reveal.ref}
+          inert={!expanded}
+          className={"branch " + (flat ? "flat" : "")}
+        >
+          {children.map((k, i) => {
+            const lastChild = i === children.length - 1;
+            const hit = flat ? null : <GuideHit collapse={collapse} />;
+            return k.pinned ? (
+              <li
+                key={k.id}
+                style={{ "--depth": Math.min(5, depth) }}
+                aria-disabled="true"
+                className="pin-origin"
+              >
+                <div className="entry">
+                  <span className="row-type">
+                    <Symbol type={catalog.get(k.type)} title={k.title} />
+                  </span>
+                  <span className="ellipsis">{k.title}</span>
+                  <BookmarkIcon aria-hidden="true" />
+                  {lastChild && hit}
+                </div>
+                {!lastChild && hit}
+              </li>
+            ) : (
+              <Row
+                key={k.id}
+                n={k}
+                api={api}
+                depth={depth + 1}
+                guide={hit}
+                last={lastChild}
+              />
+            );
+          })}
+        </ul>
+      )}
+      {!last && guide}
+    </li>
+  );
+}
+export function BoardColumn({ col, api }) {
+  const { add, closed } = api;
+  const scroll = useScrollRef(col.id);
+  const branches = api.branches(col);
+  const collapsed = branches.length && branches.every((n) => closed.has(n.id));
+  const count = stats(col).count;
+  const drag = useDrag(col, api, true);
+  return (
+    <section
+      ref={smoothCorners}
+      className="card"
+      data-focus-col={api.spot === col.id || undefined}
+      onClickCapture={() => api.focusColumn(col.id)}
+      aria-label={col.title}
+      data-col={col.id}
+    >
+      <header data-movable={api.columnCount > 1 || undefined} {...drag}>
+        {api.editingColumn === col.id ? (
+          <input
+            className="column-title"
+            aria-label="Nome da coluna"
+            autoFocus
+            defaultValue={col.title}
+            onFocus={(e) => e.target.select()}
+            onPointerDown={(e) => e.stopPropagation()}
+            onBlur={(e) => api.finishTitle(col.id, e.target.value)}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
+              if (e.key === "Escape" || e.key === "Enter") {
+                e.preventDefault();
+                e.stopPropagation();
+                if (e.key === "Escape") e.currentTarget.value = col.title;
+                e.currentTarget.blur();
+              }
+            }}
+          />
+        ) : (
+          <h2 title={col.title}>
+            {api.mobile
+              ? count + (count === 1 ? " item" : " itens")
+              : col.title}
+          </h2>
+        )}
+        {!api.mobile && <small className="count">{count}</small>}
+        <IconBtn
+          icon={PlusIcon}
+          label="Adicionar item"
+          onClick={() => add(col.id)}
+        />
+        {!!branches.length && (
+          <IconBtn
+            label={
+              (collapsed ? "Expandir tudo em " : "Recolher tudo em ") +
+              col.title
+            }
+            icon={collapsed ? ArrowsPointingOutIcon : ArrowsPointingInIcon}
+            onClick={() => api.toggleAll(branches, !!collapsed)}
+          />
+        )}
+        <IconBtn
+          icon={EllipsisHorizontalIcon}
+          label={"Opções da coluna " + col.title}
+          {...api.menuButton("col", col.id, "column")}
+        />
+      </header>
+      <div className="scroll-tree" {...scroll}>
+        <ul className="tree">
+          {columnRows(col).map((n) => (
+            <Row n={n} key={n.id} depth={1} api={api} />
+          ))}
+        </ul>
+        {!count && (
+          <div className="empty-column">
+            <span className="model-mark" aria-hidden="true">
+              <FolderPlusIcon />
+            </span>
+            <h3>Coluna vazia</h3>
+            <p>
+              {api.mobile
+                ? "Toque no + acima para criar seu primeiro item."
+                : "Use o + acima para criar um item ou arraste um para cá."}
+            </p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

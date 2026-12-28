@@ -1,0 +1,386 @@
+.app.mobile .return-models.ai-trigger {
+  right: calc(34px + var(--floating-size, 44px));
+}
+.desktop .board-nav {
+  right: calc(var(--page-inline) + 112px);
+}
+.app .return-models.ai-trigger {
+  right: calc(var(--page-inline, 22px) + 56px);
+  background: light-dark(#fff, #30332c);
+  color: var(--accent);
+  border: 1px solid var(--line);
+}
+.app .ai-trigger > svg {
+  position: relative;
+  left: -1px;
+}
+.app .ai-trigger[data-live]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 9px;
+  height: 9px;
+  background: #68ad65;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+}
+.ai-guide .details-scroll,
+.ai-copy {
+  font-size: 14px;
+  line-height: 1.48;
+}
+.ai-guide p,
+.ai-guide ol,
+.ai-copy {
+  color: var(--sub);
+  margin: 6px 0 14px;
+}
+.ai-guide ol {
+  padding-left: 19px;
+}
+.ai-guide li {
+  margin: 9px 0;
+  padding-left: 3px;
+}
+.ai-guide h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 650;
+  margin: 20px 0 9px;
+}
+.ai-client > svg { margin-right: 7px; color: var(--sub) }
+.ai-guide .details-scroll > p { margin: 12px 0 20px }
+.ai-guide .details-scroll h3 { margin: 0; overflow-wrap: anywhere }
+.ai-guide .details-scroll h3 button { padding: 6px }
+.ai-client p[data-online] { color: var(--accent) }
+.ai-client p::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 6px 2px 0;
+  background: currentColor;
+  border-radius: 50%;
+}
+.ai-guide .details-scroll .ai-add {
+  width: 100%;
+  margin-top: 14px;
+  color: var(--accent);
+  border: 1px solid var(--line);
+  min-height: 38px;
+}
+.ai-guide [role="status"]:not(:empty) { margin-top: 10px; overflow-wrap: anywhere }
+.ai-help { margin-top: 22px; font-size: 13px }
+.ai-help summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  min-height: 34px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ai-help svg { width: 16px; color: var(--sub) }
+.ai-help[open] svg { transform: rotate(90deg) }
+.ai-guide .ai-formats { margin: 12px 0; gap: 4px }
+.ai-guide form label { display:block; margin-top: 12px; font-size: 13px }
+.ai-guide .details-scroll .ai-primary:disabled { opacity: .55 }
+.ai-guide input, .ai-guide textarea { box-sizing: border-box }
+@media(max-width: 420px) {
+  .app .ai-guide .details-scroll { padding: 16px }
+  .ai-guide .ai-client button { padding-inline: 5px; font-size: 13px }
+}
+.ai-guide [role="status"] {
+  font-size: 13px;
+  color: var(--accent);
+  font-weight: 500;
+}
+.ai-client,
+.ai-actions,
+.ai-formats,
+.ai-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ai-client strong,
+.ai-progress span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ai-client p {
+  color: var(--sub);
+  font-size: 13px;
+  flex: none;
+}
+.ai-client {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+  gap: 6px;
+}
+.ai-client div {
+  flex: 1;
+  min-width: 0;
+}
+.ai-guide .details-scroll button svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: var(--stroke-regular);
+}
+.ai-client strong {
+  display: block;
+}
+.ai-client p {
+  margin: 0;
+}
+.ai-guide form,
+.ai-settings {
+  padding: 0;
+}
+.ai-guide form p,
+.ai-settings p {
+  font-size: 13px;
+}
+.ai-guide label {
+  font-weight: 600;
+}
+.ai-guide input,
+.ai-code {
+  width: 100%;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: inherit;
+  padding: 10px 12px;
+  margin: 8px 0;
+  font: inherit;
+}
+.ai-code {
+  background: var(--soft);
+  height: 126px;
+  resize: vertical;
+  font:
+    12px/1.55 Consolas,
+    monospace;
+  user-select: text;
+}
+.ai-guide .details-scroll button,
+.ai-actions button,
+.app .ai-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  gap: 7px;
+  min-height: 34px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  color: var(--sub);
+}
+.ai-guide .details-scroll .ai-danger {
+  color: light-dark(#a73425, #ffac99);
+}
+.ai-guide .details-scroll button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--hl);
+}
+.app .ai-primary,
+.app .ai-guide .ai-primary {
+  background: var(--accent);
+  color: light-dark(white, #23281b);
+}
+.ai-guide form .ai-primary {
+  width: 100%;
+}
+.ai-actions {
+  justify-content: flex-end;
+}
+.app .ai-primary svg,
+.app .ai-client svg,
+.app .ai-card header svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  stroke-width: var(--stroke-regular);
+}
+.app .ai-card {
+  position: relative;
+  isolation: isolate;
+  --card-edge: var(--accent);
+  opacity: 1 !important;
+}
+.ai-card > header h2 {
+  flex: 1;
+  min-width: 0;
+}
+.ai-card header svg {
+  color: var(--accent);
+}
+.ai-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  opacity: 0.45;
+}
+.ai-progress {
+  margin: 2px 12px 12px;
+  padding: 9px 10px;
+  background: var(--hl);
+  color: var(--accent);
+  font-weight: 600;
+  border-radius: 9px;
+  font-size: 13px;
+  justify-content: space-between;
+}
+.ai-progress span {
+  max-width: 42%;
+  font-weight: 500;
+}
+.ai-card .ai-actions {
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+  flex: none;
+}
+.ai-skeleton {
+  flex: 1;
+  overflow: hidden;
+  padding: 4px 18px;
+}
+.ai-skeleton i {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--sub) 16%, transparent);
+  margin: 11px 0 20px;
+  position: relative;
+  overflow: hidden;
+}
+.ai-skeleton i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 22%, transparent),
+    transparent
+  );
+  transform: translateX(-100%);
+}
+.ai-tree ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.app .ai-ready > header svg { color: var(--item-icon) }
+.app .ai-ready { --card-edge: var(--line) }
+.ai-ready::after { opacity: 0 }
+.ai-tree ul ul {
+  padding-left: 13px;
+  margin-left: 10px;
+  border-left: 1px solid var(--line);
+}
+.ai-tree ul ul ul ul ul { padding-left: 5px; margin-left: 3px }
+.ai-tree {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.ai-change, .ai-unchanged { margin-bottom: 2px }
+.ai-change summary, .ai-unchanged {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 5px 8px;
+  border-radius: var(--radius-compact);
+  gap: 6px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.ai-change summary { cursor:pointer }
+.ai-move-origin { opacity: .55; user-select: none; cursor: default }
+.ai-tree .symbol { width:20px; height:20px; stroke-width:var(--stroke-medium) }
+.ai-tree .avatar { width:22px; height:22px; font-size:10px; line-height:22px; margin:0 -1px; flex:none }
+.ai-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ai-change summary[data-removed] .ai-label {text-decoration:line-through;color:var(--sub)}
+.app .ai-change .ai-indicator {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--item-icon);
+  stroke-width: var(--stroke-small);
+}
+.app .ai-change[open] .ai-indicator {color:var(--main)}
+.ai-change[open] summary {background:var(--soft)}
+@media(hover:hover) and (pointer:fine){
+  .ai-change summary:hover {background:var(--soft)}
+}
+.ai-diff {margin:6px 0 6px 17px;border-left:1px solid var(--line)}
+.ai-change p,
+.ai-change b {
+  font-size: 13px;
+  margin: 0;
+  padding: 0 10px 9px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  user-select: text;
+}
+.ai-change b {
+  color: var(--sub);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ai-actions button:not(.ai-primary):hover,
+  .ai-guide .details-scroll button:not(.ai-primary):hover {
+    background: var(--soft);
+  }
+  .ai-primary:enabled:hover {
+    filter: brightness(1.06);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ai-busy::after {
+    animation: ai-pulse 1.9s ease-in-out infinite alternate;
+  }
+  .ai-skeleton i::after {
+    animation: ai-sweep 1.8s linear infinite;
+  }
+  .ai-guide button,
+  .ai-actions button,
+  .ai-primary {
+    transition:
+      transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
+      background-color 140ms ease;
+  }
+  .ai-guide button:enabled:active,
+  .ai-actions button:active,
+  .ai-primary:enabled:active {
+    transform: scale(0.97);
+  }
+}
+@keyframes ai-pulse {
+  from {
+    opacity: 0.1;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ai-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}

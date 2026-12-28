@@ -1,0 +1,113 @@
+/* O Lisse recorta só a pintura das superfícies. Sombras, foco, áreas de
+   clique, indicadores de arraste e separadores continuam do lado de fora. */
+.app :is([data-lisse="surface"], [data-lisse="border"]) {
+  isolation: isolate;
+  /* A cor de cada estado fica na camada com a curva, inclusive no hover. */
+  background: transparent !important;
+  border-color: transparent;
+}
+.app button:is([data-lisse="surface"], [data-lisse="border"]):not(.save-alert) {
+  position: relative;
+}
+[data-lisse="border"]::before,
+:is([data-lisse="surface"], [data-lisse="border"])::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  z-index: -1;
+  background: var(--ol-paint, light-dark(white, #242622));
+  clip-path: var(--ol-curve);
+}
+[data-lisse="border"]::before {
+  inset: -1px;
+  z-index: -2;
+  background: var(--ol-stroke);
+  clip-path: var(--ol-rim);
+}
+.card[data-lisse="border"] {
+  --ol-stroke: var(--card-edge);
+  min-height: 0;
+  overflow: visible;
+  box-shadow:
+    0 2px 3px rgba(41, 48, 22, 0.04),
+    0 1px 1px rgba(41, 48, 22, 0.02);
+}
+.mobile .card[data-lisse="surface"]::after {
+  top: -1px;
+  box-shadow: inset 0 1px var(--line);
+}
+dialog.sheet[data-lisse="border"] {
+  --ol-stroke: light-dark(#dcdfd2, #363931);
+  overflow: visible;
+}
+.action-menu[data-lisse] {
+  --ol-stroke: var(--oliva-contorno);
+}
+.app .search[data-lisse],
+.app .ol-acao.secundaria[data-lisse] {
+  --ol-stroke: var(--oliva-contorno);
+  --ol-paint: light-dark(white, #242622);
+  box-shadow: none;
+}
+.app .search[data-lisse] {
+  --ol-stroke: light-dark(#d9dbd2, #363931);
+  --ol-paint: color-mix(in srgb, light-dark(white, #242622) 71%, var(--bg));
+  box-shadow: 0 1px 2px #24280905;
+}
+.app .search[data-lisse]:hover {
+  --ol-paint: light-dark(white, #242622);
+}
+:is(.search, .ol-acao.secundaria)[data-lisse="border"]::before {
+  inset: 0;
+}
+:is(.search, .ol-acao.secundaria)[data-lisse="border"]::after {
+  inset: 1px;
+}
+.app .ol-acao.primaria {
+  --ol-paint: var(--oliva-destaque);
+}
+.app .ol-barra {
+  --ol-paint: light-dark(#f0f2e6, #30332c);
+}
+.app .ol-barra .ol-acao,
+.app .tabs button {
+  --ol-paint: transparent;
+}
+.app .ol-barra .ol-acao.ativa {
+  --ol-paint: light-dark(#dce0c9, #474f39);
+}
+.app .tabs button[aria-pressed="true"] {
+  --ol-paint: light-dark(white, #242622);
+}
+.app .ol-barra .discreta:hover:not(:disabled) {
+  --ol-paint: var(--oliva-active);
+}
+@media (hover: hover) {
+  .app .ol-barra .discreta:hover:not(:disabled) {
+    --ol-paint: light-dark(#f4f5ed, #30332c);
+  }
+}
+.mobile .ol-barra button[aria-expanded="true"] {
+  --ol-paint: var(--oliva-active);
+}
+.toast,
+.save-alert {
+  --ol-paint: light-dark(#34382b, #41463a);
+}
+.app .symbols button[data-lisse][aria-pressed="true"],
+.app .palette button[data-lisse][aria-pressed="true"] {
+  outline-offset: -1px;
+}
+/* O contorno de foco padrão tem a mesma cor do preenchimento oliva. */
+.app
+  :is(
+    .ol-acao.primaria,
+    .confirm,
+    .dock-add,
+    .tabstrip .current,
+    .save-alert
+  ):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}

@@ -1,0 +1,419 @@
+import { Reference } from "./reference";
+import { webURL } from "./model";
+import React, { useLayoutEffect, useRef, useState } from "react";
+import { Editor, getSchema } from "@tiptap/core";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import StarterKit from "@tiptap/starter-kit";
+import { TaskList, TaskItem } from "@tiptap/extension-list";
+import Image from "@tiptap/extension-image";
+import TextAlign from "@tiptap/extension-text-align";
+import {
+  BoldIcon,
+  ItalicIcon,
+  UnderlineIcon,
+  ListBulletIcon,
+  LinkIcon,
+  PhotoIcon,
+  PaperClipIcon,
+  CheckCircleIcon,
+  Bars3Icon,
+  Bars3BottomLeftIcon,
+  XMarkIcon,
+  DocumentArrowDownIcon,
+  H2Icon,
+} from "@heroicons/react/24/outline";
+import { Acao, Barra } from "./oliva";
+import {
+  EllipsisHorizontalIcon,
+  ChevronUpIcon,
+} from "@heroicons/react/24/outline";
+import { safeURL } from "./model";
+
+// Alterar a caixa não deve focar o texto ou abrir o teclado virtual.
+const Tarefa = TaskItem.extend({
+  addNodeView() {
+    return ({ node, editor, getPos }) => {
+      const row = document.createElement("li"),
+        label = document.createElement("label"),
+        input = document.createElement("input"),
+        content = document.createElement("div");
+      label.contentEditable = "false";
+      input.type = "checkbox";
+      label.append(input);
+      row.append(label, content);
+      function sync(current) {
+        row.dataset.checked = String(current.attrs.checked);
+        input.checked = current.attrs.checked;
+        input.setAttribute(
+          "aria-label",
+          "Tarefa " + (current.textContent || "sem nome"),
+        );
+      }
+      sync(node);
+      label.onmousedown = (e) => e.preventDefault();
+      input.onchange = () => {
+        const pos = getPos();
+        if (typeof pos !== "number") return;
+        const { state, view } = editor;
+        const item = state.doc.nodeAt(pos);
+        if (item?.type === node.type)
+          view.dispatch(
+            state.tr.setNodeMarkup(pos, undefined, {
+              ...item.attrs,
+              checked: input.checked,
+            }),
+          );
+      };
+      return {
+        dom: row,
+        contentDOM: content,
+        update(current) {
+          if (current.type !== node.type) return false;
+          sync(current);
+          return true;
+        },
+        ignoreMutation(m) {
+          return m.target === row || label.contains(m.target);
+        },
+        stopEvent(e) {
+          return label.contains(e.target);
+        },
+      };
+    };
+  },
+});
+const extensions = [
+  Reference,
+  StarterKit.configure({
+    trailingNode: { notAfter: ["taskList"] },
+    heading: { levels: [1, 2, 3] },
+    blockquote: false,
+    codeBlock: false,
+    horizontalRule: false,
+    link: {
+      openOnClick: false,
+      autolink: true,
+      defaultProtocol: "https",
+      protocols: ["http", "https", "mailto"],
+      isAllowedUri: (url) => /^(https?:|mailto:)/i.test(url),
+    },
+  }),
+  TaskList,
+  Tarefa.configure({ nested: true }),
+  Image.configure({ allowBase64: true }),
+  TextAlign.configure({
+    types: ["heading", "paragraph"],
+    alignments: ["left", "center", "right"],
+  }),
+];
+export function validateNote(note) {
+  if (!note) return;
+  getSchema(extensions).nodeFromJSON(note).check();
+}
+function fileData(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+export function EditorNota({ item, onEdit, onFile, dialog, notify }) {
+  const root = useRef(),
+    pick = useRef(),
+    editor = useRef(),
+    callbacks = useRef();
+  callbacks.current = { onEdit, onFile, dialog, notify };
+  const [, refresh] = useState(0);
+  const [expanded, showMore] = useState(false);
+  const [manual, setManual] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const tools = useRef(null);
+  function manageLink(ed) {
+    const { from, to } = ed.state.selection;
+    const current = ed.getAttributes("link").href;
+    const label = ed.state.doc.textBetween(from, to, " ");
+    callbacks.current.dialog({
+      kind: "link",
+      href: current || "",
+      label,
+      apply: (href, title) => {
+        if (ed.isDestroyed) return;
+        if (!href) {
+          ed.chain().focus().extendMarkRange("link").unsetLink().run();
+          return;
+        }
+        const url = safeURL(href);
+        if (!url) return;
+        if (current || label)
+          ed.chain()
+            .focus()
+            .extendMarkRange("link")
+            .setLink({ href: url })
+            .run();
+        else
+          ed.chain()
+            .focus()
+            .insertContent({
+              type: "text",
+              text: title || url,
+              marks: [{ type: "link", attrs: { href: url } }],
+            })
+            .unsetMark("link")
+            .run();
+      },
+    });
+  }
+  async function attach(file, image) {
+    const ed = editor.current;
+    if (!file || !ed) return;
+    if (file.size > 10 * 1024 * 1024)
+      return notify("O limite é de 10 MB por arquivo.");
+    try {
+      const src = await fileData(file);
+      if (ed.isDestroyed) return;
+      if (image) {
+        if (!/^data:image\/(jpeg|png|webp|gif);base64,/i.test(src))
+          return notify("Escolha uma imagem PNG, JPG, GIF ou WebP.");
+        ed.chain().focus().setImage({ src, alt: file.name }).run();
+      } else
+        callbacks.current.onFile({
+          name: file.name,
+          data: "data:application/octet-stream;base64," + src.split(",")[1],
+        });
+    } catch {
+      notify("Não foi possível carregar o arquivo.");
+    }
+  }
+  useLayoutEffect(() => {
+    const ed = new Editor({
+      element: root.current,
+      extensions,
+      content: item.note || { type: "doc", content: [{ type: "paragraph" }] },
+      editorProps: {
+        // Marcar apenas os links que ocupam o parágrafo inteiro, sem mudar a nota salva.
+        decorations({ doc }) {
+          const links = [];
+          doc.forEach((block, pos) => {
+            if (block.type.name !== "paragraph" || block.childCount !== 1)
+              return;
+            const child = block.firstChild;
+            if (
+              child.isText &&
+              child.marks.some((mark) => mark.type.name === "link")
+            ) {
+              links.push(
+                Decoration.node(pos, pos + block.nodeSize, {
+                  class: "note-link",
+                }),
+              );
+            }
+          });
+          return DecorationSet.create(doc, links);
+        },
+        attributes: {
+          role: "textbox",
+          "aria-label": "Notas",
+          "aria-multiline": "true",
+          spellcheck: "true",
+        },
+        handleKeyDown(view, e) {
+          if (e.altKey && e.key === "F10") {
+            e.preventDefault();
+            setManual(true);
+            requestAnimationFrame(()=>tools.current?.querySelector("button")?.focus());
+            return true;
+          }
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+            e.preventDefault();
+            manageLink(ed);
+            return true;
+          }
+          return false;
+        },
+        handlePaste(view, e) {
+          const file = e.clipboardData?.files?.[0];
+          if (file) {
+            attach(file, file.type.startsWith("image/"));
+            return true;
+          }
+          const href = webURL(e.clipboardData?.getData("text/plain")?.trim());
+          if (href) {
+            const label =
+              e.clipboardData
+                .getData("text/uri-list")
+                .split(/\r?\n/)
+                .find((l) => l.startsWith("# "))
+                ?.slice(2, 202) || "";
+            return ed.commands.insertContent([
+              { type: "reference", attrs: { href, title: label } },
+              { type: "paragraph" },
+            ]);
+          }
+          return false;
+        },
+        handleClick(view, pos, e) {
+          if (e.target.closest(".ref-card")) return false;
+          const a = e.target.closest("a");
+          if (!a) return false;
+          e.preventDefault();
+          ed.commands.setTextSelection(
+            Math.min(pos, ed.state.doc.content.size - 1),
+          );
+          if (!ed.isActive("link"))
+            ed.commands.setTextSelection(Math.max(1, pos - 1));
+          manageLink(ed);
+          return true;
+        },
+      },
+      onUpdate: ({ editor }) => callbacks.current.onEdit(editor.getJSON()),
+      onTransaction: () => refresh((n) => n + 1),
+    });
+    editor.current = ed;
+    refresh((n) => n + 1);
+    return () => {
+      editor.current = null;
+      ed.destroy();
+    };
+  }, [item.id]);
+  const ed = editor.current;
+  const selection = ed?.state.selection;
+  const hasText = focused && selection && !selection.empty &&
+    !!ed.state.doc.textBetween(selection.from, selection.to);
+  const visible = manual || hasText;
+  useLayoutEffect(()=>{
+    if (!visible || !ed) {
+      showMore(false);
+      return;
+    }
+    const float = tools.current;
+    const host = root.current.parentElement;
+    const scroll = host.closest(".details-scroll");
+    function position(){
+      if(ed.isDestroyed) return;
+      const {from,to}=ed.state.selection;
+      const a=ed.view.coordsAtPos(from), b=ed.view.coordsAtPos(to);
+      const bounds=host.getBoundingClientRect();
+      const viewport=scroll.getBoundingClientRect();
+      const h=float.offsetHeight;
+      const center=a.top===b.top ? (a.left+b.right)/2 : a.left;
+      const x=Math.max(0,Math.min(center-bounds.left-float.offsetWidth/2,bounds.width-float.offsetWidth));
+      const above=a.top-h-8;
+      const y=above>=viewport.top+3 ? above :
+        b.bottom+h+8<viewport.bottom ? b.bottom+8 : viewport.top+3;
+      float.style.left=x+"px";
+      float.style.top=(y-bounds.top)+"px";
+      float.style.visibility=b.bottom<viewport.top || a.top>viewport.bottom ? "hidden":"visible";
+    }
+    position();
+    const observer=new ResizeObserver(position);
+    observer.observe(float);
+    observer.observe(host);
+    scroll.addEventListener("scroll",position);
+    return ()=>{observer.disconnect();scroll.removeEventListener("scroll",position)};
+  },[ed,visible,selection,expanded]);
+  const commands = [
+    ["Negrito", BoldIcon, "bold", (c) => c.toggleBold()],
+    ["Itálico", ItalicIcon, "italic", (c) => c.toggleItalic()],
+    ["Sublinhado", UnderlineIcon, "underline", (c) => c.toggleUnderline()],
+    ["Título", H2Icon, "heading", (c) => c.toggleHeading({ level: 2 })],
+    ["Lista", ListBulletIcon, "bulletList", (c) => c.toggleBulletList()],
+    ["Checklist", CheckCircleIcon, "taskList", (c) => c.toggleTaskList()],
+    [
+      "Alinhar",
+      ed?.isActive({ textAlign: "center" }) ? Bars3BottomLeftIcon : Bars3Icon,
+      { textAlign: "center" },
+      (c) =>
+        c.setTextAlign(
+          ed.isActive({ textAlign: "center" }) ? "left" : "center",
+        ),
+    ],
+    ["Link", LinkIcon, "link"],
+    ["Imagem", PhotoIcon, "image"],
+    ["Anexar arquivo", PaperClipIcon, null],
+  ];
+  function run(k, cmd) {
+    if (!ed) return;
+    if (cmd) cmd(ed.chain().focus()).run();
+    else if (k === "link") manageLink(ed);
+    else {
+      pick.current.accept =
+        k === "image" ? "image/jpeg,image/png,image/webp,image/gif" : "";
+      pick.current.click();
+    }
+  }
+  return (
+    <div className="note"
+      onFocus={()=>setFocused(true)}
+      onBlur={e=>{
+        if(!e.currentTarget.contains(e.relatedTarget)){
+          setFocused(false);
+          setManual(false);
+        }
+      }}
+      onKeyDownCapture={e=>{
+        if(e.key==="Escape" && visible){
+          e.stopPropagation();
+          e.preventDefault();
+          setManual(false);
+          ed.chain().focus().setTextSelection(ed.state.selection.to).run();
+        }
+      }}>
+      {visible && <div ref={tools} className="note-tools">
+      <Barra>
+        {commands.map(([name, Icon, key, cmd], i) => {
+          const active = !!(key && ed?.isActive(key));
+          return (
+            <Acao
+              key={name}
+              label={name}
+              icon={Icon}
+              aria-pressed={active}
+              data-tool={i}
+              estilo={active ? "ativa" : "discreta"}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => run(key, cmd)}
+            />
+          );
+        })}
+        <Acao
+          aria-expanded={expanded}
+          label={expanded ? "Menos ferramentas" : "Mais ferramentas"}
+          estilo="discreta"
+          icon={expanded ? ChevronUpIcon : EllipsisHorizontalIcon}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => showMore(!expanded)}
+        />
+      </Barra></div>}
+      {focused && !visible && ed?.isEmpty && <Acao
+        label="Ferramentas da nota" icon={EllipsisHorizontalIcon}
+        estilo="discreta" data-empty-tools=""
+        onMouseDown={e=>e.preventDefault()} onClick={()=>setManual(true)}/>}
+      <input
+        type="file"
+        hidden
+        ref={pick}
+        onChange={(e) => {
+          attach(e.target.files[0], !!e.target.accept);
+          e.target.value = "";
+        }}
+      />
+      <div ref={root} onPointerDown={()=>setManual(false)} onInput={()=>setManual(false)}
+        className={"rich" + (ed?.isEmpty ? " empty" : "")} />
+      {item.files.map((f, i) => (
+        <div key={i} className="attachment">
+          <a href={f.data} download={f.name}>
+            <DocumentArrowDownIcon />
+            {f.name}
+          </a>
+          <Acao
+            estilo="discreta"
+            icon={XMarkIcon}
+            label={"Remover " + f.name}
+            onClick={() => onFile(null, i)}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}

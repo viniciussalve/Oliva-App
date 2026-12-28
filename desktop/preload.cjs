@@ -1,0 +1,27 @@
+const { contextBridge, ipcRenderer } = require("electron");
+if (process.isMainFrame)
+  contextBridge.exposeInMainWorld("olivaDesktop", {
+    list: () => ipcRenderer.invoke("oliva:list"),
+    updates: action => ipcRenderer.invoke("oliva:updates",action),
+    create: (name) => ipcRenderer.invoke("oliva:create", name),
+    revoke: (id) => ipcRenderer.invoke("oliva:revoke", id),
+    subscribe: (clients, request) => {
+      const changed = (_e, list) => clients(list);
+      const received = async (_e, { id, task }) => {
+        try {
+          ipcRenderer.send("oliva:reply", { id, result: await request(task) });
+        } catch (e) {
+          ipcRenderer.send("oliva:reply", {
+            id,
+            error: String(e.message || "Pedido inválido"),
+          });
+        }
+      };
+      ipcRenderer.on("oliva:clients", changed);
+      ipcRenderer.on("oliva:request", received);
+      return () => {
+        ipcRenderer.removeListener("oliva:clients", changed);
+        ipcRenderer.removeListener("oliva:request", received);
+      };
+    },
+  });
