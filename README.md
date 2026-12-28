@@ -15,7 +15,7 @@ Use uma coluna para cada projeto. Dentro dela, agrupe tarefas, pessoas e materia
 2. Abra o Oliva e escolha **Usar exemplos** para explorar o quadro da imagem ou **Começar em branco** para criar o seu.
 3. Já tem um espaço salvo? Escolha **Importar backup** e selecione o arquivo JSON.
 
-O instalador da versão 1.0.24 ainda não tem assinatura digital do Windows. O sistema pode exibir um aviso. Confira a origem e a integridade do arquivo antes de executá-lo.
+O instalador da versão 1.0.25 ainda não tem assinatura digital do Windows. O sistema pode exibir um aviso. Confira a origem e a integridade do arquivo antes de executá-lo.
 
 <details>
 <summary>Como verificar o download</summary>
@@ -45,6 +45,14 @@ Compare o valor de `Hash` com o [SHA-256 da mesma versão](https://github.com/vi
 | **Ctrl + Z** / **Ctrl + Shift + Z** | Desfazer ou refazer |
 | **Esc** | Fechar o menu ou painel aberto |
 
+## Escrever no Oliva 1.0.25
+
+Abra uma nota e clique em **Modo de escrita** para concentrar a tela no texto. Pressione **Esc** para voltar ao quadro. O botão **Aa** abre as ferramentas de formatação e o contador mostra quantas palavras você selecionou.
+
+Digite `/` no início de uma linha e escolha um comando com as setas e **Enter**. Experimente `/titulo`, `/check`, `/lista`, `/numerada`, `/citacao`, `/codigo`, `/link`, `/imagem` ou `/anexo`. Em blocos de código, use **Copiar código** para copiar o trecho e **Ctrl + Enter** para continuar escrevendo fora do bloco.
+
+Ao trocar de aba, o Oliva guarda a posição na nota. A busca mantém as últimas três consultas do espaço durante a sessão. Use **Limpar buscas recentes** para apagar a lista.
+
 ## Seus dados e backups
 
 O Oliva salva as alterações no perfil local do dispositivo. Não há sincronização automática entre computadores. Em **Meu espaço → Exportar backup**, salve uma cópia antes de trocar de máquina ou atualizar o aplicativo.
@@ -59,8 +67,8 @@ Ao iniciar uma tarefa, o cliente autorizado pode enviar títulos, tipos e notas 
 
 ## Atualizações e ajuda
 
-Para atualizar a versão 1.0.24, exporte um backup, feche o Oliva e execute o [instalador mais recente](https://github.com/viniciussalve/Oliva-App/releases/latest). Não é preciso desinstalar antes.
+Para passar da 1.0.24 ou anterior para a **1.0.25**, exporte um backup, feche o Oliva e execute o [instalador mais recente](https://github.com/viniciussalve/Oliva-App/releases/latest). Não é preciso desinstalar antes.
 
-O atualizador pelo GitHub e os comandos de notas com `/` estão no código da próxima versão. A versão 1.0.24 disponível para download ainda não inclui esses recursos.
+A partir da 1.0.25, o Oliva consulta o GitHub Releases sem exigir login. Atualizações futuras com manifesto assinado são baixadas em segundo plano e instaladas na próxima abertura. Para antecipar o reinício, escolha **Meu espaço → Atualizações → Atualizar agora**. Se você já escolheu uma pasta local, selecione **Usar GitHub Releases** para mudar a origem.
 
 Encontrou um problema? [Abra uma issue](https://github.com/viniciussalve/Oliva-App/issues/new) com a versão do Oliva, a versão do Windows e os passos para reproduzir. Remova dados pessoais das capturas e nunca publique backups ou chaves de acesso.
