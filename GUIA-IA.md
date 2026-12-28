@@ -10,8 +10,20 @@ O aplicativo e o navegador mantêm dados separados. A conexão MCP funciona no a
 
 ## Conectar um aplicativo de IA
 
+### Codex local no Windows
+
+1. Abra **Conectar IA** e confira a coluna de destino e os dados que o Codex poderá ler.
+2. Clique em **Autorizar Codex**. O Oliva usa a CLI do Codex instalada no Windows para cadastrar o servidor local `oliva` no perfil do usuário. A credencial é protegida pelo Windows para a conta atual. O comando e o arquivo de configuração recebem apenas o caminho da credencial protegida.
+3. Mantenha o Oliva aberto e reabra o Codex se necessário. Alguns clientes iniciam a conexão apenas no primeiro pedido. **Aguardando Codex** indica que o cadastro foi feito. **Conectado** indica que o Oliva autenticou a conexão.
+
+Se a CLI não estiver disponível no PATH do Oliva, reabra o Oliva após instalá-la ou use **Configuração manual**. Se já houver uma entrada `oliva`, confira o cadastro no Codex. O Oliva não substitui uma entrada existente. Use o mesmo perfil local nos dois aplicativos. A conexão assistida não configura o Codex em outra máquina ou no WSL.
+
+Ao confirmar **Revogar**, o Oliva encerra o acesso e tenta remover a configuração assistida do Codex. Se a entrada foi alterada ou a CLI estiver indisponível, confira o perfil manualmente. A revogação descarta um rascunho em andamento e preserva propostas já entregues para revisão.
+
+### Configuração manual
+
 1. Clique no ícone de brilhos ao lado de **+** para abrir **Conectar IA**.
-2. Em **Autorizar aplicativo**, digite o nome do cliente e clique em **Gerar configuração**. Gere uma configuração diferente para cada aplicativo.
+2. Clique em **Configuração manual**, digite o nome do cliente e clique em **Gerar configuração**. Gere uma configuração diferente para cada aplicativo.
 3. Em **Codex · TOML**, copie o trecho para o arquivo de configuração indicado. Para clientes JSON compatíveis, acrescente a entrada `oliva` a `mcpServers`, mantendo as outras conexões. Salve e recarregue o cliente.
 4. Confira o status no Oliva. Para interromper o acesso, use **Revogar** no mesmo painel.
 

@@ -164,7 +164,34 @@ function check(action, args) {
     throw Error("Ferramenta ou argumentos inválidos.");
   return action === "start" ? { mode: args.mode ?? "auto" } : args;
 }
-module.exports = { lines, pipe, proof, hash, check, uuid, secretPattern };
+// The Windows helper receives the credential only through its standard input.
+function dpapi(bytes, operation) {
+  const powershell = require("node:path").join(
+    process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe",
+  );
+  const script = [
+    "$ErrorActionPreference='Stop'",
+    "Add-Type -AssemblyName System.Security",
+    "$data=[Convert]::FromBase64String([Console]::In.ReadToEnd())",
+    "$result=[System.Security.Cryptography.ProtectedData]::" + operation +
+      "($data,$null,[System.Security.Cryptography.DataProtectionScope]::CurrentUser)",
+    "[Console]::Out.Write([Convert]::ToBase64String($result))",
+  ].join(";");
+  return new Promise((resolve, reject) => {
+    const child = require("node:child_process").execFile(
+      powershell, ["-NoProfile", "-NonInteractive", "-Command", script],
+      { windowsHide: true, timeout: 8000, maxBuffer: 16384 },
+      (error, output) => {
+        if (error || !output.trim()) return reject(Error("Credencial indisponível."));
+        resolve(Buffer.from(output.trim(), "base64"));
+      },
+    );
+    child.stdin.on("error", reject);
+    child.stdin.end(bytes.toString("base64"));
+  });
+}
+const protect = (token) => dpapi(Buffer.from(token), "Protect");
+module.exports = { lines, pipe, proof, hash, check, uuid, secretPattern, protect };
 
 const unavailable = "Abra o Oliva e confira se a conexão está autorizada.";
 let socket, reader;
@@ -175,9 +202,12 @@ async function receive() {
 }
 async function connect() {
   if (socket && !socket.destroyed && !socket.readableEnded) return;
-  const [endpoint, clientId, secret, ...extra] = (
-    process.env.OLIVA_TOKEN || ""
-  ).split(".");
+  let token = process.env.OLIVA_TOKEN || "";
+  if (process.argv[2] === "--codex") {
+    const encrypted = await require("node:fs/promises").readFile(process.argv[3]);
+    token = (await dpapi(encrypted, "Unprotect")).toString("utf8");
+  }
+  const [endpoint, clientId, secret, ...extra] = token.split(".");
   if (!uuid.test(clientId) || !secretPattern.test(secret) || extra.length)
     throw Error(unavailable);
   const conn = (socket = net.createConnection(pipe(endpoint)));

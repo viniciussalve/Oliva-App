@@ -72,6 +72,24 @@
   border: 1px solid var(--line);
   min-height: 38px;
 }
+.ai-codex {
+  margin-block: 4px 16px;
+}
+.ai-client + .ai-codex { margin-top: 20px }
+.ai-guide .ai-codex p { margin: 8px 0 14px }
+.ai-codex .ai-primary { width: 100%; min-height: 40px }
+.ai-guide .details-scroll .ai-target {
+  font-size: 13px;
+  margin: 12px 0 0;
+  overflow-wrap: anywhere;
+}
+.ai-target strong { color: var(--main) }
+.ai-guide .details-scroll .ai-client + p[role="status"] {
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 400;
+  margin-bottom: 10px;
+}
 .ai-guide [role="status"]:not(:empty) { margin-top: 10px; overflow-wrap: anywhere }
 .ai-help { margin-top: 22px; font-size: 13px }
 .ai-help summary {
@@ -92,6 +110,8 @@
 @media(max-width: 420px) {
   .app .ai-guide .details-scroll { padding: 16px }
   .ai-guide .ai-client button { padding-inline: 5px; font-size: 13px }
+  .ai-guide .ai-client:has(.ai-danger) { flex-wrap: wrap }
+  .ai-client:has(.ai-danger) div { flex-basis: calc(100% - 34px) }
 }
 .ai-guide [role="status"] {
   font-size: 13px;

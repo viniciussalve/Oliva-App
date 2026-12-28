@@ -31,21 +31,27 @@ function createBroker({ dir, request, changed = () => {} }) {
   const connections = new Map();
   function list() {
     const online = new Set([...connections.values()].map((s) => s?.clientId));
-    return data.clients.map(({ id, name }) => ({
+    return data.clients.map(({ id, name, codex }) => ({
       id,
       name,
+      ...(codex && { codex: true }),
       connected: online.has(id),
     }));
   }
-  function create(name) {
+  function prepare(name) {
     if (typeof name !== "string" || !name.trim() || name.length > 100)
       throw Error("Informe um nome de até 100 caracteres.");
     const id = crypto.randomUUID();
     const secret = crypto.randomBytes(32).toString("base64url");
-    save([...data.clients, { id, name: name.trim(), digest: hash(secret) }]);
-    changed();
-    return { id, token: [data.endpoint, id, secret].join(".") };
+    const grant = { id, token: [data.endpoint, id, secret].join(".") };
+    function commit(codex) {
+      save([...data.clients, { id, name: name.trim(), digest: hash(secret), codex }]);
+      changed();
+      return grant;
+    }
+    return { ...grant, commit };
   }
+  const create = (name) => prepare(name).commit();
   function drop(socket) {
     const identity = connections.get(socket);
     connections.delete(socket);
@@ -60,11 +66,14 @@ function createBroker({ dir, request, changed = () => {} }) {
     }
   }
   function revoke(id) {
+    const client = data.clients.find((c) => c.id === id);
+    if (!client) return;
     save(data.clients.filter((client) => client.id !== id));
     for (const [socket, identity] of connections) {
       if (identity?.clientId === id) drop(socket);
     }
     changed();
+    return client.codex;
   }
   async function serve(socket) {
     connections.set(socket, null);
@@ -147,6 +156,6 @@ function createBroker({ dir, request, changed = () => {} }) {
     for (const socket of connections.keys()) drop(socket);
     return new Promise((resolve) => server.close(() => resolve()));
   }
-  return { list, create, revoke, close };
+  return { list, create, prepare, revoke, close };
 }
 module.exports = { createBroker };

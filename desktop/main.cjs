@@ -129,25 +129,31 @@ async function start() {
     ready = true;
     return broker.list();
   });
+  const runtime = async () =>
+    app.isPackaged
+      ? require("./runtime.cjs").runtime(bridge, process.env.LOCALAPPDATA)
+      : path.resolve(__dirname, "../../node-v22.16.0-win-x64/node.exe");
+  const connector = path.join(bridge, "mcp.cjs");
+  const codex = require("./codex.cjs").codexSetup({
+    broker,
+    dir,
+    bridge: connector,
+    runtime,
+  });
+  bind("connectCodex", () => codex.install());
   bind("create", async (name) => {
     if (typeof name !== "string" || !name.trim() || name.length > 48)
       throw Error("Nome inválido");
-    const command = app.isPackaged
-      ? await require("./runtime.cjs").runtime(bridge, process.env.LOCALAPPDATA)
-      : path.resolve(__dirname, "../../node-v22.16.0-win-x64/node.exe");
+    const command = await runtime();
     const { id, token } = broker.create(name.trim());
-    changed();
     return {
       id,
       command,
-      args: [path.join(bridge, "mcp.cjs")],
+      args: [connector],
       env: { OLIVA_TOKEN: token },
     };
   });
-  bind("revoke", (id) => {
-    broker.revoke(id);
-    changed();
-  });
+  bind("revoke", (id) => codex.revoke(id));
   ipcMain.on("oliva:reply", (e, msg) => {
     if (!valid(e)) return;
     const p = pending.get(msg.id);

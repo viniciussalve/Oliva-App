@@ -134,6 +134,7 @@ export function useAgent({
   return {
     job,
     clients,
+    targetTitle: book.cols.find((col) => col.id === target)?.title,
     error,
     locked,
     matches,
@@ -167,9 +168,43 @@ export function AgentGuide({ panel, agent, close }) {
     [message, setMessage] = useState(""),
     [confirm, setConfirm] = useState("");
   const code = useRef();
-  const [adding,setAdding] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [pending, setPending] = useState(false);
   const hasApps = agent.clients.length > 0;
   const listing = hasApps && !adding && !config;
+  const assisted = !!desktop?.connectCodex;
+  const codex = agent.clients.find((c) => c.codex);
+  const canConnect =
+    assisted && !agent.clients.some((c) => c.name.toLowerCase() === "codex");
+  async function connectCodex() {
+    if (pending) return;
+    setPending(true);
+    setMessage("");
+    try {
+      const result = await desktop.connectCodex();
+      if (result.error) {
+        const messages = {
+          missing:
+            "CLI do Codex não encontrada. Instale a CLI e reabra o Oliva ou use a configuração manual.",
+          existing:
+            "Já existe uma conexão Codex ou uma entrada oliva. Confira os servidores MCP no Codex antes de tentar novamente.",
+          storage:
+            "O Windows não conseguiu proteger a credencial. Use a configuração manual.",
+          busy: "O cadastro já está em andamento.",
+        };
+        setMessage(
+          messages[result.error] ||
+            "Confira as permissões e a configuração do Codex e tente novamente.",
+        );
+      }
+    } catch {
+      setMessage(
+        "Não foi possível cadastrar o Oliva no Codex. Tente novamente.",
+      );
+    } finally {
+      setPending(false);
+    }
+  }
   const { id, ...settings } = config || {};
   const json = JSON.stringify({ mcpServers: { oliva: settings } }, null, 2);
   const toml =
@@ -228,174 +263,296 @@ export function AgentGuide({ panel, agent, close }) {
           </>
         ) : (
           <>
-            {listing && <>
-            <h3>Aplicativos autorizados
-              <button type="button" title="Verificar conexão" aria-label="Verificar conexão"
-                onClick={async () => {
-                  try {
-                    const live = (await desktop.list()).filter(
-                      (c) => c.connected,
-                    );
-                    setMessage(
-                      live.length
-                        ? "Conexão ativa com " +
-                            live.map((c) => c.name).join(", ") +
-                            "."
-                        : "Nenhum cliente conectado. Reinicie o cliente MCP e tente novamente.",
-                    );
-                  } catch {
-                    setMessage("Conector indisponível. Reabra o Oliva.");
-                  }
-                }}
-              >
-                <ArrowPathIcon />
-              </button>
-            </h3>
-            {agent.clients.map((c) => (
-              <div className="ai-client" key={c.id}>
-                <ComputerDesktopIcon />
-                <div>
-                  <strong title={c.name}>{c.name}</strong>
-                  <p data-online={c.connected || undefined}>{c.connected ? "Conectado" : "Autorizado"}</p>
-                </div>
-                {confirm === c.id ? (
-                  <>
-                    <button onClick={() => setConfirm("")}>Voltar</button>
-                    <button
-                      className="ai-danger"
-                      onClick={async () => {
-                        try {
-                          await desktop.revoke(c.id);
-                          if (id === c.id) setConfig(null);
-                          setConfirm("");
-                          setMessage("Acesso revogado.");
-                        } catch {
-                          setMessage("Não foi possível revogar o acesso.");
-                        }
-                      }}
-                    >
-                      Confirmar
-                    </button>
-                  </>
-                ) : (
-                  <button onClick={() => setConfirm(c.id)}>Revogar</button>
-                )}
-              </div>
-            ))}
-            <button className="ai-add" onClick={()=>{setAdding(true);setConfirm("");setMessage("")}}><PlusIcon/>Autorizar aplicativo</button>
-            </>}
-            {!listing && (!config ? (
-              <form onSubmit={create}>
-                <h3>Autorizar aplicativo
-                  {hasApps && <button type="button" onClick={()=>{setAdding(false);setName("");setMessage("")}}>Voltar</button>}
-                </h3>
-                <label htmlFor="client-name">Nome do aplicativo</label>
-                <input
-                  id="client-name"
-                  autoFocus={adding}
-                  value={name}
-                  maxLength={48}
-                  placeholder="Ex. Codex"
-                  onChange={(e) => setName(e.target.value)}
-                />
-                <p>
-                  O aplicativo poderá ler títulos, tipos e notas da coluna em foco até você revogar o acesso. Imagens e arquivos ficam de fora. O texto pode ser enviado ao provedor de IA.
-                </p>
-                <button
-                  className="ai-primary"
-                  disabled={
-                    !name.trim() ||
-                    agent.clients.some(
-                      (c) => c.name.toLowerCase() === name.trim().toLowerCase(),
-                    )
-                  }
-                >
-                  <ShieldCheckIcon />
-                  Gerar configuração
-                </button>
-              </form>
-            ) : (
-              <div className="ai-settings">
-                <h3>Configurar {agent.clients.find(c=>c.id===id)?.name}</h3>
-                <div className="ai-formats">
-                  {["JSON", "TOML"].map((f) => (
-                    <button
-                      key={f}
-                      aria-pressed={format === f}
-                      onClick={() => {
-                        setFormat(f);
-                        setMessage("");
-                      }}
-                    >
-                      {f === "TOML" ? "Codex · TOML" : f}
-                    </button>
-                  ))}
-                </div>
-                <p>
-                  {format === "TOML"
-                    ? "No Codex, abra config.toml e adicione o trecho abaixo."
-                    : "Se o cliente usa mcpServers, adicione a entrada oliva à configuração JSON existente."}
-                </p>
-                <textarea
-                  ref={code}
-                  className="ai-code"
-                  aria-label="Configuração MCP"
-                  readOnly
-                  spellCheck={false}
-                  value={text}
-                />
-                <p>
-                  Chave privada exibida uma única vez. Copie apenas para a
-                  configuração MCP do aplicativo autorizado. Nunca cole no chat.
-                </p>
-                <div className="ai-actions">
+            {listing && (
+              <>
+                <h3>
+                  Aplicativos autorizados
                   <button
+                    type="button"
+                    title="Verificar conexão"
+                    aria-label="Verificar conexão"
+                    onClick={async () => {
+                      try {
+                        const live = (await desktop.list()).filter(
+                          (c) => c.connected,
+                        );
+                        setMessage(
+                          live.length
+                            ? "Conexão ativa com " +
+                                live.map((c) => c.name).join(", ") +
+                                "."
+                            : "Nenhum cliente conectado. Reinicie o cliente MCP e tente novamente.",
+                        );
+                      } catch {
+                        setMessage("Conector indisponível. Reabra o Oliva.");
+                      }
+                    }}
+                  >
+                    <ArrowPathIcon />
+                  </button>
+                </h3>
+                {agent.clients.map((c) => (
+                  <div className="ai-client" key={c.id}>
+                    <ComputerDesktopIcon />
+                    <div>
+                      <strong title={c.name}>{c.name}</strong>
+                      <p
+                        aria-live="polite"
+                        data-online={c.connected || undefined}
+                      >
+                        {c.connected
+                          ? "Conectado"
+                          : c.codex
+                            ? "Aguardando Codex"
+                            : "Autorizado"}
+                      </p>
+                    </div>
+                    {confirm === c.id ? (
+                      <>
+                        <button onClick={() => setConfirm("")}>Voltar</button>
+                        <button
+                          className="ai-danger"
+                          disabled={pending}
+                          onClick={async () => {
+                            setPending(true);
+                            try {
+                              const removed = await desktop.revoke(c.id);
+                              if (id === c.id) setConfig(null);
+                              setConfirm("");
+                              setMessage(
+                                removed === false
+                                  ? "Acesso revogado. Confira a entrada oliva no Codex e remova a configuração antiga."
+                                  : "Acesso revogado.",
+                              );
+                            } catch {
+                              setMessage("Não foi possível revogar o acesso.");
+                            } finally {
+                              setPending(false);
+                            }
+                          }}
+                        >
+                          Confirmar
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        disabled={pending}
+                        onClick={() => {
+                          setConfirm(c.id);
+                          setMessage("");
+                        }}
+                      >
+                        Revogar
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {confirm ? (
+                  <p>
+                    Revogar desconecta o aplicativo e descarta o rascunho em
+                    andamento. Propostas já entregues continuam disponíveis para
+                    revisão.
+                    {agent.clients.find((c) => c.id === confirm)?.codex &&
+                      " O Oliva também tentará remover a entrada que criou no Codex."}
+                  </p>
+                ) : (
+                  codex && (
+                    <p role="status">
+                      {codex.connected
+                        ? "Faça seu pedido no Codex. Revise as alterações no Oliva antes de aceitar."
+                        : "Mantenha o Oliva aberto. Reabra o Codex e peça para usar o Oliva."}
+                    </p>
+                  )
+                )}
+              </>
+            )}
+            {!adding && !config && !confirm && (
+              <>
+                {canConnect && (
+                  <section className="ai-codex">
+                    <h3>Codex local</h3>
+                    <p>
+                      O Oliva vai cadastrar o servidor <b>oliva</b> no seu
+                      perfil do Codex. A credencial fica protegida pelo Windows.
+                    </p>
+                    <p>
+                      Ao iniciar uma tarefa, o Codex pode enviar títulos, tipos
+                      e notas da coluna em foco ao provedor de IA. Anexos ficam
+                      de fora.
+                    </p>
+                    <button
+                      className="ai-primary"
+                      disabled={pending}
+                      onClick={connectCodex}
+                    >
+                      <ShieldCheckIcon />
+                      {pending ? "Configurando…" : "Autorizar Codex"}
+                    </button>
+                  </section>
+                )}
+                {assisted && (
+                  <p className="ai-target">
+                    Destino atual:{" "}
+                    <strong>{agent.targetTitle || "Nova coluna"}</strong>
+                  </p>
+                )}
+                {(assisted || hasApps) && (
+                  <button
+                    className="ai-add"
+                    disabled={pending}
                     onClick={() => {
-                      setConfig(null);
+                      setAdding(true);
                       setMessage("");
                     }}
                   >
-                    Concluir
+                    <PlusIcon />
+                    {assisted ? "Configuração manual" : "Autorizar aplicativo"}
                   </button>
-                  <button className="ai-primary" onClick={copy}>
-                    <ClipboardDocumentIcon />
-                    Copiar
+                )}
+              </>
+            )}
+            {(adding || config || (!assisted && !listing)) &&
+              (!config ? (
+                <form onSubmit={create}>
+                  <h3>
+                    Autorizar aplicativo
+                    {(hasApps || assisted) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAdding(false);
+                          setName("");
+                          setMessage("");
+                        }}
+                      >
+                        Voltar
+                      </button>
+                    )}
+                  </h3>
+                  <label htmlFor="client-name">Nome do aplicativo</label>
+                  <input
+                    id="client-name"
+                    autoFocus={adding}
+                    value={name}
+                    maxLength={48}
+                    placeholder="Ex. Codex"
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                  <p>
+                    O aplicativo poderá ler títulos, tipos e notas da coluna em
+                    foco até você revogar o acesso. Imagens e arquivos ficam de
+                    fora. O texto pode ser enviado ao provedor de IA.
+                  </p>
+                  <button
+                    className="ai-primary"
+                    disabled={
+                      !name.trim() ||
+                      agent.clients.some(
+                        (c) =>
+                          c.name.toLowerCase() === name.trim().toLowerCase(),
+                      )
+                    }
+                  >
+                    <ShieldCheckIcon />
+                    Gerar configuração
                   </button>
+                </form>
+              ) : (
+                <div className="ai-settings">
+                  <h3>
+                    Configurar {agent.clients.find((c) => c.id === id)?.name}
+                  </h3>
+                  <div className="ai-formats">
+                    {["JSON", "TOML"].map((f) => (
+                      <button
+                        key={f}
+                        aria-pressed={format === f}
+                        onClick={() => {
+                          setFormat(f);
+                          setMessage("");
+                        }}
+                      >
+                        {f === "TOML" ? "Codex · TOML" : f}
+                      </button>
+                    ))}
+                  </div>
+                  <p>
+                    {format === "TOML"
+                      ? "No Codex, abra config.toml e adicione o trecho abaixo."
+                      : "Se o cliente usa mcpServers, adicione a entrada oliva à configuração JSON existente."}
+                  </p>
+                  <textarea
+                    ref={code}
+                    className="ai-code"
+                    aria-label="Configuração MCP"
+                    readOnly
+                    spellCheck={false}
+                    value={text}
+                  />
+                  <p>
+                    Credencial exibida uma única vez. Copie apenas para a
+                    configuração MCP do aplicativo autorizado. Nunca cole no
+                    chat.
+                  </p>
+                  <div className="ai-actions">
+                    <button
+                      onClick={() => {
+                        setConfig(null);
+                        setMessage("");
+                      }}
+                    >
+                      Concluir
+                    </button>
+                    <button className="ai-primary" onClick={copy}>
+                      <ClipboardDocumentIcon />
+                      Copiar
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
             <div role="status">{message || agent.error}</div>
           </>
         )}
         <details className="ai-help">
-        <summary><ChevronRightIcon/>Como conectar via MCP</summary>
-        <ol>
-          <li>Gere uma configuração para cada aplicativo de IA.</li>
-          <li>
-            Adicione a entrada <b>oliva</b> aos servidores MCP do aplicativo,
-            preservando as outras entradas. Reinicie o cliente e mantenha o
-            Oliva aberto.
-          </li>
-          <li>
-            No Oliva, confirme se o aplicativo aparece como conectado. Selecione uma coluna ou deixe o
-            quadro sem seleção para criar uma nova.
-          </li>
-          <li>
-            Peça ao agente{" "}
-            <em>“Use o Oliva para organizar as entregas da semana.”</em> Revise
-            as alterações antes de aceitar.
-          </li>
-        </ol>
-        <p>
-          Para testar sem alterar o quadro, peça ao agente que use <b>start</b>{" "}
-          em modo <b>new</b> e depois <b>cancel</b>.
-        </p></details>
+          <summary>
+            <ChevronRightIcon />
+            Como usar o MCP
+          </summary>
+          <ol>
+            <li>
+              Para o Codex local, use a autorização assistida no Oliva para
+              Windows. Para outros aplicativos, gere uma configuração manual por
+              cliente.
+            </li>
+            <li>
+              Na configuração manual, adicione a entrada <b>oliva</b> aos
+              servidores MCP do aplicativo, preservando as outras entradas.
+              Reinicie o cliente e mantenha o Oliva aberto.
+            </li>
+            <li>
+              No Oliva, confirme se o aplicativo aparece como conectado.
+              Selecione uma coluna ou deixe o quadro sem seleção para criar uma
+              nova.
+            </li>
+            <li>
+              Peça ao agente{" "}
+              <em>“Use o Oliva para organizar as entregas da semana.”</em>{" "}
+              Revise as alterações antes de aceitar.
+            </li>
+          </ol>
+        </details>
       </div>
     </aside>
   );
 }
 
-const changeIcons = {add:PlusIcon,edit:PencilIcon,move:ArrowsRightLeftIcon,remove:MinusIcon,rename:PencilIcon};
+const changeIcons = {
+  add: PlusIcon,
+  edit: PencilIcon,
+  move: ArrowsRightLeftIcon,
+  remove: MinusIcon,
+  rename: PencilIcon,
+};
 const labels = {
   add: "Adicionado",
   edit: "Alterado",

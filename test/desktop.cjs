@@ -100,6 +100,7 @@ async function client(config) {
     await btn("Projetos").count();
     await p.locator(".card").nth(1).locator("h2").click();
     await btn("Conectar IA").click();
+    await btn("Configuração manual").click();
     await p.getByPlaceholder("Ex. Codex").fill("Local");
     await btn("Gerar configuração").click();
     await p.waitForTimeout(400);

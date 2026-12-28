@@ -1,0 +1,75 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+
+const browser = await chromium.launch({ channel: "msedge", headless: true });
+try {
+  for (const width of [1158, 320]) {
+    const p = await browser.newPage({
+      viewport: { width, height: 760 },
+      colorScheme: width === 320 ? "dark" : "light",
+    });
+    p.setDefaultTimeout(4000);
+    await p.addInitScript(() => {
+      let notify,
+        attempt = 0;
+      window.olivaDesktop = {
+        subscribe(cb) {
+          notify = cb;
+          return () => {};
+        },
+        list: async () => [],
+        connectCodex: async () => {
+          if (!attempt++) return { error: "missing" };
+          notify([{ id: "1", name: "Codex", codex: true, connected: false }]);
+          return { id: "1" };
+        },
+        revoke: async () => {
+          notify([]);
+          return true;
+        },
+        connected() {
+          notify([{ id: "1", name: "Codex", codex: true, connected: true }]);
+        },
+      };
+    });
+    await p.goto(new URL("../dist/index.html", import.meta.url).href);
+    const btn = (name) => p.getByRole("button", { name, exact: true });
+    await btn("Usar exemplos").click();
+    await btn("Conectar IA").click();
+    const panel = p.locator(".ai-guide");
+    const shot = (name) =>
+      panel.screenshot({
+        path: `../codex-${name}-${width}.png`,
+        animations: "disabled",
+      });
+    await btn("Autorizar Codex").waitFor();
+    await shot("setup");
+    await btn("Autorizar Codex").click();
+    await panel
+      .getByText(/CLI do Codex/)
+      .first()
+      .waitFor();
+    await btn("Configuração manual").click();
+    await p.locator("#client-name").fill("Local");
+    await btn("Gerar configuração").waitFor();
+    await btn("Voltar").click();
+    await btn("Autorizar Codex").click();
+    await panel.getByText("Aguardando Codex", { exact: true }).waitFor();
+    assert.equal(await panel.locator("textarea").count(), 0);
+    await p.evaluate(() => window.olivaDesktop.connected());
+    await panel.getByText("Conectado", { exact: true }).waitFor();
+    await shot("connected");
+    await btn("Revogar").click();
+    assert(
+      await panel
+        .locator(".details-scroll")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    );
+    await btn("Confirmar").click();
+    await btn("Autorizar Codex").waitFor();
+    await p.close();
+    console.log("OK painel do Codex", width);
+  }
+} finally {
+  await browser.close();
+}
