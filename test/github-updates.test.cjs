@@ -1,0 +1,61 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs/promises");
+const path = require("node:path");
+const crypto = require("node:crypto");
+const { EventEmitter } = require("node:events");
+
+test("GitHub Releases → cache → reinício com instalador verificado", async t => {
+  const dir = await fs.mkdtemp(path.join(require("node:os").tmpdir(), "oliva-gh-"));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const keys = crypto.generateKeyPairSync("ed25519");
+  const pem = keys.publicKey.export({ type: "spki", format: "pem" });
+  await fs.writeFile(path.join(dir, "release-key.cjs"), "module.exports=" + JSON.stringify(pem));
+  for (const name of ["updates.cjs", "github-updates.cjs"])
+    await fs.copyFile(path.resolve(__dirname, "../desktop", name), path.join(dir, name));
+  const { payload } = require(path.join(dir, "updates.cjs"));
+  const { githubUpdates } = require(path.join(dir, "github-updates.cjs"));
+  const version = "1.0.25";
+  const exe = "signed sample";
+  const data = { version, size: exe.length, sha256: crypto.createHash("sha256").update(exe).digest("hex") };
+  data.signature = crypto.sign(null, payload(data), keys.privateKey).toString("base64");
+  const files = { "Oliva-update.json": JSON.stringify(data), "Oliva-Setup.exe": exe };
+  const release = { tag_name: "v" + version, assets: Object.entries(files).map(([name, body]) => ({name, size: body.length})) };
+  let downloads = 0, launches = 0;
+  async function gh(args) {
+    if (args[0] === "api") return JSON.stringify(release);
+    const name = args[args.indexOf("--pattern") + 1];
+    if (name.endsWith(".exe")) downloads++;
+    await fs.writeFile(args[args.indexOf("--output") + 1], files[name]);
+  }
+  function launch() {
+    launches++;
+    const child = new EventEmitter();
+    child.unref = () => {};
+    process.nextTick(() => child.emit("spawn"));
+    return child;
+  }
+  const client = () => githubUpdates(dir, "1.0.24", gh, launch);
+  assert.equal((await githubUpdates(dir, version, gh).refresh()).version, undefined);
+  release.prerelease = true;
+  assert.ok((await client().refresh()).error);
+  release.prerelease = false;
+  files["Oliva-update.json"] = JSON.stringify({...data, version:"1.0.26"});
+  assert.ok((await client().refresh()).error);
+  assert.equal(downloads, 0);
+  files["Oliva-update.json"] = JSON.stringify(data);
+  files["Oliva-Setup.exe"] = exe.toUpperCase();
+  assert.ok((await client().refresh()).error);
+  assert.equal(await client().resume(), false);
+  files["Oliva-Setup.exe"] = exe;
+  const ready = await client().refresh();
+  assert.equal(ready.version, version);
+  await fs.writeFile(path.join(ready.folder, "Oliva-Setup.exe"), exe.toUpperCase());
+  assert.equal(await client().resume(), false);
+  assert.equal(launches, 0);
+  assert.equal((await client().refresh()).version, version);
+  assert.equal(await client().resume(), true);
+  assert.equal(await client().resume(), false);
+  assert.equal(launches, 1);
+  await assert.rejects(fs.access(path.join(dir, "updates-folder.txt")));
+});

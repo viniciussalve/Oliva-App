@@ -33,14 +33,14 @@ const {EventEmitter}=require("node:events");
  await assert.rejects(install(dir,"1.0.0","9.8.7",dir,fake));
  assert.equal(count,1);
  fs.unlinkSync(file);
- const b=await chromium.launch({channel:"msedge"});
+ const b=await chromium.launch(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {channel:"msedge"});
  try{
  const p=await b.newPage({colorScheme:"dark",viewport:{width:1260,height:800}});
  p.setDefaultTimeout(3500);
  await p.addInitScript(()=>{
    window.olivaDesktop={list:async()=>[],updates:async a=>{
      if(a?.install){window.install=a.install;throw Error()}
-     return {current:"1.0.3",version:"1.0.4"}
+     return {current:"1.0.3",version:"1.0.4",source:"GitHub Releases",automatic:true}
    },subscribe(cb,task){window.task=task;return ()=>{}}}
  });
  await p.goto(require("url").pathToFileURL(path.resolve("dist/index.html")).href);

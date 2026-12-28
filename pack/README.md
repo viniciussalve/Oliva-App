@@ -27,6 +27,12 @@ A verificação automática extrai o pacote 7z embutido no instalador, valida a 
 
 ## Publicação de atualizações
 
+No GitHub Releases de `viniciussalve/Oliva-App`, publique uma versão estável marcada como mais recente. Use a tag `vX.Y.Z` correspondente à versão de `pack/package.json`. Anexe `pack/release/Oliva-update.json` e `pack/release/Oliva-Setup.exe` do mesmo build antes de publicar. Um arquivo de soma SHA-256 sozinho não comprova a assinatura.
+
+Para acessar o repositório privado, instale o GitHub CLI em `%ProgramFiles%\GitHub CLI` e execute `gh auth login --hostname github.com` com uma conta com acesso de leitura. O Oliva consulta a release ao iniciar e, com o quadro aberto, a cada hora. Baixa o pacote em segundo plano, verifica a assinatura e o SHA-256 e repete a validação antes de instalar na próxima abertura. Em **Atualizações**, use **Atualizar agora** para antecipar o reinício ou **Verificar agora** para repetir a consulta.
+
+Quem já escolheu uma pasta continua usando essa pasta até selecionar **Usar GitHub Releases**. Para instalações antigas sem esse recurso, instale manualmente a primeira versão que o inclui.
+
 O build gera Oliva-update.json e Oliva-Setup.exe. Distribua o par na mesma pasta. A chave privada de publicação permanece no perfil do responsável em .oliva-publisher/release.pem. Mantenha uma cópia privada e protegida fora do projeto. Não a inclua nas entregas. Apenas a chave pública integra o aplicativo. Para uma distribuição independente, separe a chave pública original desktop/release-key.cjs e inicialize um novo par com node pack/sign.cjs --init em um perfil novo. A mudança da chave de confiança exige uma instalação manual.
 
 Para testar o fluxo sem instalar, rode node test/updates.cjs pack/release a partir da raiz do projeto. A execução do instalador é simulada.

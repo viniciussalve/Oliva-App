@@ -17,15 +17,19 @@ function newer(candidate, installed) {
   const diff=candidate.split(".").map((n,i)=>Number(n)-current[i]).find(n=>n!==0);
   return diff>0;
 }
-async function check(folder,current,stage) {
+async function manifest(folder) {
   const meta=path.join(folder,"Oliva-update.json");
+  if((await fs.stat(meta)).size>4096) throw Error();
+  const data=JSON.parse(await fs.readFile(meta,"utf8"));
+  const {version,sha256,signature}=data;
+  if(!newer(version,"0.0.0") || typeof sha256!=="string" || !/^[a-f0-9]{64}$/.test(sha256)) throw Error();
+  if(!verify(null,payload(data),publicKey,Buffer.from(signature,"base64"))) throw Error();
+  return data;
+}
+async function check(folder,current,stage) {
   const file=path.join(folder,"Oliva-Setup.exe");
   try {
-    if((await fs.stat(meta)).size>4096) throw Error();
-    const data=JSON.parse(await fs.readFile(meta,"utf8"));
-    const {version,sha256,size,signature}=data;
-    if(!newer(version,"0.0.0") || typeof sha256!=="string" || !/^[a-f0-9]{64}$/.test(sha256)) throw Error();
-    if(!verify(null,payload(data),publicKey,Buffer.from(signature,"base64"))) throw Error();
+    const {version,sha256,size}=await manifest(folder);
     const stat=await fs.lstat(file);
     if(!stat.isFile() || size!==stat.size || size<=0) throw Error();
     if(!newer(version,current)) return {current,folder};
@@ -45,7 +49,6 @@ async function install(folder,current,expected,dir,launch=spawn) {
   try {
     const result=await check(folder,current,{file,expected});
     if(!result.version) throw Error("Versão inválida");
-    await fs.writeFile(path.join(dir,"updates-folder.txt"),folder);
     await new Promise((resolve,reject)=>{
       const child=launch(file,["/S","--updated","--force-run"],{
         cwd:work,detached:true,windowsHide:true,stdio:"ignore"
@@ -61,6 +64,10 @@ async function install(folder,current,expected,dir,launch=spawn) {
 }
 async function cleanup(dir) {
   for(const name of await fs.readdir(dir)){
+    if(/^github-download-[a-zA-Z0-9]{6}$/.test(name)) {
+      await fs.rm(path.join(dir,name),{recursive:true,force:true});
+      continue;
+    }
     if(!/^upgrade-[a-zA-Z0-9]{6}$/.test(name)) continue;
     const work=path.join(dir,name);
     if(!(await fs.lstat(work)).isDirectory()) continue;
@@ -68,4 +75,4 @@ async function cleanup(dir) {
     await fs.rmdir(work).catch(()=>{});
   }
 }
-module.exports={check,newer,payload,install,cleanup};
+module.exports={check,newer,payload,install,cleanup,manifest};

@@ -196,7 +196,7 @@ function App({ initial, showSpaces, sessionHistory }) {
     } catch {
       running.current=false;
       setInstalling(false);
-      setInstallError("Falha ao atualizar. Verifique a pasta e tente novamente.");
+      setInstallError("Falha ao atualizar. Verifique novamente.");
     }
   }
   const [release,setRelease] = useState(null);
@@ -209,7 +209,7 @@ function App({ initial, showSpaces, sessionHistory }) {
     try {
       setRelease(await updates(action));
     } catch {
-      setRelease({error:"Não foi possível verificar a pasta. Tente novamente."});
+      setRelease({error:"Não foi possível verificar as atualizações."});
     } finally {
       running.current = false;
       setChecking(false);
@@ -992,14 +992,17 @@ function App({ initial, showSpaces, sessionHistory }) {
           <div className="release-menu">
             <div role="status">
               <strong>Oliva {release?.version || release?.current}</strong>
-              <small>{installing ? "Atualizando…" : installError || (release?.version ? reason || "O app vai reiniciar." :
-                checking ? "Verificando…" : release?.error ? "Confira a pasta de atualizações." : "Nenhuma atualização na pasta.")}</small>
+              {release?.source && <small>{release.source}</small>}
+              <small>{installing ? "Atualizando…" : installError || (checking ? "Verificando atualizações…" :
+                release?.version ? reason || (release.automatic ? "Instalação automática ao abrir o Oliva novamente." : "O app vai reiniciar.") :
+                release?.error || "Nenhuma atualização disponível.")}</small>
             </div>
             {release?.version && <button role="menuitem" className="ai-primary" disabled={!!reason || installing || checking} onClick={updateNow}>
               <ArrowDownTrayIcon/>{installing ? "Instalando…" : "Atualizar agora"}
             </button>}
-            {!installing && (!release?.version || installError) && <>
-              <Choice role="menuitem" icon={ArrowPathIcon} disabled={checking} action={()=>{setInstallError("");checkRelease()}}>Verificar agora</Choice>
+            {!installing && <>
+              <Choice role="menuitem" icon={ArrowPathIcon} disabled={checking} action={()=>{setInstallError("");checkRelease("refresh")}}>Verificar agora</Choice>
+              {release?.source==="Pasta local" && <Choice role="menuitem" icon={ArrowDownTrayIcon} disabled={checking} action={()=>{setInstallError("");checkRelease("github")}}>Usar GitHub Releases</Choice>}
               <Choice role="menuitem" icon={ViewColumnsIcon} disabled={checking} action={()=>{setInstallError("");checkRelease("choose")}}>Escolher pasta</Choice>
             </>}
           </div>

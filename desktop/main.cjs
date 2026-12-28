@@ -4,6 +4,7 @@ const { pathToFileURL } = require("node:url");
 const { randomUUID } = require("node:crypto");
 const { createBroker } = require("./broker.cjs");
 const { check,install,cleanup } = require("./updates.cjs");
+const { githubUpdates } = require("./github-updates.cjs");
 const fs = require("node:fs/promises");
 const { dialog } = require("electron");
 app.setName("Oliva");
@@ -58,6 +59,23 @@ function clear() {
 }
 async function start() {
   const dir = app.getPath("userData");
+  const preference = path.join(dir,"updates-folder.txt");
+  const github = githubUpdates(dir,app.getVersion());
+  const installed = app.isPackaged && process.platform==="win32";
+  async function source() {
+    return fs.readFile(preference,"utf8").catch(e=>{
+      if(e.code==="ENOENT") return "";
+      throw e;
+    });
+  }
+  await cleanup(dir).catch(()=>{});
+  if(installed && (await source().catch(()=>null))==="") {
+    if(await github.resume()) {
+      app.quit();
+      return;
+    }
+    void github.refresh();
+  }
   win = new BrowserWindow({
     width: 1280,
     height: 840,
@@ -94,36 +112,30 @@ async function start() {
     if (broker) send("oliva:clients", broker.list());
   };
   broker = createBroker({ dir, request, changed });
-  const preference = path.join(dir,"updates-folder.txt");
-  const cleaned=cleanup(dir).catch(()=>{});
-  let installing=false;
-  async function source() {
-    const folder = await fs.readFile(preference,"utf8").catch(() =>
-      fs.readFile(path.join(path.dirname(process.execPath),"update-source.txt"),"utf16le").catch(()=>""));
-    return folder.replace(/^\uFEFF/,"") || app.getPath("downloads");
-  }
-  bind("updates",async action=>{
-    if(installing) throw Error("Atualização em curso");
+  async function update(action) {
     if(action?.install){
-      if(!app.isPackaged || process.platform!=="win32") throw Error("Use o aplicativo instalado");
-      installing=true;
-      try {
-        await cleaned;
-        await install(await source(),app.getVersion(),action.install,dir);
-        app.quit();
-        return;
-      } catch(e) {
-        installing=false;
-        throw e;
-      }
+      if(!installed) throw Error("Use o aplicativo instalado");
+      const folder=await source();
+      if(folder) await install(folder,app.getVersion(),action.install,dir);
+      else await github.apply(action.install);
+      app.quit();
+      return;
     }
     if(action==="choose"){
       const pick=await dialog.showOpenDialog(win,{title:"Pasta de atualizações do Oliva",properties:["openDirectory"]});
       if(!pick.canceled) await fs.writeFile(preference,pick.filePaths[0]);
     }
+    if(action==="github") await fs.rm(preference,{force:true});
     const folder=await source();
-    const result=await check(folder,app.getVersion());
-    return result;
+    if(folder) return {...await check(folder,app.getVersion()),source:"Pasta local"};
+    return github.refresh(action==="github" || action==="refresh");
+  }
+  let updating=false;
+  bind("updates",async action=>{
+    if(updating) throw Error("Atualização em curso");
+    updating=true;
+    try { return await update(action) }
+    finally { updating=false }
   });
   bind("list", () => {
     ready = true;

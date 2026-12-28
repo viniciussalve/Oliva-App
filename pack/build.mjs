@@ -103,7 +103,6 @@ await build({
     extraResources: [{ from: bridge, to: "bridge" }],
     win: { icon },
     nsis: {
-      include: resolve("update.nsh"),
       oneClick: true,
       perMachine: false,
       installerLanguages: ["pt_BR"],
