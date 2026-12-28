@@ -155,7 +155,7 @@ export function readBackup(raw) {
       Array.isArray(b.types),
   );
   const allowed = new Set(
-    "doc text paragraph heading taskList taskItem bulletList orderedList listItem hardBreak image reference".split(
+    "doc text paragraph heading taskList taskItem bulletList orderedList listItem hardBreak image reference codeBlock blockquote".split(
       " ",
     ),
   );
@@ -179,6 +179,10 @@ export function readBackup(raw) {
           }
           return { type: m.type };
         });
+    }
+    if (n.type === "codeBlock") {
+      const language = n.attrs?.language;
+      r.attrs = {language: typeof language === "string" && /^[a-zA-Z0-9_+#.-]{1,64}$/.test(language) ? language : null};
     }
     if (n.type === "reference") {
       const href = webURL(n.attrs?.href);

@@ -1136,6 +1136,41 @@ kbd {
 .rich .ProseMirror > * + * {
   margin-top: var(--space-block);
 }
+.rich .ProseMirror :is(pre, blockquote) {
+  margin-inline: 0;
+  margin-bottom: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-toolbar);
+  background: var(--oliva-muted-surface);
+}
+.rich .ProseMirror :is(pre, blockquote):first-child {
+  margin-top: 0;
+}
+.rich .ProseMirror pre {
+  border: 1px solid var(--oliva-border);
+  white-space: pre-wrap;
+  tab-size: 2;
+  font: 14px/1.6 Consolas, "Liberation Mono", monospace;
+}
+.rich .ProseMirror pre code {
+  font: inherit;
+}
+.rich .ProseMirror blockquote {
+  position: relative;
+  padding-inline-start: 38px;
+  background: var(--oliva-selection);
+}
+.rich .ProseMirror blockquote::before {
+  content: "“";
+  position: absolute;
+  inset: 9px auto auto 11px;
+  font: 36px/1 Georgia, serif;
+  color: var(--accent);
+  pointer-events: none;
+}
+.rich .ProseMirror blockquote > * + * {
+  margin-top: 8px;
+}
 .rich .ProseMirror :is(h1, h2, h3) {
   margin-top: var(--space-block);
   font-weight: 600;

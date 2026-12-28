@@ -70,6 +70,28 @@ try {
     await p.keyboard.press("Enter");
     await p.keyboard.insertText("dia/mês");
     assert.equal(await menu.count(), 0);
+    await p.keyboard.press("Control+a");
+    await p.keyboard.press("Backspace");
+    await p.keyboard.insertText("/citacao");
+    await p.keyboard.press("Enter");
+    await p.keyboard.insertText("A simplicidade é o último grau de sofisticação.");
+    await p.keyboard.press("Enter");
+    await p.keyboard.press("Enter");
+    await p.keyboard.insertText("/codigo");
+    await p.keyboard.press("Enter");
+    await p.keyboard.insertText("if (ativo) {\n  salvar();\n}");
+    await p.keyboard.press("Enter");
+    await p.keyboard.insertText("/lista");
+    assert.equal(await menu.count(), 0);
+    await p.keyboard.press("Control+Enter");
+    await p.keyboard.insertText("Fim da nota.");
+    await p.locator('.app[data-status="Salvo"]').waitFor();
+    await p.reload();
+    await editor.locator("blockquote").waitFor();
+    assert.match(await editor.locator("blockquote").innerText(), /simplicidade/);
+    assert.equal(await editor.locator("pre code").textContent(), "if (ativo) {\n  salvar();\n}\n/lista");
+    await editor.locator(":scope > p").filter({hasText:"Fim da nota."}).waitFor();
+    await p.locator(".detail").screenshot({path:"blocks-" + width + ".png"});
     await p.close();
   }
 } finally {

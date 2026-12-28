@@ -77,6 +77,17 @@ test("backup preserva toda a estrutura e rejeita IDs repetidos e links não supo
   assert.throws(() => readBackup(JSON.stringify(book)));
   assert.equal(safeURL("javascript:alert(1)"), "");
 });
+test("backup preserva código indentado e citações formatadas", () => {
+  const {book} = initial();
+  const note = {type:"doc", content:[
+    {type:"codeBlock", attrs:{language:"js"}, content:[{type:"text", text:"if (a < b) {\n  run();\n}"}]},
+    {type:"blockquote", content:[{type:"paragraph", content:[
+      {type:"text", text:"Uma frase", marks:[{type:"italic"}]},
+    ]}]},
+  ]};
+  book.cols[0].items[0].note = note;
+  assert.deepEqual(readBackup(JSON.stringify(book)).cols[0].items[0].note, note);
+});
 test("fixação persiste no backup e não se propaga a cópias", () => {
   const { book } = initial();
   book.cols[0].items[0].pinned = true;

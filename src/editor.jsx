@@ -13,6 +13,9 @@ import {
   UnderlineIcon,
   ListBulletIcon,
   NumberedListIcon,
+  CodeBracketIcon,
+  ChatBubbleBottomCenterTextIcon,
+  ArrowTurnDownLeftIcon,
   LinkIcon,
   PhotoIcon,
   PaperClipIcon,
@@ -88,8 +91,6 @@ const extensions = [
   StarterKit.configure({
     trailingNode: { notAfter: ["taskList"] },
     heading: { levels: [1, 2, 3] },
-    blockquote: false,
-    codeBlock: false,
     horizontalRule: false,
     link: {
       openOnClick: false,
@@ -128,6 +129,8 @@ const quickCommands = [
   ["Checklist", CheckCircleIcon, "tarefas", c => c.toggleTaskList()],
   ["Lista", ListBulletIcon, "marcadores", c => c.toggleBulletList()],
   ["Lista numerada", NumberedListIcon, "ordem", c => c.toggleOrderedList()],
+  ["Bloco de código", CodeBracketIcon, "code", c => c.setCodeBlock()],
+  ["Citação", ChatBubbleBottomCenterTextIcon, "quote", c => c.setBlockquote()],
   ["Link", LinkIcon, "url", "link"],
   ["Imagem", PhotoIcon, "foto", "image"],
   ["Anexar arquivo", PaperClipIcon, "anexo", "file"],
@@ -135,7 +138,7 @@ const quickCommands = [
 
 function slashRange({selection}) {
   const {empty, $from, from} = selection;
-  if (!empty || !$from.parent.isTextblock) return null;
+  if (!empty || !$from.parent.isTextblock || $from.parent.type.spec.code) return null;
   const prefix = $from.parent.textBetween(0, $from.parentOffset, "", node =>
     node.type.name === "hardBreak" ? "\n" : "\ufffc");
   const match = prefix.match(/(?:^|\n)\/(\p{L}[\p{L} ]{0,30}|)$/u);
@@ -244,8 +247,18 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
           "aria-multiline": "true",
           spellcheck: "true",
         },
+        handleDOMEvents: {
+          beforeinput(view, event) {
+            if (event.inputType !== "insertText" || event.isComposing ||
+                !view.state.selection.$from.parent.type.spec.code || !event.data?.includes("\n")) return false;
+            event.preventDefault();
+            view.dispatch(view.state.tr.insertText(event.data.replace(/\r\n/g, "\n")).scrollIntoView());
+            return true;
+          },
+        },
         handleKeyDown(view, e) {
           if (e.isComposing) return false;
+          if (view.state.selection.$from.parent.type.spec.code) return false;
           if (e.altKey && e.key === "F10") {
             e.preventDefault();
             setManual(true);
@@ -260,6 +273,7 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
           return false;
         },
         handlePaste(view, e) {
+          if (view.state.selection.$from.parent.type.spec.code) return false;
           const file = e.clipboardData?.files?.[0];
           if (file) {
             attach(file, file.type.startsWith("image/"));
@@ -321,7 +335,8 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
   const selection = ed?.state.selection;
   const hasText = focused && selection && !selection.empty &&
     !!ed.state.doc.textBetween(selection.from, selection.to);
-  const visible = manual || hasText;
+  const inCode = !!selection?.$from.parent.type.spec.code;
+  const visible = !inCode && (manual || hasText);
   const options = slash && !visible && focused && selection?.empty && selection.from === slash.to
     ? quickCommands.filter(([label,,alias]) => fold(label + " " + alias).includes(slash.query)) : [];
   const open = options.length > 0;
@@ -492,6 +507,10 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
       <div ref={root} onPointerDown={()=>setManual(false)} onInput={()=>setManual(false)}
         className={"rich" + (empty ? " empty" : "")} />
       {ed && !empty && <div className="note-footer">
+        {inCode ? <ActionButton label="Sair do bloco de código" variant="quiet"
+          title="Sair do bloco de código (Ctrl+Enter)" icon={ArrowTurnDownLeftIcon}
+          onMouseDown={e=>e.preventDefault()}
+          onClick={()=>ed.chain().focus().exitCode().run()}/> :
         <ActionButton label="Ferramentas da nota" variant="quiet"
           aria-expanded={!!visible} aria-keyshortcuts="Alt+F10"
           title="Ferramentas da nota (Alt+F10)"
@@ -500,7 +519,7 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
             if (hasText) ed.chain().focus().setTextSelection(selection.to).run();
             else ed.chain().focus().run();
             setManual(!visible);
-          }}>Aa</ActionButton>
+          }}>Aa</ActionButton>}
         {!open && total > 0 && <span>{selected > 0 && selected + " de "}{total} {total === 1 ? "palavra" : "palavras"}</span>}
       </div>}
       {item.files.map((f, i) => (
