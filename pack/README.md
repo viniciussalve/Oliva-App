@@ -29,7 +29,7 @@ A verificação automática extrai o pacote 7z embutido no instalador, valida a 
 
 No GitHub Releases de `viniciussalve/Oliva-App`, publique uma versão estável marcada como mais recente. Use a tag `vX.Y.Z` correspondente à versão de `pack/package.json`. Anexe `pack/release/Oliva-update.json` e `pack/release/Oliva-Setup.exe` do mesmo build antes de publicar. Um arquivo de soma SHA-256 sozinho não comprova a assinatura.
 
-Para acessar o repositório privado, instale o GitHub CLI em `%ProgramFiles%\GitHub CLI` e execute `gh auth login --hostname github.com` com uma conta com acesso de leitura. O Oliva consulta a release ao iniciar e, com o quadro aberto, a cada hora. Baixa o pacote em segundo plano, verifica a assinatura e o SHA-256 e repete a validação antes de instalar na próxima abertura. Em **Atualizações**, use **Atualizar agora** para antecipar o reinício ou **Verificar agora** para repetir a consulta.
+O Oliva consulta a versão pública pelo GitHub Releases sem exigir conta ou GitHub CLI. Verifica ao iniciar e, com o quadro aberto, a cada hora. Baixa o pacote em segundo plano, verifica a assinatura e o SHA-256 e repete a validação antes de instalar na próxima abertura. Em **Atualizações**, use **Atualizar agora** para antecipar o reinício ou **Verificar agora** para repetir a consulta.
 
 Quem já escolheu uma pasta continua usando essa pasta até selecionar **Usar GitHub Releases**. Para instalações antigas sem esse recurso, instale manualmente a primeira versão que o inclui.
 

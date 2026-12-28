@@ -1,31 +1,25 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
-const execFile = require("node:util").promisify(require("node:child_process").execFile);
+const { createWriteStream } = require("node:fs");
+const { pipeline } = require("node:stream/promises");
 const { newer, manifest, check, install } = require("./updates.cjs");
 const repo = "viniciussalve/Oliva-App";
 const metadata = "Oliva-update.json";
 const installer = "Oliva-Setup.exe";
 
-async function github(args) {
-  const bin = process.platform === "win32"
-    ? path.join(process.env.ProgramFiles, "GitHub CLI", "gh.exe") : "gh";
-  const { stdout } = await execFile(bin, args, {
-    windowsHide: true,
-    cwd: require("node:os").homedir(),
-    timeout: args[0] === "api" ? 20000 : 600000,
-    env: { ...process.env, GH_PROMPT_DISABLED: "1", GH_NO_UPDATE_NOTIFIER: "1" },
-  });
-  return stdout;
-}
-
-function githubUpdates(dir, current, run = github, launch) {
+function githubUpdates(dir, current, request = fetch, launch) {
   const folder = path.join(dir, "github-update");
   const pending = path.join(folder, "pending");
   const source = "GitHub Releases";
   let last, inFlight, expires = 0;
 
   async function fetchRelease() {
-    const release = JSON.parse(await run(["api", "--hostname", "github.com", "repos/" + repo + "/releases/latest"]));
+    const response = await request("https://api.github.com/repos/" + repo + "/releases/latest", {
+      headers: { Accept: "application/vnd.github+json", "User-Agent": "Oliva/" + current },
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!response.ok) throw Error("GitHub " + response.status);
+    const release = await response.json();
     const tag = release.tag_name;
     const version = tag?.slice(1);
     if (release.draft || release.prerelease || !tag?.startsWith("v") || !newer(version, "0.0.0"))
@@ -44,8 +38,20 @@ function githubUpdates(dir, current, run = github, launch) {
     }
 
     const temp = await fs.mkdtemp(path.join(dir, "github-download-"));
-    const download = name => run(["release", "download", tag, "--repo", "github.com/" + repo,
-      "--pattern", name, "--output", path.join(temp, name)]);
+    async function download(name) {
+      const url = "https://github.com/" + repo + "/releases/download/" + tag + "/" + name;
+      const asset = await request(url, {signal: AbortSignal.timeout(600000)});
+      if (!asset.ok) throw Error("GitHub " + asset.status);
+      let remaining = size(name);
+      await pipeline(asset.body, async function* (chunks) {
+        for await (const chunk of chunks) {
+          remaining -= chunk.length;
+          if (remaining < 0) throw Error("Arquivo maior que o publicado");
+          yield chunk;
+        }
+        if (remaining !== 0) throw Error("Download incompleto");
+      }, createWriteStream(path.join(temp, name), {flags:"wx"}));
+    }
     const invalid = { error: "Não foi possível validar os arquivos da atualização." };
     try {
       await download(metadata);
@@ -66,9 +72,8 @@ function githubUpdates(dir, current, run = github, launch) {
     let result;
     try {
       result = await fetchRelease();
-    } catch (e) {
-      result = { error: e.code === "ENOENT" ? "Instale o GitHub CLI para receber atualizações."
-        : "Confira a conexão e o acesso ao repositório com gh auth login." };
+    } catch {
+      result = { error: "Não foi possível obter a atualização do GitHub. Tente novamente mais tarde." };
     }
     expires = Date.now() + (result.error ? 5 : 60) * 60000;
     last = { current, source, ...result };

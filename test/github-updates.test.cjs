@@ -22,11 +22,14 @@ test("GitHub Releases → cache → reinício com instalador verificado", async 
   const files = { "Oliva-update.json": JSON.stringify(data), "Oliva-Setup.exe": exe };
   const release = { tag_name: "v" + version, assets: Object.entries(files).map(([name, body]) => ({name, size: body.length})) };
   let downloads = 0, launches = 0;
-  async function gh(args) {
-    if (args[0] === "api") return JSON.stringify(release);
-    const name = args[args.indexOf("--pattern") + 1];
+  async function request(url, opts) {
+    assert.equal(opts.headers?.Authorization, undefined);
+    if (url === "https://api.github.com/repos/viniciussalve/Oliva-App/releases/latest")
+      return Response.json(release);
+    const name = url.split("/").at(-1);
+    assert.equal(url, "https://github.com/viniciussalve/Oliva-App/releases/download/v" + version + "/" + name);
     if (name.endsWith(".exe")) downloads++;
-    await fs.writeFile(args[args.indexOf("--output") + 1], files[name]);
+    return new Response(files[name]);
   }
   function launch() {
     launches++;
@@ -35,8 +38,10 @@ test("GitHub Releases → cache → reinício com instalador verificado", async 
     process.nextTick(() => child.emit("spawn"));
     return child;
   }
-  const client = () => githubUpdates(dir, "1.0.24", gh, launch);
-  assert.equal((await githubUpdates(dir, version, gh).refresh()).version, undefined);
+  const client = () => githubUpdates(dir, "1.0.24", request, launch);
+  assert.equal((await githubUpdates(dir, version, request).refresh()).version, undefined);
+  const offline = githubUpdates(dir, "1.0.24", async () => new Response("", {status:503}));
+  assert.ok((await offline.refresh()).error);
   release.prerelease = true;
   assert.ok((await client().refresh()).error);
   release.prerelease = false;

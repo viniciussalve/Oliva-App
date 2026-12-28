@@ -45,8 +45,4 @@ A borda animada e as linhas de carregamento indicam qual coluna está bloqueada.
 
 ## Atualizar o Oliva
 
-Em **Meu espaço → Atualizações**, confira a versão instalada e a pasta de atualizações. A partir da versão 1.0.2, o Oliva procura Oliva-update.json e Oliva-Setup.exe juntos na pasta de origem do instalador ou na pasta que você escolher. Verifica ao iniciar, ao recuperar o foco e a cada cinco minutos. Não há consulta a um servidor de versões.
-
-Para passar de uma versão anterior à 1.0.3, exporte um backup, feche o Oliva e execute o instalador de origem confiável uma vez. Não é preciso desinstalar.
-
-A partir da 1.0.3, clique em **Atualizar** e depois em **Atualizar agora**. O Oliva valida a assinatura da atualização e a cópia do instalador antes de fechar. O instalador é iniciado em modo silencioso e solicita a reabertura do aplicativo. Conclua edições e tarefas de IA antes de iniciar. A assinatura interna da atualização é separada da assinatura de código do Windows.
+Conclua as edições e tarefas de IA, exporte um backup e feche o aplicativo. Baixe o [instalador para Windows x64](https://github.com/viniciussalve/Oliva-App/releases/latest) e siga as [instruções de instalação](README.md#instalação). A versão 1.0.24 requer atualização manual para receber o atualizador pelo GitHub.
