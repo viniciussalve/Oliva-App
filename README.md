@@ -1,6 +1,8 @@
 # Oliva
 
-[Instalador do Oliva 1.0.23 para Windows x64](instalador/Oliva-Setup.exe) · [SHA-256](instalador/Oliva-Setup.exe.sha256)
+[Instalador do Oliva 1.0.24 para Windows x64](instalador/Oliva-Setup.exe) · [SHA-256](instalador/Oliva-Setup.exe.sha256)
+
+Para conectar o Codex local, abra **Conectar IA → Autorizar Codex**. Consulte o [guia da conexão assistida](GUIA-IA.md#codex-local-no-windows) para ver os requisitos e a opção manual.
 
 Esta cópia é para instalação manual e não tem assinatura digital. O Windows pode mostrar um aviso. Se você clonou o repositório e recebeu apenas um arquivo de texto, instale o Git LFS e execute `git lfs pull` na raiz.
 
