@@ -1,5 +1,9 @@
 # Oliva
 
+[Instalador do Oliva 1.0.23 para Windows x64](instalador/Oliva-Setup.exe) · [SHA-256](instalador/Oliva-Setup.exe.sha256)
+
+Esta cópia é para instalação manual e não tem assinatura digital. O Windows pode mostrar um aviso. Se você clonou o repositório e recebeu apenas um arquivo de texto, instale o Git LFS e execute `git lfs pull` na raiz.
+
 Um espaço local para organizar ideias em árvores independentes. Abra `dist/index.html` no navegador. O arquivo inclui o código, os ícones e a fonte de reserva, sem dependência de rede para a interface. A versão avulsa Oliva-App.html tem o mesmo conteúdo.
 
 No computador, as setas flutuantes ao lado do **+** alinham a primeira ou a última coluna à esquerda. O indicador de salvamento fica ao lado do nome do espaço. Clique numa coluna para destacá-la. Clique no espaço entre as colunas para voltar à visão geral. O funil abre a busca com os tipos disponíveis. Escolha um tipo e digite para refinar.
