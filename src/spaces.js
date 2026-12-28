@@ -6,8 +6,10 @@ const indexKey = "oliva-spaces-v2",
   legacy = "oliva-space-v1";
 const key = (id) => "oliva-book:" + id;
 let writes = Promise.resolve();
+let pendingSave;
 const enqueue = (fn) => (writes = writes.catch(() => {}).then(fn));
 export function flush() {
+  pendingSave?.start();
   return writes;
 }
 
@@ -158,13 +160,31 @@ export async function boot() {
   if (!state.book.cols?.length) throw Error("Quadro inválido");
   return { ...state, fresh };
 }
-export function saveSpace(session, data) {
+export function saveSpace(session, data, typing = false) {
+  if (pendingSave?.session === session) {
+    pendingSave.data = data;
+    if (!typing) pendingSave.start();
+    return writes;
+  }
+  pendingSave?.start();
+  const batch = {session, data};
+  if (typing) {
+    pendingSave = batch;
+    batch.ready = new Promise(resolve => {
+      const timer = setTimeout(() => batch.start(), 100);
+      batch.start = () => {
+        clearTimeout(timer);
+        pendingSave = null;
+        resolve();
+      };
+    });
+  }
   return enqueue(async () => {
+    if (batch.ready) await batch.ready;
+    const data = batch.data;
     const { book } = data,
       now = Date.now();
-    const changed =
-      book !== session.book &&
-      JSON.stringify(book) !== JSON.stringify(session.book);
+    const changed = book !== session.book;
     const preview = changed
       ? await summarize(book, session.book, session.times, now)
       : {};

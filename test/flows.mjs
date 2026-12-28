@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { checkVisibleIcons } from "./icons.mjs";
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {channel:"msedge"});
 try {
   for (const width of [1158, 320, 390, 412]) {
     const phone = width < 700;
@@ -133,6 +133,10 @@ try {
       await row("Objetivo").waitFor();
       console.log("OK modelos");
       await row("Objetivo").dblclick();
+      const ed = p.locator(".ProseMirror");
+      await ed.focus();
+      await key("Alt+F10");
+      await p.locator(".ol-toolbar").waitFor();
       for (const sel of [
         ".detail",
         ".who textarea",
@@ -140,7 +144,7 @@ try {
         ".ProseMirror",
       ])
         assert.equal(await p.locator(sel).count(), 1);
-      const ed = p.locator(".ProseMirror");
+      await key("Escape");
       await ed.click();
       for (const link of [
         "https://github.com/obsidianmd/pele",

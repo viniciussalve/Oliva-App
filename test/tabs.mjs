@@ -1,7 +1,7 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { checkVisibleIcons } from "./icons.mjs";
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {channel:"msedge"});
 try {
   for (const width of [638, 1158, 320]) {
     const mobile = width <= 638;
@@ -55,6 +55,10 @@ try {
     }
     await p.keyboard.press("ArrowRight");
     await bar.waitFor({state:"hidden"});
+    await p.keyboard.press("Control+Home");
+    await p.keyboard.press("ArrowRight");
+    await p.keyboard.press("ArrowRight");
+    const firstLine = await p.locator(".ProseMirror p").first().innerText();
     await b("Abrir em nova aba").click();
     await p.getByLabel("Busca", { exact: true }).fill("Ana Martins");
     await p.keyboard.press("Enter");
@@ -62,6 +66,9 @@ try {
     assert((await p.locator(".item-tabs").boundingBox()).height <= 35);
     await tab("Design").click();
     assert.match(await p.locator(".ProseMirror").innerText(), /Teste de abas/);
+    await p.locator(".ProseMirror").focus();
+    await p.keyboard.insertText("!");
+    assert.equal(await p.locator(".ProseMirror p").first().innerText(), firstLine.slice(0,2)+"!"+firstLine.slice(2));
     await tab("Design").press("ArrowRight");
     assert.equal(
       await tab("Ana Martins").getAttribute("aria-selected"),

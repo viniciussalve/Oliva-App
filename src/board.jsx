@@ -15,7 +15,7 @@ import { Symbol, IconButton } from "./ui";
 import { TreeRow } from "./oliva";
 import { savePosition, loadPosition } from "./storage";
 import { useDrag } from "./move";
-import { stats, columnRows } from "./model";
+import { columnRows } from "./model";
 
 function useScrollRef(key) {
   const ref = useRef();
@@ -239,9 +239,18 @@ function Row({ n, api, depth, guide, last }) {
 export function BoardColumn({ col, api }) {
   const { add, closed } = api;
   const scroll = useScrollRef(col.id);
-  const branches = api.branches(col);
+  const {branches, count, rows} = React.useMemo(() => {
+    const branches = [];
+    let count = 0;
+    function visit(item) {
+      count++;
+      if (item.items.length) branches.push(item);
+      item.items.forEach(visit);
+    }
+    col.items.forEach(visit);
+    return {branches, count, rows: columnRows(col)};
+  }, [col]);
   const collapsed = branches.length && branches.every((n) => closed.has(n.id));
-  const count = stats(col).count;
   const drag = useDrag(col, api, true);
   return (
     <section
@@ -303,7 +312,7 @@ export function BoardColumn({ col, api }) {
       </header>
       <div className="scroll-tree" {...scroll}>
         <ul className="tree">
-          {columnRows(col).map((n) => (
+          {rows.map((n) => (
             <Row n={n} key={n.id} depth={1} api={api} />
           ))}
         </ul>

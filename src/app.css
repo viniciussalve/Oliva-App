@@ -801,10 +801,10 @@ kbd {
   white-space: nowrap;
 }
 .desktop .workspace > .save:not(.failed) { color: var(--sub) }
-.desktop[data-status="Salvo"] .workspace > .save:not(:hover) {
+.desktop:not([data-saving]) .workspace > .save:not(.failed,:hover) {
   opacity: .65;
 }
-.desktop[data-status="Salvo"] .workspace > .save:not(:hover) span {
+.desktop:not([data-saving]) .workspace > .save:not(.failed,:hover) span {
   opacity: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -838,6 +838,22 @@ kbd {
   background: light-dark(rgb(32 36 23 / 27%), rgb(0 0 0 / 48%));
   /* O quadro ainda recebe o início e o destino de um arraste. */
   pointer-events: none;
+}
+.move-preview[data-placement]::after {
+  content: attr(data-placement);
+  position: absolute;
+  inset: calc(100% + 4px) auto auto 0;
+  max-width: min(240px, 72vw);
+  width: max-content;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: var(--radius-compact);
+  background: var(--main);
+  color: var(--oliva-surface);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .is-moving .panel-shade {
   opacity: 0.25;
@@ -1126,7 +1142,7 @@ kbd {
   outline: none;
 }
 .rich.empty:before {
-  content: "Escreva uma nota…";
+  content: "Escreva ou digite /";
   color: light-dark(#848876, #b9bdb0);
   position: absolute;
   pointer-events: none;

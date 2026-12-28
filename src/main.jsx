@@ -6,7 +6,7 @@ import {useAgent,AgentColumn,AgentButton,AgentGuide} from './agent';
 import {attachBoardScroll, leading, position as boardPosition} from "./board-scroll";
 import { ItemTabs } from "./item-tabs";
 import { ColumnTemplates } from "./templates";
-import { uid, structure, materialize } from "./model";
+import { uid, structure, materialize, editNote } from "./model";
 import { RectangleStackIcon, FunnelIcon } from "@heroicons/react/24/outline";
 import React, {
   useState,
@@ -18,6 +18,8 @@ import React, {
 import { createRoot } from "react-dom/client";
 import {
   PlusIcon,
+  ArrowsPointingOutIcon,
+  ArrowsPointingInIcon,
   ClipboardIcon,
   ClipboardDocumentIcon,
   ArrowUturnLeftIcon,
@@ -170,7 +172,7 @@ function App({ initial, showSpaces, sessionHistory }) {
       await flush();
       const spaces=await listSpaces();
       if(agent.busy())return;
-      sessionHistory.set(initial.id,{past:past.current,future:future.current,version:session.current.version});
+      sessionHistory.set(initial.id,{past:past.current,future:future.current,version:session.current.version,recent:recentSearches.current});
       if(history.state?.oliva) emptyRoute();
       showSpaces({spaces,back:initial.id});
     }catch{
@@ -247,6 +249,10 @@ function App({ initial, showSpaces, sessionHistory }) {
     Array.isArray(initial.tabs) ? initial.tabs : [],
   );
   const positions = useRef(new Map());
+  const cursors = useRef(new Map());
+  const recentSearches = useRef(sessionHistory.get(initial.id)?.recent ?? []);
+  const [writing, setWriting] = useState(false);
+  const typingBook = useRef(null);
   const restoreTabScroll = React.useCallback(
     (el) => {
       if (el) el.scrollTop = positions.current.get(selected) || 0;
@@ -260,6 +266,31 @@ function App({ initial, showSpaces, sessionHistory }) {
     initial.blocked ? "Sem armazenamento" : "Salvo",
   );
   const [epoch, refresh] = useState(0);
+  const [slowSave, setSlowSave] = useState(false);
+  useLayoutEffect(() => {
+    if (status !== "Salvando") {
+      setSlowSave(false);
+      return;
+    }
+    const timer = setTimeout(()=>setSlowSave(true), 350);
+    const drain = () => flush().catch(()=>{});
+    function protect(e) {
+      e.preventDefault();
+      e.returnValue = true;
+      if (window.olivaDesktop) flush().then(()=>{
+        window.removeEventListener("beforeunload", protect);
+        window.close();
+      }, ()=>{});
+      else drain();
+    }
+    window.addEventListener("beforeunload", protect);
+    document.addEventListener("visibilitychange", drain);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("beforeunload", protect);
+      document.removeEventListener("visibilitychange", drain);
+    };
+  }, [status]);
   const firstLoad = useRef(!!initial.version);
   const [pending, offer] = useState(null);
   const [panelWidth, width] = useState(() => loadPosition("width") || 480);
@@ -292,6 +323,13 @@ function App({ initial, showSpaces, sessionHistory }) {
   const activeCol = index.get(active)?.col || book.cols[0];
   const entry = index.get(selected);
   const isPanel = !!entry?.parent;
+  useLayoutEffect(()=>{
+    if (!isPanel) setWriting(false);
+  },[isPanel]);
+  function toggleWriting() {
+    setWriting(!writing);
+    requestAnimationFrame(()=>panel.current?.querySelector(".ProseMirror")?.focus({preventScroll:true}));
+  }
   const visibleTabs = [...new Set([...tabs, selected])].filter(
     (id) => index.get(id)?.parent,
   );
@@ -308,6 +346,8 @@ function App({ initial, showSpaces, sessionHistory }) {
     trail.current.direction = 0;
   }
   function closeTab(id) {
+    cursors.current.delete(id);
+    positions.current.delete(id);
     const remaining = visibleTabs.filter((k) => k !== id);
     setTabs(remaining);
     if (id === selected) {
@@ -601,7 +641,7 @@ function App({ initial, showSpaces, sessionHistory }) {
         selected: isPanel ? selected : null,
         closed: [...closed],
         tabs: visibleTabs,
-      })
+      }, typingBook.current === book && book !== session.current.book)
         .then(() => {
           if (live) setStatus("Salvo");
         })
@@ -669,10 +709,6 @@ function App({ initial, showSpaces, sessionHistory }) {
       return disclosureState(c);
     });
   }
-  const branches = (col) =>
-    [...index.values()]
-      .filter((n) => n.col === col && n.parent && n.item.items.length)
-      .map((n) => n.item);
   function toggleAll(list, expand, animate = true) {
     const next = new Set(closed);
     for (const n of list) expand ? next.delete(n.id) : next.add(n.id);
@@ -804,6 +840,7 @@ function App({ initial, showSpaces, sessionHistory }) {
       }
       if (!modal && panelOpen && e.key === "Escape") {
         e.preventDefault();
+        if (writing) return toggleWriting();
         dismiss();
         return;
       }
@@ -940,7 +977,6 @@ function App({ initial, showSpaces, sessionHistory }) {
     mobile,
     shortcut,
     move: moveTo,
-    branches,
     toggleAll,
   };
   const canUndo = !!past.current.length,
@@ -1419,6 +1455,7 @@ function App({ initial, showSpaces, sessionHistory }) {
         return (
           <Search
             filtering={modal.filtering}
+            history={recentSearches}
             index={index}
             catalog={catalog}
             close={finish}
@@ -1430,24 +1467,33 @@ function App({ initial, showSpaces, sessionHistory }) {
     }
   }
   const title = book.name;
-  const statsNow = isPanel ? stats(item) : null;
+  const statsNow = useMemo(()=>isPanel ? stats(item) : null,[isPanel,item?.items]);
+  const writingButton = (
+    <ActionButton variant="quiet" data-writing-toggle=""
+      icon={writing ? ArrowsPointingInIcon : ArrowsPointingOutIcon}
+      label={writing ? "Sair do modo de escrita" : "Modo de escrita"}
+      onClick={toggleWriting}
+    />
+  );
   const type = catalog.get(item?.type);
   const message = (
     <span role="status" className={"save " + (failed ? "failed" : "")}>
       {failed ? (
         <ExclamationCircleIcon />
-      ) : status === "Salvo" ? (
+      ) : !slowSave ? (
         <CheckCircleIcon />
       ) : (
         <ArrowPathIcon />
       )}
-      <span>{status}</span>
+      <span>{status === "Salvando" && !slowSave ? "" : status}</span>
     </span>
   );
   return (
     <div
       onMouseDownCapture={panVertical}
       data-status={status}
+      data-writing={writing || undefined}
+      data-saving={slowSave || undefined}
       className={
         "oliva app" +
         (panelOpen ? " editing" : "") +
@@ -1728,6 +1774,7 @@ function App({ initial, showSpaces, sessionHistory }) {
                     </React.Fragment>
                   ))}
                 </div>
+                {(!mobile || writing) && writingButton}
                 {preview ? (
                   <IconButton
                     icon={DocumentDuplicateIcon}
@@ -1832,14 +1879,15 @@ function App({ initial, showSpaces, sessionHistory }) {
                 </section>
                 <NoteEditor
                   key={item.id + ":" + epoch}
+                  cursors={cursors.current}
                   item={item}
                   dialog={dialog}
                   notify={notify}
-                  onEdit={(doc) =>
-                    change((map) => {
-                      map.get(item.id).item.note = doc;
-                    }, "note-" + item.id)
-                  }
+                  onEdit={(doc) => {
+                    const next = editNote(book, entry, doc);
+                    typingBook.current = next;
+                    commit(next, "note-" + item.id);
+                  }}
                   onFile={(f, i) =>
                     change((map) => {
                       let files = map.get(item.id).item.files;
@@ -1888,6 +1936,7 @@ function App({ initial, showSpaces, sessionHistory }) {
                     <PlusIcon />
                     Novo
                   </button>
+                  {!writing && writingButton}
                   {undoButtons}
                   <button
                     ref={smoothCorners}

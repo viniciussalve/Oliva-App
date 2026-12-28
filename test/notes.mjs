@@ -91,7 +91,24 @@ try {
     assert.match(await editor.locator("blockquote").innerText(), /simplicidade/);
     assert.equal(await editor.locator("pre code").textContent(), "if (ativo) {\n  salvar();\n}\n/lista");
     await editor.locator(":scope > p").filter({hasText:"Fim da nota."}).waitFor();
+    await p.evaluate(()=>Object.defineProperty(navigator,"clipboard",{value:{
+      writeText:async text=>{window.copied=text},
+    }}));
+    await button("Copiar código").click();
+    assert.equal(await p.evaluate(()=>window.copied),await editor.locator("pre code").textContent());
+    await button("Modo de escrita").click();
+    await button("Sair do modo de escrita").waitFor();
+    assert(await editor.evaluate(el=>el===document.activeElement));
     await p.locator(".detail").screenshot({path:"blocks-" + width + ".png"});
+    await p.keyboard.press("Escape");
+    await button("Modo de escrita").waitFor();
+    await editor.focus();
+    await p.keyboard.press("Control+End");
+    await p.keyboard.insertText(" Salvar");
+    await p.keyboard.insertText(" tudo");
+    await p.locator('.app[data-status="Salvo"]').waitFor();
+    await p.reload();
+    await editor.getByText(/Salvar tudo/).waitFor();
     await p.close();
   }
 } finally {

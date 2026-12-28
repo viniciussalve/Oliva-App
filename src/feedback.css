@@ -163,8 +163,21 @@
   .row-tools {
     transition: opacity 95ms ease-out;
   }
-  .action-menu {
-    animation: pop-in 145ms cubic-bezier(0.15, 0.82, 0.25, 1);
+  .action-menu, .note-commands {
+    animation: pop-in 120ms cubic-bezier(0.15, 0.82, 0.25, 1);
+  }
+  .rich li[data-checked] > div > p {
+    transition: color 160ms ease, text-decoration-color 160ms ease;
+    text-decoration-line: line-through;
+    text-decoration-color: transparent;
+  }
+  .rich li[data-checked=true] > div > p { text-decoration-color: currentColor }
+  .note-commands [role=option], .code-snippet button {
+    transition: background-color 100ms ease, scale 120ms ease;
+  }
+  .note-commands [role=option]:active, .code-snippet button:active {
+    scale: .97;
+    background-color: var(--oliva-active);
   }
 
   .move-preview {

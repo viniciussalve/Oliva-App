@@ -62,7 +62,7 @@ function draw(nodes, fontFamily) {
 
 export function BranchMap({ item, total, open }) {
   const ref = useRef(null);
-  const data = outline(item, total);
+  const data = React.useMemo(() => outline(item, total), [item.items, item.title, item.id, total]);
   // Edições da nota e mudanças de estado do salvamento não recriam o SVG.
   useLayoutEffect(() => {
     const container = ref.current;

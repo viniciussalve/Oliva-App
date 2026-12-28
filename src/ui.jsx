@@ -25,7 +25,7 @@ const colors = {
   rose: "Rosa",
   gray: "Cinza",
 };
-export function Symbol({ type, title, avatar = true }) {
+export const Symbol = React.memo(function Symbol({ type, title, avatar = true }) {
   const Icon = iconsById.get(type?.icon)?.Icon ?? FolderIcon;
   if (type?.id === "person" && type.icon === "person" && avatar && title) {
     const parts = title.trim().split(/\s+/);
@@ -45,7 +45,7 @@ export function Symbol({ type, title, avatar = true }) {
       aria-hidden="true"
     />
   );
-}
+});
 export function IconButton({ label, icon, onClick, ...props }) {
   return (
     <ActionButton
@@ -174,6 +174,18 @@ export function ActionMenu({ title, anchor, close, children }) {
     document.addEventListener("scroll", moved, true);
     window.addEventListener("resize", resized);
     return () => {
+      if (menu.isConnected && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+        const fading = menu.cloneNode(true);
+        fading.inert = true;
+        fading.removeAttribute("id");
+        fading.removeAttribute("role");
+        fading.style.pointerEvents = "none";
+        fading.style.animation = "none";
+        menu.after(fading);
+        fading.firstElementChild.scrollTop = menu.firstElementChild.scrollTop;
+        const exit = fading.animate([{opacity:1},{opacity:0,scale:.98}], {duration:80,easing:"ease-out"});
+        exit.onfinish = exit.oncancel = () => fading.remove();
+      }
       stop?.();
       document.removeEventListener("pointerdown", outside, true);
       document.removeEventListener("focusin", outside);
@@ -519,8 +531,9 @@ export function Result({ entry, choose, catalog, option }) {
   );
 }
 const typeTag = (t) => "@" + fold(t.title).trim().replace(/\s+/g, "-");
+const searchText = new WeakMap();
 function matching(entries, query, catalog) {
-  const terms = fold(query).trim().split(/\s+/);
+  const terms = fold(query).trim().split(/\s+/).filter(Boolean);
   const tags = terms.filter((t) => t.startsWith("@"));
   const words = terms.filter((t) => !t.startsWith("@"));
   const types = [...catalog.values()];
@@ -535,19 +548,22 @@ function matching(entries, query, catalog) {
   return entries.filter(({ parent, item }) => {
     if (tags.length && !allowed.has(item.type)) return false;
     if (!parent) return false;
-    const hay = fold(
-      [item.title, catalog.get(item.type)?.title || "", plain(item.note)].join(
-        " ",
-      ),
-    );
-    return words.every((term) => hay.includes(term));
+    if (!words.length) return true;
+    const type = catalog.get(item.type)?.title || "";
+    let cached = searchText.get(item);
+    if (!cached || cached.type !== type) {
+      cached = {type, text:fold([item.title, type, plain(item.note)].join(" "))};
+      searchText.set(item, cached);
+    }
+    return words.every((term) => cached.text.includes(term));
   });
 }
 export function Search({
   index,
   catalog,
   close,
-  select,
+  select: choose,
+  history,
   filtering = false,
   copying = false,
 }) {
@@ -555,6 +571,13 @@ export function Search({
     [limit, more] = useState(40);
   const input = useRef();
   const list = useRef();
+  const [recent, setRecent] = useState(history?.current ?? []);
+  function select(item) {
+    const term = q.trim();
+    if (history && term && term.length <= 100)
+      history.current = [term, ...recent.filter(t => fold(t) !== fold(term))].slice(0, 3);
+    choose(item);
+  }
   const token = fold(q).match(/(?:^|\s)(@\S*)$/)?.[1];
   const [cursor, highlight] = useState(-1);
   const options = token
@@ -647,6 +670,13 @@ export function Search({
       kind="search-sheet"
       controls={controls}
     >
+      {!q && !!recent.length && <div className="recent-search" role="group" aria-label="Buscas recentes">
+        <span>Recentes</span>
+        {recent.map(term=><button key={term} className="bare ellipsis"
+          onClick={()=>{update(term);input.current.focus()}}>{term}</button>)}
+        <IconButton label="Limpar buscas recentes" icon={XMarkIcon}
+          onClick={()=>{history.current=[];setRecent([]);input.current.focus()}}/>
+      </div>}
       <div
         id="search-options"
         ref={list}

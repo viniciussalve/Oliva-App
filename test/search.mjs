@@ -1,7 +1,7 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { checkVisibleIcons } from "./icons.mjs";
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {channel:"msedge"});
 try {
   for (const width of [1158, 320]) {
     const page = await browser.newPage({
@@ -52,6 +52,11 @@ try {
     await page.keyboard.press("Escape");
     await page.locator(".detail").waitFor({ state: "detached" });
     await btn("Buscar").click();
+    await btn("@pessoa").click();
+    assert.equal(await input.inputValue(), "@pessoa");
+    await btn("Limpar busca").click();
+    await btn("Limpar buscas recentes").click();
+    assert.equal(await btn("@pessoa").count(), 0);
     await input.fill("@loc");
     await input.press("ArrowDown");
     await input.press("Enter");

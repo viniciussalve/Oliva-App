@@ -1,7 +1,8 @@
 import { Reference } from "./reference";
 import { fold, webURL } from "./model";
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Editor, getSchema } from "@tiptap/core";
+import { Editor, Extension, getSchema } from "@tiptap/core";
+import { Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import StarterKit from "@tiptap/starter-kit";
 import { TaskList, TaskItem } from "@tiptap/extension-list";
@@ -86,7 +87,52 @@ const NoteTaskItem = TaskItem.extend({
     };
   },
 });
+const codeTools = Extension.create({
+  name: "codeTools",
+  addProseMirrorPlugins() {
+    return [new Plugin({ props: { nodeViews: { codeBlock: codeBlockView } } })];
+  },
+});
+
+function codeBlockView(node, view, getPos) {
+  const dom = document.createElement("div");
+  const button = document.createElement("button");
+  const pre = document.createElement("pre");
+  const contentDOM = document.createElement("code");
+  dom.className = "code-snippet";
+  button.type = "button";
+  button.contentEditable = "false";
+  button.setAttribute("aria-live", "polite");
+  button.textContent = "Copiar código";
+  pre.spellcheck = false;
+  pre.append(contentDOM);
+  dom.append(button, pre);
+  let timer;
+  button.onmousedown = (e) => e.preventDefault();
+  button.onclick = async () => {
+    const pos = getPos();
+    if (typeof pos !== "number") return;
+    try {
+      await navigator.clipboard.writeText(
+        view.state.doc.nodeAt(pos).textContent,
+      );
+      button.textContent = "Copiado";
+    } catch {
+      button.textContent = "Falha ao copiar";
+    }
+    clearTimeout(timer);
+    timer = setTimeout(() => (button.textContent = "Copiar código"), 1800);
+  };
+  return {
+    dom,
+    contentDOM,
+    stopEvent: (e) => button.contains(e.target),
+    ignoreMutation: (m) => button.contains(m.target),
+    destroy: () => clearTimeout(timer),
+  };
+}
 const extensions = [
+  codeTools,
   Reference,
   StarterKit.configure({
     trailingNode: { notAfter: ["taskList"] },
@@ -123,6 +169,15 @@ function fileData(file) {
 function wordCount(doc, from = 0, to = doc.content.size) {
   return doc.textBetween(from, to, " ", " ").match(/\S+/gu)?.length || 0;
 }
+const counts = new WeakMap();
+function documentWords(doc) {
+  let total = 0;
+  doc.forEach(block => {
+    if (!counts.has(block)) counts.set(block, wordCount(block));
+    total += counts.get(block);
+  });
+  return total;
+}
 
 const quickCommands = [
   ["Título", H2Icon, "cabecalho", c => c.setHeading({level: 2})],
@@ -146,7 +201,7 @@ function slashRange({selection}) {
   return {from: from - match[1].length - 1, to: from, query: fold(match[1])};
 }
 
-export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
+export function NoteEditor({ item, onEdit, onFile, dialog, notify, cursors }) {
   const root = useRef(),
     pick = useRef(),
     editor = useRef(),
@@ -216,6 +271,7 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
     }
   }
   useLayoutEffect(() => {
+    let decorated, decorations;
     const ed = new Editor({
       element: root.current,
       extensions,
@@ -223,6 +279,7 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
       editorProps: {
         // Marcar apenas os links que ocupam o parágrafo inteiro, sem mudar a nota salva.
         decorations({ doc }) {
+          if (decorated === doc) return decorations;
           const links = [];
           doc.forEach((block, pos) => {
             if (block.type.name !== "paragraph" || block.childCount !== 1)
@@ -239,7 +296,9 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
               );
             }
           });
-          return DecorationSet.create(doc, links);
+          decorated = doc;
+          decorations = DecorationSet.create(doc, links);
+          return decorations;
         },
         attributes: {
           role: "textbox",
@@ -319,18 +378,25 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
           ? {...range, index:0} : null);
         callbacks.current.onEdit(editor.getJSON());
       },
-      onTransaction: () => refresh((n) => n + 1),
+      onTransaction: ({transaction}) => {
+        if (transaction.docChanged || transaction.selectionSet || transaction.storedMarksSet)
+          refresh(n => n + 1);
+      },
     });
+    const saved = cursors.get(item.id);
+    if (saved && saved.to <= ed.state.doc.content.size) ed.commands.setTextSelection(saved);
     editor.current = ed;
     refresh((n) => n + 1);
     return () => {
+      const {from,to} = ed.state.selection;
+      cursors.set(item.id,{from,to});
       editor.current = null;
       ed.destroy();
     };
   }, [item.id]);
   const ed = editor.current;
   const doc = ed?.state.doc;
-  const total = useMemo(() => doc ? wordCount(doc) : 0, [doc]);
+  const total = useMemo(() => doc ? documentWords(doc) : 0, [doc]);
   const empty = ed?.isEmpty && doc.childCount === 1 && doc.firstChild.type.name === "paragraph";
   const selection = ed?.state.selection;
   const hasText = focused && selection && !selection.empty &&
@@ -340,6 +406,9 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
   const options = slash && !visible && focused && selection?.empty && selection.from === slash.to
     ? quickCommands.filter(([label,,alias]) => fold(label + " " + alias).includes(slash.query)) : [];
   const open = options.length > 0;
+  function hintScroll(list) {
+    list.toggleAttribute("data-more", list.scrollTop + list.clientHeight < list.scrollHeight - 1);
+  }
   function choose([,,,format]) {
     setSlash(null);
     const chain = ed.chain().focus().deleteRange({from:slash.from, to:slash.to});
@@ -359,6 +428,7 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
     if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
     else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight)
       list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
+    hintScroll(list);
     return ()=>{
       input.removeAttribute("aria-controls");
       input.removeAttribute("aria-activedescendant");
@@ -381,7 +451,10 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
       const viewport=scroll.getBoundingClientRect();
       const below = viewport.bottom - b.bottom - 12;
       const aboveRoom = a.top - viewport.top - 12;
-      if(open) float.style.maxHeight=Math.min(300,Math.max(48,below,aboveRoom))+"px";
+      if(open) {
+        float.style.maxHeight=Math.min(310,Math.max(48,below,aboveRoom))+"px";
+        hintScroll(float);
+      }
       const h=float.offsetHeight;
       const center=a.top===b.top ? (a.left+b.right)/2 : a.left;
       const x=Math.max(0,Math.min(center-bounds.left-float.offsetWidth/2,bounds.width-float.offsetWidth));
@@ -457,6 +530,7 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
         }
       }}>
       {open && <div ref={menu} id="note-commands" className="note-commands"
+        onScroll={e=>hintScroll(e.currentTarget)}
         role="listbox" aria-label="Comandos da nota" onMouseDown={e=>e.preventDefault()}>
         {options.map(([name,Icon],i)=>
           <div key={name} id={"note-command-"+i} role="option" aria-selected={i===slash.index}

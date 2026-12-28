@@ -145,6 +145,7 @@ export function useDrag(item, api, column = false) {
       ) {
         target?.el.removeAttribute("data-drop");
         target = null;
+        delete preview.dataset.placement;
         preview.style.transform =
           "translate(" + (x - offsetX) + "px," + (y - offsetY) + "px)";
         return;
@@ -152,6 +153,10 @@ export function useDrag(item, api, column = false) {
       if (target?.el !== next?.el || target?.mark !== next?.mark) {
         target?.el.removeAttribute("data-drop");
         if (next) next.el.dataset.drop = next.mark;
+        if (next) {
+          const action = {inside:"Dentro de",before:"Antes de",after:"Depois de",left:"Antes de",right:"Depois de"};
+          preview.dataset.placement = action[next.mark]+" "+api.index.get(next.id).item.title;
+        } else delete preview.dataset.placement;
       }
       target = next;
       const px = x - offsetX,

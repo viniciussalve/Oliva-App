@@ -60,6 +60,15 @@ export const draft = (b) => ({
   types: b.types.slice(),
   cols: b.cols.map((c) => copy(c, false)),
 });
+export function editNote(book, entry, note) {
+  let next = {...entry.item, note};
+  for (let i = entry.path.length - 1; i >= 0; i--) {
+    const parent = entry.path[i];
+    const items = parent.items.map(child => child.id === next.id ? next : child);
+    next = {...parent, items};
+  }
+  return {...book, cols:book.cols.map(col => col.id === next.id ? next : col)};
+}
 export function move(cols, id, targetId, position = "inside") {
   const index = walk(cols),
     src = index.get(id),
