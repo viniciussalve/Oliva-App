@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright-core";
+
+const browser = await chromium.launch(process.env.CHROMIUM_PATH
+  ? { executablePath: process.env.CHROMIUM_PATH } : { channel: "msedge" });
+try {
+  for (const width of [1180, 320]) {
+    const p = await browser.newPage({
+      viewport: { width, height: 800 },
+      colorScheme: width === 320 ? "dark" : "light",
+      isMobile: width === 320, hasTouch: width === 320,
+    });
+    p.setDefaultTimeout(4000);
+    const button = name => p.getByRole("button", {name, exact:true});
+    await p.goto(new URL("../dist/index.html", import.meta.url).href);
+    const item = button("Hierarquia visual");
+    if (width === 320) {
+      await button("Referências").tap();
+      await item.tap();
+    }
+    else await item.dblclick();
+    const editor = p.locator(".ProseMirror");
+    await editor.click();
+    await p.keyboard.insertText("Minha primeira nota");
+    await p.getByText("3 palavras", {exact:true}).waitFor();
+    await button("Ferramentas da nota").click();
+    await button("Negrito").click();
+    await p.keyboard.insertText(" aqui");
+    await editor.locator("strong").waitFor();
+    await p.keyboard.press("Control+Shift+ArrowLeft");
+    await p.getByText("1 de 4 palavras", {exact:true}).waitFor();
+    await editor.evaluate(el => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/plain", "https://example.org/");
+      el.dispatchEvent(new ClipboardEvent("paste", {clipboardData, bubbles:true, cancelable:true}));
+    });
+    assert.equal(await editor.locator("a").textContent(), "aqui");
+    assert.equal(await editor.innerText(), "Minha primeira nota aqui");
+    await p.keyboard.press("Escape");
+    await p.keyboard.press("Alt+F10");
+    await button("Negrito").waitFor();
+    await p.keyboard.press("Escape");
+    assert(await editor.evaluate(el => el === document.activeElement));
+    await p.locator(".detail").screenshot({path:"notes-" + width + ".png"});
+    await p.close();
+  }
+} finally {
+  await browser.close();
+}

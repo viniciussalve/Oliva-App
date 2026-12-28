@@ -1053,6 +1053,28 @@ kbd {
 .note .ol-action.active {
   color: light-dark(#3f452a, #e0edb9);
 }
+.note-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--sub);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.note .note-footer .ol-action {
+  width: 36px;
+  min-height: 32px;
+  margin-inline-start: -7px;
+  font-size: 15px;
+  font-weight: 500;
+  color: inherit;
+}
+.note-footer .ol-action[aria-expanded="true"] {
+  background: var(--oliva-active);
+}
 .rich {
   position: relative;
   margin-top: var(--space-section);

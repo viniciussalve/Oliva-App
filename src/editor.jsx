@@ -1,6 +1,6 @@
 import { Reference } from "./reference";
 import { webURL } from "./model";
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Editor, getSchema } from "@tiptap/core";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import StarterKit from "@tiptap/starter-kit";
@@ -118,6 +118,10 @@ function fileData(file) {
     reader.readAsDataURL(file);
   });
 }
+function wordCount(doc, from = 0, to = doc.content.size) {
+  return doc.textBetween(from, to, " ", " ").match(/\S+/gu)?.length || 0;
+}
+
 export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
   const root = useRef(),
     pick = useRef(),
@@ -218,6 +222,7 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
           spellcheck: "true",
         },
         handleKeyDown(view, e) {
+          if (e.isComposing) return false;
           if (e.altKey && e.key === "F10") {
             e.preventDefault();
             setManual(true);
@@ -239,6 +244,9 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
           }
           const href = webURL(e.clipboardData?.getData("text/plain")?.trim());
           if (href) {
+            const { from, to } = view.state.selection;
+            if (view.state.doc.textBetween(from, to).trim())
+              return ed.chain().setLink({ href }).run();
             const label =
               e.clipboardData
                 .getData("text/uri-list")
@@ -277,10 +285,14 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
     };
   }, [item.id]);
   const ed = editor.current;
+  const doc = ed?.state.doc;
+  const total = useMemo(() => doc ? wordCount(doc) : 0, [doc]);
+  const empty = ed?.isEmpty && doc.childCount === 1 && doc.firstChild.type.name === "paragraph";
   const selection = ed?.state.selection;
   const hasText = focused && selection && !selection.empty &&
     !!ed.state.doc.textBetween(selection.from, selection.to);
   const visible = manual || hasText;
+  const selected = hasText ? wordCount(doc, selection.from, selection.to) : 0;
   useLayoutEffect(()=>{
     if (!visible || !ed) {
       showMore(false);
@@ -352,7 +364,7 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
         }
       }}
       onKeyDownCapture={e=>{
-        if(e.key==="Escape" && visible){
+        if(e.key==="Escape" && visible && !e.nativeEvent.isComposing){
           e.stopPropagation();
           e.preventDefault();
           setManual(false);
@@ -385,7 +397,7 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
           onClick={() => showMore(!expanded)}
         />
       </FormattingToolbar></div>}
-      {focused && !visible && ed?.isEmpty && <ActionButton
+      {focused && !visible && empty && <ActionButton
         label="Ferramentas da nota" icon={EllipsisHorizontalIcon}
         variant="quiet" data-empty-tools=""
         onMouseDown={e=>e.preventDefault()} onClick={()=>setManual(true)}/>}
@@ -399,7 +411,19 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
         }}
       />
       <div ref={root} onPointerDown={()=>setManual(false)} onInput={()=>setManual(false)}
-        className={"rich" + (ed?.isEmpty ? " empty" : "")} />
+        className={"rich" + (empty ? " empty" : "")} />
+      {ed && !empty && <div className="note-footer">
+        <ActionButton label="Ferramentas da nota" variant="quiet"
+          aria-expanded={!!visible} aria-keyshortcuts="Alt+F10"
+          title="Ferramentas da nota (Alt+F10)"
+          onMouseDown={e=>e.preventDefault()}
+          onClick={()=>{
+            if (hasText) ed.chain().focus().setTextSelection(selection.to).run();
+            else ed.chain().focus().run();
+            setManual(!visible);
+          }}>Aa</ActionButton>
+        {total > 0 && <span>{selected > 0 && selected + " de "}{total} {total === 1 ? "palavra" : "palavras"}</span>}
+      </div>}
       {item.files.map((f, i) => (
         <div key={i} className="attachment">
           <a href={f.data} download={f.name}>
