@@ -1,4 +1,4 @@
-import { node, stats, walk } from "./model.js";
+import { fold, node, stats, uid, walk } from "./model.js";
 
 // Anchor preview-only rows to the preceding sibling that stayed in place.
 export function reviewChildren(before, after, result, moved = new Set()) {
@@ -92,7 +92,12 @@ function blocks(doc) {
   return (doc.content || []).flatMap(blocks);
 }
 const plain = (doc) => blocks(doc).join("\n");
-export function snapshot(col, catalog) {
+export function snapshot(col, catalog, view = "full") {
+  if (view === "summary") return {
+    title: hideData(col.title),
+    rootCount: col.items.length,
+    types: [...catalog.keys()],
+  };
   function item(n) {
     return {
       id: n.id,
@@ -107,6 +112,71 @@ export function snapshot(col, catalog) {
     items: col.items.map(item),
     types: [...catalog.keys()],
   };
+}
+
+function member(index, id) {
+  const entry = index.get(id);
+  check(entry?.parent, "O item não pertence a esta coluna.");
+  return entry;
+}
+
+function describe({item, parent, col}) {
+  return {
+    id: item.id,
+    parentId: parent === col ? null : parent.id,
+    title: hideData(item.title),
+    type: item.type,
+    childCount: item.items.length,
+  };
+}
+
+export function queryColumn(col, {action, id, parentId, query, type, offset = 0, limit = 20}) {
+  const index = walk([col]);
+  if (action === "read_item") {
+    const entry = member(index, id);
+    const text = hideData(plain(entry.item.note));
+    let end = Math.min(text.length, offset + 16000);
+    if (end < text.length && /[\ud800-\udbff]/.test(text[end - 1])) end--;
+    return {...describe(entry), note:text.slice(offset,end), nextOffset:end < text.length ? end : null};
+  }
+  let matches;
+  if (action === "list_items") {
+    const parent = parentId == null ? col : member(index, parentId).item;
+    matches = parent.items.map(item => index.get(item.id));
+  } else {
+    check(action === "search");
+    const words = fold(query).trim().split(/\s+/);
+    matches = [...index.values()].filter(({item, parent}) => {
+      if (!parent || (type && item.type !== type)) return false;
+      const text = fold(hideData(item.title) + " " + hideData(plain(item.note)));
+      return words.every(word => text.includes(word));
+    });
+  }
+  const end = offset + limit;
+  return {
+    total: matches.length,
+    items: matches.slice(offset, end).map(describe),
+    nextOffset: end < matches.length ? end : null,
+  };
+}
+
+export function organizeItems(col, {ids, parentId = null, groupTitle}) {
+  const index = walk([col]);
+  const selected = new Set(ids);
+  check(selected.size === ids.length, "Há um item repetido na seleção.");
+  const insideSelection = entry => entry.path.some(p => selected.has(p.id));
+  for (const id of ids)
+    check(!insideSelection(member(index, id)), "Selecione o grupo ou seu descendente, não ambos.");
+  if (parentId !== null)
+    check(!selected.has(parentId) && !insideSelection(member(index, parentId)),
+      "Um item não pode ficar dentro de si mesmo.");
+  const ops = [];
+  if (groupTitle !== undefined) {
+    const ref = uid();
+    ops.push({op:"add", title:groupTitle, parentId, ref});
+    parentId = ref;
+  }
+  return ops.concat(ids.map(id => ({op:"move", id, parentId})));
 }
 
 const paragraph = (text) => ({

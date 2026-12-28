@@ -16,7 +16,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { IconButton, Symbol as ItemSymbol } from "./ui";
 import { column, walk } from "./model";
-import { snapshot, propose, reviewChildren } from "./agent-draft";
+import { snapshot, propose, reviewChildren, organizeItems, queryColumn } from "./agent-draft";
 import "./agent.css";
 
 const desktop = window.olivaDesktop;
@@ -63,7 +63,8 @@ export function useAgent({
     update(null);
     apply(job.proposal.column, job.fresh);
   }
-  function request({ session, name, action, mode, ops, clientId }) {
+  function request(task) {
+    const { session, name, action, mode, view, ops, clientId } = task;
     const j = active.current;
     if (action === "start") {
       if (j) throw Error("Há uma tarefa ou revisão pendente no Oliva.");
@@ -73,8 +74,10 @@ export function useAgent({
         );
       const existing =
         mode === "new" ? null : book.cols.find((c) => c.id === target);
+      if (mode === "focused" && !existing)
+        throw Error("Selecione uma coluna no Oliva antes de consultar.");
       const base = existing || column("Nova coluna");
-      const data = snapshot(base, catalog);
+      const data = snapshot(base, catalog, view);
       if (JSON.stringify(data).length > 4000000)
         throw Error("Coluna muito grande para esta conexão.");
       update({
@@ -94,15 +97,17 @@ export function useAgent({
         stop("Agente desconectado. Rascunho descartado.");
       return {};
     }
-    if (j?.session !== session || j.proposal)
+    if (!j || j.session !== session || j.proposal)
       throw Error("Nenhuma tarefa ativa nesta conexão.");
     if (action === "cancel") {
       stop("Tarefa cancelada.");
       return { cancelled: true };
     }
-    if (action !== "propose" || !matches(book))
+    if (["list_items", "search", "read_item"].includes(action))
+      return queryColumn(j.base, task);
+    if (!["propose", "organize"].includes(action) || !matches(book))
       throw Error("Destino inválido ou desatualizado.");
-    const proposal = propose(j.base, catalog, ops);
+    const proposal = propose(j.base, catalog, action === "organize" ? organizeItems(j.base, task) : ops);
     if (!proposal.changes.length)
       throw Error(
         "Não há mudanças para revisar. Ajuste a proposta ou use cancel.",

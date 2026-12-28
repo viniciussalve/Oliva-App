@@ -80,7 +80,7 @@ test(
       assert.deepEqual(await rpc("ping"), {});
       assert.deepEqual(
         (await rpc("tools/list")).tools.map((x) => x.name),
-        ["start", "propose", "cancel"],
+        ["start", "propose", "cancel", "list_items", "search", "read_item", "organize"],
       );
       return {
         call: (name, args = {}) => rpc("tools/call", { name, arguments: args }),
@@ -117,6 +117,13 @@ test(
     const first = busy;
     assert.ok((await bob.call("start")).isError);
     assert.ok((await bob.call("cancel")).isError);
+    assert.ok((await bob.call("read_item", {id:"x"})).isError);
+    for (const [name, args] of [
+      ["list_items", {limit: 51}],
+      ["search", {query: "  "}],
+      ["read_item", {id: "x", session: first}],
+      ["organize", {ids: []}],
+    ]) assert.ok((await alice.call(name, args)).isError);
     assert.ok(
       (
         await alice.call("propose", {

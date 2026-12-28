@@ -43,6 +43,27 @@ A borda animada e as linhas de carregamento indicam qual coluna está bloqueada.
 - Quando a proposta estiver pronta, confira as diferenças na própria coluna. Trechos de notas reescritos em texto simples podem perder formatação. Excluir um item também remove seus anexos.
 - Use **Aceitar** ou **Rejeitar**. Uma proposta já entregue pode ser revisada mesmo após a desconexão, enquanto o Oliva permanecer aberto. Para desfazer uma aprovação, use **Ctrl+Z**.
 
+## Consultar e organizar notas com MCP local
+
+Estas ferramentas estão no código posterior à versão 1.0.25. Para usá-las, mantenha o Oliva aberto e reinicie o cliente MCP após atualizar o aplicativo. Clientes compatíveis com servidores locais via stdio podem usar a configuração manual.
+
+Selecione uma coluna e experimente um destes pedidos no cliente conectado.
+
+- “Na coluna selecionada, procure notas sobre protótipos. Leia só as relevantes, resuma e encerre a consulta.”
+- “Liste os itens da raiz e mostre os subitens de Design.”
+- “Proponha agrupar Marina e Pedro em Equipe criativa dentro de Design. Aguarde minha revisão.”
+
+### Fluxo para clientes MCP
+
+1. Inicie com `start({"mode":"focused","view":"summary"})`. O Oliva exige uma coluna em foco e retorna o título, a quantidade de itens na raiz e os tipos disponíveis. A coluna fica reservada à conexão por até dez minutos. O formato padrão de `start()` continua retornando a árvore completa.
+2. Use `list_items({})` para listar a raiz ou informe `parentId` para ver os filhos de um item. Use `search({"query":"prototipo"})` para procurar todas as palavras nos títulos e textos, ignorando acentos e maiúsculas. O filtro opcional `type` recebe um ID de tipo. Ambas as ferramentas retornam até 20 itens por padrão. Use `limit` de 1 a 50 e envie `nextOffset` como `offset` enquanto houver mais resultados.
+3. Use `read_item({"id":"ID_DO_ITEM"})` para ler o texto da nota escolhida. Para notas longas, continue com `offset` até receber `nextOffset: null`. A leitura omite anexos, imagens, cartões de referência, destinos de links formatados e blocos de código. Endereços escritos como texto permanecem visíveis.
+4. Encerre uma consulta com `cancel({})` para liberar a coluna. Para propor uma mudança, escolha `organize` ou `propose` no lugar de `cancel`.
+
+`organize({"ids":["ID_A","ID_B"],"parentId":"ID_DESTINO","groupTitle":"Equipe criativa"})` propõe criar um grupo e mover os itens com seus descendentes, na ordem indicada. Omita `groupTitle` para mover diretamente e `parentId` para usar a raiz. Selecione até 199 itens sem repetir IDs nem incluir um ancestral junto com seus descendentes. Para outras operações, use `propose`.
+
+O resultado `pending_user_review` significa que o Oliva aguarda **Aceitar** ou **Rejeitar**. Uma proposta pendente impede novas consultas. O resumo reduz os dados enviados inicialmente, mas a autorização continua permitindo consultar o texto da coluna inteira durante a tarefa.
+
 ## Atualizar o Oliva
 
 Conclua as edições e tarefas de IA, exporte um backup e feche o aplicativo. Baixe o [instalador para Windows x64](https://github.com/viniciussalve/Oliva-App/releases/latest) e siga as [instruções de instalação](README.md#instalação). A versão 1.0.24 requer atualização manual para receber o atualizador pelo GitHub.

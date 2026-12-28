@@ -9,6 +9,7 @@
     "start": "node serve.mjs",
     "test": "node --test test/model.test.js test/github-updates.test.cjs",
     "test:codex": "node test/codex.cjs && node test/codex-guide.mjs",
+    "test:mcp": "node --test test/agent-draft.test.mjs test/broker.test.cjs && node test/mcp-tools.mjs",
     "test:browser": "node test/corners.mjs && node test/visual.mjs && node test/direct.mjs && node test/panel.mjs && node test/menus.mjs && node test/handles.mjs && node test/feel.mjs && node test/theme.mjs && node test/search.mjs && node test/tabs.mjs && node test/edges.mjs && node test/polish.mjs && node test/flows.mjs && node test/browser.mjs"
   },
   "dependencies": {
