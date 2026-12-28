@@ -1003,6 +1003,38 @@ kbd {
   border-radius:var(--radius-toolbar);
   box-shadow:0 3px 12px #0002,0 0 0 1px var(--line);
 }
+.note-commands {
+  position: absolute;
+  z-index: 5;
+  width: min(232px, 100%);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 4px;
+  border: 1px solid var(--oliva-border);
+  border-radius: var(--radius-toolbar);
+  background: var(--oliva-surface);
+  box-shadow: 0 8px 24px #181b131c, 0 2px 6px #181b130a;
+}
+.note-commands [role=option] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-compact);
+  font-size: 14px;
+  cursor: pointer;
+}
+.note-commands [aria-selected=true] {
+  background: var(--oliva-selection);
+}
+.note-commands svg {
+  width: 18px;
+  height: 18px;
+  color: var(--sub);
+}
+.mobile .note-commands [role=option] { min-height: 40px }
 .note .note-tools .ol-toolbar {position:relative; top:0}
 .note [data-empty-tools] {position:absolute;right:0;top:0;z-index:1;color:var(--sub)}
 .note .ProseMirror::selection, .note .ProseMirror *::selection {

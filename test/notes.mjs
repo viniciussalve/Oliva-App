@@ -42,6 +42,34 @@ try {
     await p.keyboard.press("Escape");
     assert(await editor.evaluate(el => el === document.activeElement));
     await p.locator(".detail").screenshot({path:"notes-" + width + ".png"});
+    const menu = p.getByRole("listbox", {name:"Comandos da nota"});
+    await p.keyboard.press("Control+End");
+    await p.keyboard.press("Enter");
+    await p.keyboard.insertText("/");
+    await menu.waitFor();
+    await p.locator(".detail").screenshot({path:"commands-" + width + ".png"});
+    await p.keyboard.press("ArrowDown");
+    await p.keyboard.press("Enter");
+    await p.keyboard.insertText("Revisar");
+    await editor.locator("ul[data-type=taskList]").getByText("Revisar").waitFor();
+    await p.keyboard.press("Enter");
+    await p.keyboard.press("Enter");
+    await p.keyboard.insertText("/titulo");
+    const heading = menu.getByRole("option", {name:"Título"});
+    if (width === 320) await heading.tap();
+    else await heading.click();
+    await p.keyboard.insertText("Resumo");
+    await editor.locator("h2").filter({hasText:"Resumo"}).waitFor();
+    await p.keyboard.press("Enter");
+    await p.keyboard.insertText("/");
+    await p.keyboard.press("Escape");
+    await menu.waitFor({state:"hidden"});
+    await p.keyboard.insertText("lista");
+    assert.equal(await menu.count(), 0);
+    assert.equal((await editor.innerText()).trimEnd().split("\n").at(-1), "/lista");
+    await p.keyboard.press("Enter");
+    await p.keyboard.insertText("dia/mês");
+    assert.equal(await menu.count(), 0);
     await p.close();
   }
 } finally {

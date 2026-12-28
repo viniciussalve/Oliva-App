@@ -1,5 +1,5 @@
 import { Reference } from "./reference";
-import { webURL } from "./model";
+import { fold, webURL } from "./model";
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Editor, getSchema } from "@tiptap/core";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
@@ -12,6 +12,7 @@ import {
   ItalicIcon,
   UnderlineIcon,
   ListBulletIcon,
+  NumberedListIcon,
   LinkIcon,
   PhotoIcon,
   PaperClipIcon,
@@ -122,6 +123,26 @@ function wordCount(doc, from = 0, to = doc.content.size) {
   return doc.textBetween(from, to, " ", " ").match(/\S+/gu)?.length || 0;
 }
 
+const quickCommands = [
+  ["Título", H2Icon, "cabecalho", c => c.setHeading({level: 2})],
+  ["Checklist", CheckCircleIcon, "tarefas", c => c.toggleTaskList()],
+  ["Lista", ListBulletIcon, "marcadores", c => c.toggleBulletList()],
+  ["Lista numerada", NumberedListIcon, "ordem", c => c.toggleOrderedList()],
+  ["Link", LinkIcon, "url", "link"],
+  ["Imagem", PhotoIcon, "foto", "image"],
+  ["Anexar arquivo", PaperClipIcon, "anexo", "file"],
+];
+
+function slashRange({selection}) {
+  const {empty, $from, from} = selection;
+  if (!empty || !$from.parent.isTextblock) return null;
+  const prefix = $from.parent.textBetween(0, $from.parentOffset, "", node =>
+    node.type.name === "hardBreak" ? "\n" : "\ufffc");
+  const match = prefix.match(/(?:^|\n)\/(\p{L}[\p{L} ]{0,30}|)$/u);
+  if (!match) return null;
+  return {from: from - match[1].length - 1, to: from, query: fold(match[1])};
+}
+
 export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
   const root = useRef(),
     pick = useRef(),
@@ -133,6 +154,8 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
   const [manual, setManual] = useState(false);
   const [focused, setFocused] = useState(false);
   const tools = useRef(null);
+  const [slash, setSlash] = useState(null);
+  const menu = useRef(null);
   function manageLink(ed) {
     const { from, to } = ed.state.selection;
     const current = ed.getAttributes("link").href;
@@ -274,7 +297,14 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
           return true;
         },
       },
-      onUpdate: ({ editor }) => callbacks.current.onEdit(editor.getJSON()),
+      onUpdate: ({ editor, transaction }) => {
+        const range = transaction.getMeta("paste") ? null : slashRange(editor.state);
+        const existing = range && range.from < transaction.before.content.size &&
+          transaction.before.textBetween(range.from, range.from + 1) === "/";
+        setSlash(prev => range && (!existing || prev?.from === range.from)
+          ? {...range, index:0} : null);
+        callbacks.current.onEdit(editor.getJSON());
+      },
       onTransaction: () => refresh((n) => n + 1),
     });
     editor.current = ed;
@@ -292,13 +322,40 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
   const hasText = focused && selection && !selection.empty &&
     !!ed.state.doc.textBetween(selection.from, selection.to);
   const visible = manual || hasText;
+  const options = slash && !visible && focused && selection?.empty && selection.from === slash.to
+    ? quickCommands.filter(([label,,alias]) => fold(label + " " + alias).includes(slash.query)) : [];
+  const open = options.length > 0;
+  function choose([,,,format]) {
+    setSlash(null);
+    const chain = ed.chain().focus().deleteRange({from:slash.from, to:slash.to});
+    if (typeof format === "function") format(chain).run();
+    else {
+      chain.run();
+      run(format);
+    }
+  }
+  useLayoutEffect(()=>{
+    if (!open) return;
+    const input = ed.view.dom;
+    input.setAttribute("aria-controls","note-commands");
+    input.setAttribute("aria-activedescendant","note-command-" + slash.index);
+    const list = menu.current;
+    const row = list.children[slash.index];
+    if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
+    else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight)
+      list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
+    return ()=>{
+      input.removeAttribute("aria-controls");
+      input.removeAttribute("aria-activedescendant");
+    };
+  },[ed,open,slash]);
   const selected = hasText ? wordCount(doc, selection.from, selection.to) : 0;
   useLayoutEffect(()=>{
-    if (!visible || !ed) {
+    if ((!visible && !open) || !ed) {
       showMore(false);
       return;
     }
-    const float = tools.current;
+    const float = open ? menu.current : tools.current;
     const host = root.current.parentElement;
     const scroll = host.closest(".details-scroll");
     function position(){
@@ -307,11 +364,14 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
       const a=ed.view.coordsAtPos(from), b=ed.view.coordsAtPos(to);
       const bounds=host.getBoundingClientRect();
       const viewport=scroll.getBoundingClientRect();
+      const below = viewport.bottom - b.bottom - 12;
+      const aboveRoom = a.top - viewport.top - 12;
+      if(open) float.style.maxHeight=Math.min(300,Math.max(48,below,aboveRoom))+"px";
       const h=float.offsetHeight;
       const center=a.top===b.top ? (a.left+b.right)/2 : a.left;
       const x=Math.max(0,Math.min(center-bounds.left-float.offsetWidth/2,bounds.width-float.offsetWidth));
       const above=a.top-h-8;
-      const y=above>=viewport.top+3 ? above :
+      const y=open && below>=h ? b.bottom+6 : above>=viewport.top+3 ? above :
         b.bottom+h+8<viewport.bottom ? b.bottom+8 : viewport.top+3;
       float.style.left=x+"px";
       float.style.top=(y-bounds.top)+"px";
@@ -323,7 +383,7 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
     observer.observe(host);
     scroll.addEventListener("scroll",position);
     return ()=>{observer.disconnect();scroll.removeEventListener("scroll",position)};
-  },[ed,visible,selection,expanded]);
+  },[ed,visible,selection,expanded,open]);
   const commands = [
     ["Negrito", BoldIcon, "bold", (c) => c.toggleBold()],
     ["Itálico", ItalicIcon, "italic", (c) => c.toggleItalic()],
@@ -361,9 +421,19 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
         if(!e.currentTarget.contains(e.relatedTarget)){
           setFocused(false);
           setManual(false);
+          setSlash(null);
         }
       }}
       onKeyDownCapture={e=>{
+        if(open && !e.nativeEvent.isComposing && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey &&
+          ["Escape","ArrowUp","ArrowDown","Enter"].includes(e.key)){
+          e.preventDefault();
+          e.stopPropagation();
+          if(e.key==="Escape") setSlash(null);
+          else if(e.key==="Enter") choose(options[slash.index]);
+          else setSlash({...slash,index:(slash.index+(e.key==="ArrowDown"?1:-1)+options.length)%options.length});
+          return;
+        }
         if(e.key==="Escape" && visible && !e.nativeEvent.isComposing){
           e.stopPropagation();
           e.preventDefault();
@@ -371,6 +441,15 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
           ed.chain().focus().setTextSelection(ed.state.selection.to).run();
         }
       }}>
+      {open && <div ref={menu} id="note-commands" className="note-commands"
+        role="listbox" aria-label="Comandos da nota" onMouseDown={e=>e.preventDefault()}>
+        {options.map(([name,Icon],i)=>
+          <div key={name} id={"note-command-"+i} role="option" aria-selected={i===slash.index}
+            onMouseMove={()=>{if(i!==slash.index)setSlash({...slash,index:i})}}
+            onClick={()=>choose(options[i])}>
+            <Icon aria-hidden="true"/>{name}
+          </div>)}
+      </div>}
       {visible && <div ref={tools} className="note-tools">
       <FormattingToolbar>
         {commands.map(([name, Icon, key, cmd], i) => {
@@ -422,7 +501,7 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify }) {
             else ed.chain().focus().run();
             setManual(!visible);
           }}>Aa</ActionButton>
-        {total > 0 && <span>{selected > 0 && selected + " de "}{total} {total === 1 ? "palavra" : "palavras"}</span>}
+        {!open && total > 0 && <span>{selected > 0 && selected + " de "}{total} {total === 1 ? "palavra" : "palavras"}</span>}
       </div>}
       {item.files.map((f, i) => (
         <div key={i} className="attachment">
