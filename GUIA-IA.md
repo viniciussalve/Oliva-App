@@ -45,7 +45,7 @@ A borda animada e as linhas de carregamento indicam qual coluna está bloqueada.
 
 ## Consultar e organizar notas com MCP local
 
-Estas ferramentas estão no código posterior à versão 1.0.25. Para usá-las, mantenha o Oliva aberto e reinicie o cliente MCP após atualizar o aplicativo. Clientes compatíveis com servidores locais via stdio podem usar a configuração manual.
+Estas ferramentas estão disponíveis a partir da versão 1.0.26. Para usá-las, mantenha o Oliva aberto e reinicie o cliente MCP após atualizar o aplicativo. Clientes compatíveis com servidores locais via stdio podem usar a configuração manual.
 
 Selecione uma coluna e experimente um destes pedidos no cliente conectado.
 
