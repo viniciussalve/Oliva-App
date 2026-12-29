@@ -153,6 +153,11 @@ async function start() {
     runtime,
   });
   bind("connectCodex", () => codex.install());
+  const chatgpt = require("./chatgpt.cjs").chatgptSetup({
+    broker, localAppData: process.env.LOCALAPPDATA,
+  });
+  if (process.platform === "win32")
+    bind("connectChatGPT", () => chatgpt.install());
   bind("createHttp", (name) => {
     if (typeof name !== "string" || !name.trim() || name.length > 48)
       throw Error("Nome inválido");
@@ -170,7 +175,8 @@ async function start() {
       env: { OLIVA_TOKEN: token },
     };
   });
-  bind("revoke", (id) => codex.revoke(id));
+  bind("revoke", (id) => broker.list().some(c => c.id === id && c.chatgpt)
+    ? chatgpt.revoke(id) : codex.revoke(id));
   ipcMain.on("oliva:reply", (e, msg) => {
     if (!valid(e)) return;
     const p = pending.get(msg.id);

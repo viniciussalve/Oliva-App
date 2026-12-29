@@ -90,7 +90,7 @@ function codexSetup({ broker, dir, bridge, runtime, protect = protectToken }) {
         await cli("add", "oliva", "--", command, bridge, "--codex", file);
         const saved = await lookup();
         if (!saved || !matches(saved, grant.id, command)) throw Error("Codex");
-        grant.commit({ command, fingerprint: hash(JSON.stringify(saved)) });
+        grant.commit({ codex: { command, fingerprint: hash(JSON.stringify(saved)) } });
         stage = "done";
         return { id: grant.id };
       } catch {
@@ -106,7 +106,7 @@ function codexSetup({ broker, dir, bridge, runtime, protect = protectToken }) {
     }
   }
   async function revoke(id) {
-    const managed = broker.revoke(id);
+    const managed = broker.revoke(id)?.codex;
     if (!managed) return true;
     try {
       await fs.rm(credential(id), { force: true });

@@ -22,7 +22,13 @@ Ao confirmar **Revogar**, o Oliva encerra o acesso e tenta remover a configuraç
 
 ### Plugin local do ChatGPT Desktop para Windows
 
-Esta prévia usa a conexão por comando do Oliva 1.0.26 ou posterior. Requer Node.js 22 ou posterior no PATH e uma versão do ChatGPT Desktop que aceite catálogos locais. Use o kit de teste e siga [as instruções de autorização](plugin/LEIA-ME.txt). A credencial é individual e fica fora do plugin. O texto retornado pode ser enviado ao ChatGPT. Revogue o cliente no Oliva antes de apagar a chave local.
+Instale o plugin pelo [kit de teste](plugin/LEIA-ME.txt). Ele exige Node.js 22 ou posterior no PATH e uma versão do ChatGPT Desktop com catálogos locais.
+
+1. Na versão em desenvolvimento do Oliva para Windows, abra **Conectar IA → Autorizar ChatGPT**. O Oliva cria a chave no perfil do Windows sem exibi-la. A autorização não instala o plugin.
+2. Selecione uma coluna e mantenha o Oliva aberto. Em uma nova conversa local do ChatGPT Desktop, habilite o plugin Oliva e peça “Liste os itens da coluna em foco”. O estado passa de **Aguardando ChatGPT** para **Conectado** após autenticação. O texto consultado pode ser enviado ao ChatGPT.
+3. Para desconectar, use **Conectar IA → Revogar**. O Oliva remove a chave assistida se ela continuar inalterada. O plugin permanece instalado.
+
+O Oliva 1.0.26 publicado usa a [autorização manual do kit](plugin/LEIA-ME.txt). Se já autorizou pelo kit, continue usando a conexão existente. Para trocar, revogue o cliente e execute a opção de remoção do kit antes de autorizar de novo. O Oliva preserva chaves anteriores.
 
 Para gerar os arquivos na raiz do projeto com as dependências da raiz e de `pack` instaladas, execute `npm run test:plugin`. A pasta `pack/release/chatgpt` recebe o kit com catálogo local, o ZIP independente do plugin e as somas SHA-256. Use apenas o ZIP independente em uma futura submissão. O diretório público exige aprovação prévia para [plugins locais](https://developers.openai.com/plugins/deploy/desktop-only).
 

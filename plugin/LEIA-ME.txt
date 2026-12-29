@@ -11,10 +11,14 @@ mesmo perfil do Windows nos dois aplicativos. Use uma conversa local.
    Se o catálogo Oliva local não aparecer no diretório de plugins,
    confirme a disponibilidade de catálogos de projeto em sua conta.
    Não substitua o catálogo pessoal nem edite o cache de plugins.
-2. No Oliva, abra Conectar IA > Configuração manual. Se houver escolha
+2. No Oliva, abra Conectar IA > Autorizar ChatGPT e vá para a etapa 4.
+   O Windows protege a chave sem precisar copiá-la. Se já autorizou
+   pelo kit manual e a conexão funciona, vá direto para a etapa 4.
+3. Somente para versões sem o botão, como a 1.0.26, abra
+   Conectar IA > Configuração manual. Se houver escolha
    de transporte, use Comando. Nomeie o cliente ChatGPT Desktop e gere
    uma configuração JSON exclusiva. Não use a chave de outro aplicativo.
-3. Leia o arquivo Autorizar-Oliva.ps1 antes de executá-lo. Em uma janela
+   Leia o arquivo Autorizar-Oliva.ps1 antes de executá-lo. Em uma janela
    do PowerShell na pasta extraída, execute .\Autorizar-Oliva.ps1
    Cole apenas o valor de OLIVA_TOKEN, sem aspas, no campo protegido.
    Nunca envie essa chave ao ChatGPT. Limpe a área de transferência.
@@ -32,8 +36,10 @@ acesso à estrutura e ao texto da coluna em foco no início da tarefa.
 O texto retornado pode ser processado pelo ChatGPT. Anexos não são
 fornecidos. Alterações exigem sua aprovação dentro do Oliva.
 
-Para desconectar, revogue ChatGPT Desktop em Conectar IA no Oliva,
-desinstale o plugin e execute .\Autorizar-Oliva.ps1 -Remover.
+Para desconectar, revogue ChatGPT Desktop em Conectar IA no Oliva.
+O Oliva remove a chave assistida se ela continuar inalterada. Somente
+para a chave criada pelo kit manual, execute .\Autorizar-Oliva.ps1 -Remover.
+Se desejar, desinstale também o plugin no ChatGPT.
 Excluir o arquivo local por si só não revoga o acesso. Para trocar de
 chave, revogue e remova a anterior antes de repetir a autorização.
 

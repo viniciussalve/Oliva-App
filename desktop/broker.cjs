@@ -40,10 +40,11 @@ function createBroker({ dir, request, changed = () => {}, httpPort = 0 }) {
     : Promise.resolve();
   function list() {
     const online = new Set([...connections.values()].map((s) => s?.clientId));
-    return data.clients.map(({ id, name, codex, http }) => ({
+    return data.clients.map(({ id, name, codex, http, chatgpt }) => ({
       id,
       name,
       ...(codex && { codex: true }),
+      ...(chatgpt && { chatgpt: true }),
       ...(http && { http: true, url: web.url(), recent: web.recent(id) }),
       connected: online.has(id),
     }));
@@ -54,10 +55,10 @@ function createBroker({ dir, request, changed = () => {}, httpPort = 0 }) {
     const id = crypto.randomUUID();
     const secret = crypto.randomBytes(32).toString("base64url");
     const grant = { id, token: [data.endpoint, id, secret].join(".") };
-    function commit(codex, http) {
+    function commit({ codex, http, chatgpt } = {}) {
       save([
         ...data.clients,
-        { id, name: name.trim(), digest: hash(secret), codex, http },
+        { id, name: name.trim(), digest: hash(secret), codex, http, chatgpt },
       ]);
       changed();
       return grant;
@@ -70,7 +71,7 @@ function createBroker({ dir, request, changed = () => {}, httpPort = 0 }) {
     await httpReady;
     await web.open(data.httpPort ?? httpPort);
     try {
-      const { id, token } = grant.commit(undefined, true);
+      const { id, token } = grant.commit({ http: true });
       return {
         id,
         url: web.url(),
@@ -105,7 +106,7 @@ function createBroker({ dir, request, changed = () => {}, httpPort = 0 }) {
       if (identity?.clientId === id) drop(socket);
     }
     changed();
-    return client.codex;
+    return { codex: client.codex, chatgpt: client.chatgpt };
   }
   async function serve(socket) {
     connections.set(socket, null);

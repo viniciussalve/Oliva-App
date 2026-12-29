@@ -6,6 +6,9 @@ if (process.isMainFrame)
     create: (name) => ipcRenderer.invoke("oliva:create", name),
     createHttp: (name) => ipcRenderer.invoke("oliva:createHttp", name),
     connectCodex: () => ipcRenderer.invoke("oliva:connectCodex"),
+    ...(process.platform === "win32" && {
+      connectChatGPT: () => ipcRenderer.invoke("oliva:connectChatGPT"),
+    }),
     revoke: (id) => ipcRenderer.invoke("oliva:revoke", id),
     subscribe: (clients, request) => {
       const changed = (_e, list) => clients(list);

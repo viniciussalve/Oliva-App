@@ -178,13 +178,40 @@ export function AgentGuide({ panel, agent, close }) {
   const [pending, setPending] = useState(false);
   const hasApps = agent.clients.length > 0;
   const listing = hasApps && !adding && !config;
-  const assisted = !!desktop?.connectCodex;
+  const assisted = !!(desktop?.connectCodex || desktop?.connectChatGPT);
   const codex = agent.clients.find((c) => c.codex);
+  const chatgpt = agent.clients.find((c) => c.chatgpt);
+  const canChat =
+    desktop?.connectChatGPT &&
+    !agent.clients.some(
+      (c) => c.chatgpt || c.name.toLowerCase() === "chatgpt desktop",
+    );
   const canConnect =
-    assisted && !agent.clients.some((c) => c.name.toLowerCase() === "codex");
+    desktop?.connectCodex &&
+    !agent.clients.some((c) => c.name.toLowerCase() === "codex");
+  async function connectChatGPT() {
+    if (pending) return;
+    setPending("chatgpt");
+    setMessage("");
+    try {
+      const { error } = await desktop.connectChatGPT();
+      if (error)
+        setMessage(
+          error === "existing"
+            ? "Já existe uma chave do ChatGPT. Se ela veio do kit manual, revogue o acesso antigo e remova a chave pelo kit antes de trocar."
+            : error === "busy"
+              ? "Autorização em andamento."
+              : "O Windows não conseguiu salvar a chave protegida. Tente novamente.",
+        );
+    } catch {
+      setMessage("Não foi possível autorizar o ChatGPT. Tente novamente.");
+    } finally {
+      setPending(false);
+    }
+  }
   async function connectCodex() {
     if (pending) return;
-    setPending(true);
+    setPending("codex");
     setMessage("");
     try {
       const result = await desktop.connectCodex();
@@ -338,9 +365,11 @@ export function AgentGuide({ panel, agent, close }) {
                               : "URL local ativa"
                           : c.connected
                             ? "Conectado"
-                            : c.codex
-                              ? "Aguardando Codex"
-                              : "Autorizado"}
+                            : c.chatgpt
+                              ? "Aguardando ChatGPT"
+                              : c.codex
+                                ? "Aguardando Codex"
+                                : "Autorizado"}
                       </p>
                     </div>
                     {confirm === c.id ? (
@@ -357,7 +386,9 @@ export function AgentGuide({ panel, agent, close }) {
                               setConfirm("");
                               setMessage(
                                 removed === false
-                                  ? "Acesso revogado. Confira a entrada oliva no Codex e remova a configuração antiga."
+                                  ? c.chatgpt
+                                    ? "Acesso revogado. A chave local mudou ou não pôde ser removida."
+                                    : "Acesso revogado. Confira a entrada oliva no Codex e remova a configuração antiga."
                                   : "Acesso revogado.",
                               );
                             } catch {
@@ -390,6 +421,14 @@ export function AgentGuide({ panel, agent, close }) {
                     revisão.
                     {agent.clients.find((c) => c.id === confirm)?.codex &&
                       " O Oliva também tentará remover a entrada que criou no Codex."}
+                    {chatgpt?.id === confirm &&
+                      " O Oliva removerá a chave que criou. O plugin continuará instalado no ChatGPT."}
+                  </p>
+                ) : chatgpt ? (
+                  <p role="status">
+                    {chatgpt.connected
+                      ? "Selecione uma coluna e peça ao ChatGPT para listar os itens do Oliva."
+                      : "Mantenha o Oliva aberto. No ChatGPT Desktop, habilite o plugin Oliva e peça para listar os itens da coluna em uma nova conversa local."}
                   </p>
                 ) : (
                   codex && (
@@ -404,26 +443,46 @@ export function AgentGuide({ panel, agent, close }) {
             )}
             {!adding && !config && !confirm && (
               <>
-                {canConnect && (
+                {(canConnect || canChat) && (
                   <section className="ai-codex">
-                    <h3>Codex local</h3>
+                    <h3>Autorizar neste computador</h3>
                     <p>
-                      O Oliva vai cadastrar o servidor <b>oliva</b> no seu
-                      perfil do Codex. A credencial fica protegida pelo Windows.
+                      O aplicativo pode enviar títulos, tipos e notas da coluna
+                      em foco ao provedor de IA. Anexos ficam de fora. O Windows
+                      protege a chave no seu perfil.
                     </p>
-                    <p>
-                      Ao iniciar uma tarefa, o Codex pode enviar títulos, tipos
-                      e notas da coluna em foco ao provedor de IA. Anexos ficam
-                      de fora.
-                    </p>
-                    <button
-                      className="ai-primary"
-                      disabled={pending}
-                      onClick={connectCodex}
-                    >
-                      <ShieldCheckIcon />
-                      {pending ? "Configurando…" : "Autorizar Codex"}
-                    </button>
+                    {canChat && (
+                      <>
+                        <button
+                          className="ai-primary"
+                          disabled={!!pending}
+                          onClick={connectChatGPT}
+                        >
+                          <ShieldCheckIcon />
+                          {pending === "chatgpt"
+                            ? "Autorizando…"
+                            : "Autorizar ChatGPT"}
+                        </button>
+                        <p>Requer o plugin Oliva no ChatGPT Desktop.</p>
+                      </>
+                    )}
+                    {canConnect && (
+                      <>
+                        <button
+                          className="ai-primary"
+                          disabled={!!pending}
+                          onClick={connectCodex}
+                        >
+                          <ShieldCheckIcon />
+                          {pending === "codex"
+                            ? "Configurando…"
+                            : "Autorizar Codex"}
+                        </button>
+                        <p>
+                          Adiciona o servidor oliva ao perfil do Codex local.
+                        </p>
+                      </>
+                    )}
                   </section>
                 )}
                 {assisted && (
@@ -633,9 +692,9 @@ export function AgentGuide({ panel, agent, close }) {
           </summary>
           <ol>
             <li>
-              Para o Codex local, use a autorização assistida no Oliva para
-              Windows. Para outros aplicativos, gere uma configuração manual por
-              cliente.
+              Para o ChatGPT Desktop com o plugin Oliva ou para o Codex local,
+              use a autorização assistida no Windows. Para outros aplicativos,
+              gere uma configuração manual por cliente.
             </li>
             <li>
               Na configuração manual, adicione a entrada <b>oliva</b> aos
