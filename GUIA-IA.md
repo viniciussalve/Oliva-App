@@ -64,6 +64,16 @@ Selecione uma coluna e experimente um destes pedidos no cliente conectado.
 
 O resultado `pending_user_review` significa que o Oliva aguarda **Aceitar** ou **Rejeitar**. Uma proposta pendente impede novas consultas. O resumo reduz os dados enviados inicialmente, mas a autorização continua permitindo consultar o texto da coluna inteira durante a tarefa.
 
+### Clientes MCP modernos no próximo instalador
+
+O conector local em desenvolvimento aceita MCP 2026-07-28 por stdio. A versão 1.0.26 publicada ainda usa o fluxo anterior. Não é necessário gerar outra credencial para atualizar um cliente já autorizado.
+
+- Clientes modernos podem chamar `server/discover` ou usar `tools/list` diretamente. Cada requisição leva em `params._meta` os campos `io.modelcontextprotocol/protocolVersion` com o valor `2026-07-28` e `io.modelcontextprotocol/clientCapabilities` com as capacidades do cliente, por exemplo `{}`.
+- A descoberta e a listagem funcionam mesmo com o Oliva fechado. A conexão moderna só aparece como ativa após autenticação no aplicativo. Abra o Oliva, selecione uma coluna e chame `start`. Se uma consulta perder a conexão, confira a seleção e inicie outra tarefa.
+- Guarde o `taskId` recebido em `start` e inclua-o nos argumentos de cada ferramenta seguinte, por exemplo `search({"taskId":"ID_DA_TAREFA","query":"Design"})`. Use a mesma conexão local até concluir a tarefa. Uma tarefa por vez continua sendo o limite do Oliva.
+- Para interromper uma chamada, envie `notifications/cancelled` com o `requestId`. Uma operação já enviada pode terminar. Confira a revisão no Oliva antes de repetir uma proposta. Para liberar a coluna após uma consulta, use a ferramenta `cancel` com o `taskId`.
+- Clientes anteriores usam `initialize` e os exemplos acima sem `taskId`. O conector mantém as versões 2025-11-25, 2025-06-18, 2025-03-26 e 2024-11-05.
+
 ## Atualizar o Oliva
 
 Conclua as edições e tarefas de IA, exporte um backup e feche o aplicativo. Baixe o [instalador para Windows x64](https://github.com/viniciussalve/Oliva-App/releases/latest) e siga as [instruções de instalação](README.md#instalação). A versão 1.0.24 requer atualização manual para receber o atualizador pelo GitHub.

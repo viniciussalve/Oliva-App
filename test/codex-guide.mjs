@@ -1,7 +1,11 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+const browser = await chromium.launch(process.env.CHROMIUM_PATH
+  ? { executablePath: process.env.CHROMIUM_PATH }
+  : { channel: "msedge" });
 try {
   for (const width of [1158, 320]) {
     const p = await browser.newPage({
@@ -39,7 +43,7 @@ try {
     const panel = p.locator(".ai-guide");
     const shot = (name) =>
       panel.screenshot({
-        path: `../codex-${name}-${width}.png`,
+        path: join(tmpdir(), `codex-${name}-${width}.png`),
         animations: "disabled",
       });
     await btn("Autorizar Codex").waitFor();

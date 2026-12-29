@@ -48,7 +48,7 @@ test(
       await broker.close();
       fs.rmSync(dir, { recursive: true, force: true });
     });
-    async function connect(token) {
+    async function connect(token, protocolVersion = "2025-06-18") {
       const child = spawn(
         process.execPath,
         [require.resolve("../desktop/mcp.cjs")],
@@ -72,8 +72,8 @@ test(
         assert.equal(response.error, undefined);
         return response.result;
       }
-      const info = await rpc("initialize", { protocolVersion: "2025-06-18" });
-      assert.equal(info.protocolVersion, "2025-06-18");
+      const info = await rpc("initialize", { protocolVersion });
+      assert.equal(info.protocolVersion, protocolVersion);
       child.stdin.write(
         '{"jsonrpc":"2.0","method":"notifications/initialized"}\n',
       );
@@ -105,6 +105,10 @@ test(
     assert.ok((await bad.call("start")).isError);
     assert.equal(events.length, 0);
     await bad.end();
+    for (const version of ["2025-11-25", "2025-03-26", "2024-11-05"]) {
+      const legacy = await connect(a.token, version);
+      await legacy.end();
+    }
     const alice = await connect(a.token);
     const bob = await connect(b.token);
     assert.ok(broker.list().every((c) => c.connected));
@@ -151,6 +155,7 @@ test(
     assert.ok(!(await bob.call("propose", { ops })).isError);
     await broker.close();
     await wait(40);
+    assert.ok((await bob.call("start")).isError);
     assert.deepEqual(reviews, [ops]);
     broker = createBroker(config);
     assert.deepEqual(broker.list(), [
