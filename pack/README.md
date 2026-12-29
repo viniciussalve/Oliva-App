@@ -33,6 +33,10 @@ O fluxo **Atualização assinada do Oliva** inicia quando uma mudança em `insta
 
 ### Próxima versão
 
+Para criar o atalho **Oliva - Preparar próxima versão** na área de trabalho, execute `npm.cmd run release:shortcut` uma vez no Windows. O atalho usa a cópia local do projeto e o Node.js que o criou. Mantenha a pasta atualizada. Se mudar de pasta, exclua o atalho antigo e crie outro.
+
+Abra o atalho e confira a versão, a pasta e a branch antes de confirmar. Ao terminar, ele confere a assinatura e abre a pasta `instalador`. Cancelar mantém a versão atual. O atalho não faz commit, push nem publicação.
+
 No Windows x64, com as dependências instaladas e o Git LFS ativo, abra a raiz do projeto no perfil de publicação.
 
 ```powershell
