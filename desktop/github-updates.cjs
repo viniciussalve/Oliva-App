@@ -87,8 +87,8 @@ function githubUpdates(dir, current, request = fetch, launch) {
   }
 
   async function apply(version) {
-    await fs.rm(pending, {force:true});
     await install(folder, current, version, dir, launch);
+    await fs.rm(pending, {force:true}).catch(() => {});
   }
 
   async function resume() {

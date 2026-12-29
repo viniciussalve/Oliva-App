@@ -1,0 +1,44 @@
+name: Atualização assinada do Oliva
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oliva-stable-release
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          lfs: true
+          persist-credentials: false
+      - run: npm ci --prefix pack --ignore-scripts
+      - run: node pack/inspect-update.mjs
+      - run: node --test test/github-updates.test.cjs
+
+  release:
+    needs: inspect
+    runs-on: ubuntu-latest
+    environment: oliva-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          lfs: true
+          persist-credentials: false
+      - name: Assinar se o manifesto não veio do perfil de publicação
+        if: hashFiles('instalador/Oliva-update.json') == ''
+        env:
+          OLIVA_RELEASE_KEY: ${{ secrets.OLIVA_RELEASE_KEY }}
+        run: node pack/sign.cjs --installer
+      - name: Conferir assinatura e publicar no GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node pack/publish-update.cjs

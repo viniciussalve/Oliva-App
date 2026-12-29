@@ -15,9 +15,7 @@ import { build, Platform, Arch } from "electron-builder";
 import { getPath7za } from "app-builder-lib/out/toolsets/7zip.js";
 import { extractFile } from "@electron/asar";
 import assert from "node:assert/strict";
-import {createHash} from "node:crypto";
-import {sign} from "./sign.cjs";
-import {payload} from "../desktop/updates.cjs";
+import {signingKey,signedRelease} from "./sign.cjs";
 
 process.chdir(import.meta.dirname);
 const pkg = JSON.parse(readFileSync("package.json"));
@@ -28,6 +26,7 @@ if (!prepareOnly && (process.platform !== "win32" || process.arch !== "x64")) {
     "Use Node.js para Windows x64 para gerar o instalador. Para preparar apenas o app, use --prepare-only.",
   );
 }
+if (!test && !prepareOnly) signingKey();
 const temp = resolve(".build");
 mkdirSync(temp, { recursive: true });
 const dir = mkdtempSync(join(temp, test ? "sample-" : "app-"));
@@ -161,9 +160,9 @@ console.log("Conteúdo do instalador validado.");
 if (!test) {
   const dest = resolve(process.argv[2] || "release");
   mkdirSync(dest, { recursive: true });
-  const release={version,size:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")};
-  release.signature=sign(payload(release));
+  const release=signedRelease(version,bytes);
   copyFileSync(join(output, "Oliva-Setup.exe"), join(dest, "Oliva-Setup.exe"));
   writeFileSync(join(dest,"Oliva-update.json"),JSON.stringify(release));
+  writeFileSync(join(dest,"Oliva-Setup.exe.sha256"),release.sha256+"  Oliva-Setup.exe\n");
   console.log("Instalador e atualização do Oliva", version, "gerados em", dest);
 }

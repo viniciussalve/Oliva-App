@@ -27,6 +27,22 @@ A verificação automática extrai o pacote 7z embutido no instalador, valida a 
 
 ## Publicação de atualizações
 
+O fluxo **Atualização assinada do Oliva** em GitHub Actions trabalha com o instalador versionado no Git LFS. Ele é iniciado manualmente em `main`. A instalação pelos usuários é automática. O fluxo verifica o executável, o SHA-256, a versão interna e a chave pública. Só publica depois de validar a assinatura com o mesmo verificador usado pelo aplicativo.
+
+### Configuração inicial
+
+1. No perfil que assinava as versões anteriores, execute `npm run updates:key`. O comando verifica se a chave privada em `~/.oliva-publisher/release.pem` corresponde à pública do aplicativo. Ele não exibe a chave. Guarde uma cópia de segurança protegida fora do repositório. Nunca cole a chave no chat.
+2. Prefira assinar localmente. Instale as dependências de `pack` com `npm ci --prefix pack` e confira se o Git LFS baixou o instalador. Execute `npm run updates:sign`. Envie com a versão apenas o manifesto público gerado em `instalador/Oliva-update.json`, o executável e a soma SHA-256.
+3. Para assinar pelo GitHub em vez do perfil local, configure o ambiente `oliva-release` com acesso restrito à branch protegida `main` e revisão obrigatória. Cadastre a chave PEM original como segredo de ambiente `OLIVA_RELEASE_KEY` somente se o responsável autorizar essa custódia. O fluxo usa o segredo apenas se o manifesto estiver ausente. Um manifesto antigo ou inválido bloqueia a publicação.
+
+### Publicar ou completar a versão mais recente
+
+1. Para uma versão nova, atualize a versão em `pack/package.json` e seu lockfile. Gere o instalador em Windows com o perfil de publicação. Coloque o executável, a soma SHA-256 e o manifesto correspondentes em `instalador`. Para uma versão já publicada sem manifesto, preserve o executável original. Gere somente o manifesto com `npm run updates:sign` ou use a assinatura do ambiente protegido.
+2. Depois de integrar os arquivos à `main`, abra **Actions → Atualização assinada do Oliva → Run workflow**. Selecione `main`. O fluxo cria uma release nova ou completa a mais recente quando a versão e o SHA-256 do executável publicado coincidem. Não substitui um manifesto existente. Se houver um rascunho de uma tentativa interrompida, confira os anexos antes de prosseguir.
+3. Confira os anexos e use **Verificar agora** numa instalação anterior. A consulta de uma versão já instalada não dispara reinstalação. O manifesto de atualização não é uma assinatura Authenticode do Windows.
+
+Se a chave original tiver sido perdida, as instalações existentes não aceitarão assinaturas de outra chave. Uma migração exige uma nova versão instalada manualmente. Não desative a validação nem publique a chave privada.
+
 No GitHub Releases de `viniciussalve/Oliva-App`, publique uma versão estável marcada como mais recente. Use a tag `vX.Y.Z` correspondente à versão de `pack/package.json`. Anexe `pack/release/Oliva-update.json` e `pack/release/Oliva-Setup.exe` do mesmo build antes de publicar. Um arquivo de soma SHA-256 sozinho não comprova a assinatura.
 
 O Oliva consulta a versão pública pelo GitHub Releases sem exigir conta ou GitHub CLI. Verifica ao iniciar e, com o quadro aberto, a cada hora. Baixa o pacote em segundo plano, verifica a assinatura e o SHA-256 e repete a validação antes de instalar na próxima abertura. Em **Atualizações**, use **Atualizar agora** para antecipar o reinício ou **Verificar agora** para repetir a consulta.

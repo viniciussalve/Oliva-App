@@ -23,6 +23,8 @@ Thumbs.db
 .env
 .env.local
 .env.*.local
+**/.oliva-publisher/
+release.pem
 
 # Logs
 *.log
