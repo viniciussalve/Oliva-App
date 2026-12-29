@@ -117,4 +117,4 @@ function codexSetup({ broker, dir, bridge, runtime, protect = protectToken }) {
   }
   return { install, revoke, lookup };
 }
-module.exports = { codexSetup };
+module.exports = { codexSetup, findCli };

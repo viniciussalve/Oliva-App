@@ -9,6 +9,8 @@ npm.cmd ci
 npm.cmd ci --prefix pack
 ```
 
+Para validar o MCP com o Codex CLI instalado, execute `npm.cmd run test:harness`. Se o executável não estiver no PATH, indique o caminho em `CODEX_EXE`. O teste usa perfis temporários do Electron e do Codex, sem enviar mensagens a um modelo. O relatório fica em `dist/mcp-harness.json`.
+
 Para cada entrega, use o perfil que contém a chave de publicação e execute o comando a seguir na raiz do projeto.
 
 ```powershell

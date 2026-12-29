@@ -83,6 +83,8 @@ Selecione uma coluna e experimente um destes pedidos no cliente conectado.
 
 ### Fluxo para clientes MCP
 
+Selecione uma coluna no Oliva e peça ao assistente, por exemplo, “Encontre a nota Design na coluna selecionada, resuma os próximos passos e encerre a consulta”. O cliente cuida das chamadas abaixo.
+
 1. Inicie com `start({"mode":"focused","view":"summary"})`. O Oliva exige uma coluna em foco e retorna o título, a quantidade de itens na raiz e os tipos disponíveis. A coluna fica reservada à conexão por até dez minutos. O formato padrão de `start()` continua retornando a árvore completa.
 2. Use `list_items({})` para listar a raiz ou informe `parentId` para ver os filhos de um item. Use `search({"query":"prototipo"})` para procurar todas as palavras nos títulos e textos, ignorando acentos e maiúsculas. O filtro opcional `type` recebe um ID de tipo. Ambas as ferramentas retornam até 20 itens por padrão. Use `limit` de 1 a 50 e envie `nextOffset` como `offset` enquanto houver mais resultados.
 3. Use `read_item({"id":"ID_DO_ITEM"})` para ler o texto da nota escolhida. Para notas longas, continue com `offset` até receber `nextOffset: null`. A leitura omite anexos, imagens, cartões de referência, destinos de links formatados e blocos de código. Endereços escritos como texto permanecem visíveis.
