@@ -13,7 +13,7 @@ const {
   secretPattern,
 } = require("./mcp.cjs");
 
-function createBroker({ dir, request, changed = () => {} }) {
+function createBroker({ dir, request, changed = () => {}, httpPort = 0 }) {
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, "oliva-clients.json");
   let data = fs.existsSync(file)
@@ -21,6 +21,7 @@ function createBroker({ dir, request, changed = () => {} }) {
     : { endpoint: crypto.randomUUID(), clients: [] };
   function save(clients) {
     const next = { endpoint: data.endpoint, clients };
+    if (clients.some((c) => c.http)) next.httpPort = web.port();
     fs.writeFileSync(file + ".tmp", JSON.stringify(next), {
       mode: 0o600,
       flush: true,
@@ -29,12 +30,21 @@ function createBroker({ dir, request, changed = () => {} }) {
     data = next;
   }
   const connections = new Map();
+  const web = require("./mcp-http.cjs").createHttpServer({
+    request,
+    changed,
+    clients: () => data.clients.filter((c) => c.http),
+  });
+  const httpReady = data.clients.some((c) => c.http)
+    ? web.open(data.httpPort).then(changed, changed)
+    : Promise.resolve();
   function list() {
     const online = new Set([...connections.values()].map((s) => s?.clientId));
-    return data.clients.map(({ id, name, codex }) => ({
+    return data.clients.map(({ id, name, codex, http }) => ({
       id,
       name,
       ...(codex && { codex: true }),
+      ...(http && { http: true, url: web.url(), recent: web.recent(id) }),
       connected: online.has(id),
     }));
   }
@@ -44,14 +54,32 @@ function createBroker({ dir, request, changed = () => {} }) {
     const id = crypto.randomUUID();
     const secret = crypto.randomBytes(32).toString("base64url");
     const grant = { id, token: [data.endpoint, id, secret].join(".") };
-    function commit(codex) {
-      save([...data.clients, { id, name: name.trim(), digest: hash(secret), codex }]);
+    function commit(codex, http) {
+      save([
+        ...data.clients,
+        { id, name: name.trim(), digest: hash(secret), codex, http },
+      ]);
       changed();
       return grant;
     }
     return { ...grant, commit };
   }
   const create = (name) => prepare(name).commit();
+  async function createHttp(name) {
+    const grant = prepare(name);
+    await httpReady;
+    await web.open(data.httpPort ?? httpPort);
+    try {
+      const { id, token } = grant.commit(undefined, true);
+      return {
+        id,
+        url: web.url(),
+        token: token.slice(data.endpoint.length + 1),
+      };
+    } finally {
+      if (!data.clients.some((c) => c.http)) web.stop();
+    }
+  }
   function drop(socket) {
     const identity = connections.get(socket);
     connections.delete(socket);
@@ -69,6 +97,10 @@ function createBroker({ dir, request, changed = () => {} }) {
     const client = data.clients.find((c) => c.id === id);
     if (!client) return;
     save(data.clients.filter((client) => client.id !== id));
+    if (client.http) {
+      web.revoke(id);
+      if (!data.clients.some((c) => c.http)) web.stop();
+    }
     for (const [socket, identity] of connections) {
       if (identity?.clientId === id) drop(socket);
     }
@@ -96,7 +128,7 @@ function createBroker({ dir, request, changed = () => {} }) {
       const msg = JSON.parse(line);
       if (!client) {
         if (!uuid.test(msg.clientId) || !secretPattern.test(msg.nonce)) return;
-        client = data.clients.find((c) => c.id === msg.clientId);
+        client = data.clients.find((c) => !c.http && c.id === msg.clientId);
         if (!client) return;
         send({ proof: proof(client.digest, msg.nonce) });
         continue;
@@ -153,9 +185,19 @@ function createBroker({ dir, request, changed = () => {} }) {
   server.on("error", (error) => console.error("Oliva IPC:", error.code));
   server.listen(pipe(data.endpoint));
   function close() {
+    web.stop();
     for (const socket of connections.keys()) drop(socket);
     return new Promise((resolve) => server.close(() => resolve()));
   }
-  return { list, create, prepare, revoke, close };
+  return {
+    list,
+    create,
+    prepare,
+    revoke,
+    close,
+    createHttp,
+    httpReady,
+    httpUrl: web.url,
+  };
 }
 module.exports = { createBroker };

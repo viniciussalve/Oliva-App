@@ -153,6 +153,11 @@ async function start() {
     runtime,
   });
   bind("connectCodex", () => codex.install());
+  bind("createHttp", (name) => {
+    if (typeof name !== "string" || !name.trim() || name.length > 48)
+      throw Error("Nome inválido");
+    return broker.createHttp(name.trim());
+  });
   bind("create", async (name) => {
     if (typeof name !== "string" || !name.trim() || name.length > 48)
       throw Error("Nome inválido");

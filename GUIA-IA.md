@@ -20,7 +20,20 @@ Se a CLI não estiver disponível no PATH do Oliva, reabra o Oliva após instal�
 
 Ao confirmar **Revogar**, o Oliva encerra o acesso e tenta remover a configuração assistida do Codex. Se a entrada foi alterada ou a CLI estiver indisponível, confira o perfil manualmente. A revogação descarta um rascunho em andamento e preserva propostas já entregues para revisão.
 
-### Configuração manual
+### URL local no próximo instalador
+
+Para clientes instalados no mesmo computador que aceitam **Streamable HTTP** e **Bearer token**. A versão publicada 1.0.26 ainda não contém esta opção.
+
+1. Abra **Conectar IA → Configuração manual → URL local**. Informe o nome do cliente e selecione **Gerar configuração**.
+2. No cliente, escolha Streamable HTTP. Copie a **URL do servidor** e o **Token Bearer** nos campos correspondentes. Se o cliente pedir cabeçalhos, use `Authorization: Bearer <token>`. Nunca inclua o token na URL ou em uma conversa.
+3. Com o Oliva aberto, solicite a lista de ferramentas e confira **Acesso autenticado**. Clique em **Concluir**. A indicação de acesso recente dura um minuto. Se perder o token, revogue o acesso e gere outro.
+4. Selecione uma coluna no Oliva e peça uma consulta. A autorização cobre a coluna escolhida ao iniciar cada tarefa. O provedor de IA pode receber o texto consultado. As alterações ainda exigem **Aceitar** ou **Rejeitar**.
+
+Cada cliente deve ter uma autorização própria. O Oliva salva o endereço de porta e apenas um resumo do segredo. O servidor escuta em `127.0.0.1` enquanto houver autorizações por URL e o Oliva estiver aberto. Feche o cliente antes de sair do Oliva. Se aparecer **URL indisponível**, não envie a chave para essa porta. Reabra o Oliva ou revogue as autorizações por URL e gere novas. Ao revogar a última, a porta é fechada.
+
+Esta opção não serve para serviços na nuvem, páginas web externas ou clientes que exigem OAuth. Não encaminhe a porta para a rede. Para o Codex no Windows, prefira a conexão assistida.
+
+### Configuração manual por comando
 
 1. Clique no ícone de brilhos ao lado de **+** para abrir **Conectar IA**.
 2. Clique em **Configuração manual**, digite o nome do cliente e clique em **Gerar configuração**. Gere uma configuração diferente para cada aplicativo.
@@ -66,12 +79,13 @@ O resultado `pending_user_review` significa que o Oliva aguarda **Aceitar** ou *
 
 ### Clientes MCP modernos no próximo instalador
 
-O conector local em desenvolvimento aceita MCP 2026-07-28 por stdio. A versão 1.0.26 publicada ainda usa o fluxo anterior. Não é necessário gerar outra credencial para atualizar um cliente já autorizado.
+O conector local em desenvolvimento aceita MCP 2026-07-28 por stdio ou Streamable HTTP. A versão 1.0.26 publicada ainda usa o fluxo anterior. Clientes por comando mantêm suas credenciais. A conexão por URL usa uma chave separada.
 
 - Clientes modernos podem chamar `server/discover` ou usar `tools/list` diretamente. Cada requisição leva em `params._meta` os campos `io.modelcontextprotocol/protocolVersion` com o valor `2026-07-28` e `io.modelcontextprotocol/clientCapabilities` com as capacidades do cliente, por exemplo `{}`.
-- A descoberta e a listagem funcionam mesmo com o Oliva fechado. A conexão moderna só aparece como ativa após autenticação no aplicativo. Abra o Oliva, selecione uma coluna e chame `start`. Se uma consulta perder a conexão, confira a seleção e inicie outra tarefa.
+- Por comando, a descoberta e a listagem funcionam mesmo com o Oliva fechado. Por URL, mantenha o Oliva aberto e autentique cada pedido. Selecione uma coluna e chame `start`. Se uma consulta perder a conexão, confira a seleção e inicie outra tarefa.
 - Guarde o `taskId` recebido em `start` e inclua-o nos argumentos de cada ferramenta seguinte, por exemplo `search({"taskId":"ID_DA_TAREFA","query":"Design"})`. Use a mesma conexão local até concluir a tarefa. Uma tarefa por vez continua sendo o limite do Oliva.
-- Para interromper uma chamada, envie `notifications/cancelled` com o `requestId`. Uma operação já enviada pode terminar. Confira a revisão no Oliva antes de repetir uma proposta. Para liberar a coluna após uma consulta, use a ferramenta `cancel` com o `taskId`.
+- Para interromper uma chamada por comando, envie `notifications/cancelled` com o `requestId`. Por URL, interrompa a requisição HTTP. Uma operação já enviada pode terminar. Confira a revisão no Oliva antes de repetir uma proposta. Para liberar a coluna após uma consulta, use a ferramenta `cancel` com o `taskId`.
+- Em HTTP moderno, envie `MCP-Protocol-Version`, `Mcp-Method` e, para ferramentas, `Mcp-Name` conforme a [especificação](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http). No fluxo HTTP de 2025, reutilize o `Mcp-Session-Id` recebido em `initialize`. A versão 2024-11-05 só está disponível por comando.
 - Clientes anteriores usam `initialize` e os exemplos acima sem `taskId`. O conector mantém as versões 2025-11-25, 2025-06-18, 2025-03-26 e 2024-11-05.
 
 ## Atualizar o Oliva

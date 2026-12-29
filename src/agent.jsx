@@ -174,6 +174,7 @@ export function AgentGuide({ panel, agent, close }) {
     [confirm, setConfirm] = useState("");
   const code = useRef();
   const [adding, setAdding] = useState(false);
+  const [http, setHttp] = useState(false);
   const [pending, setPending] = useState(false);
   const hasApps = agent.clients.length > 0;
   const listing = hasApps && !adding && !config;
@@ -214,6 +215,7 @@ export function AgentGuide({ panel, agent, close }) {
   const json = JSON.stringify({ mcpServers: { oliva: settings } }, null, 2);
   const toml =
     config &&
+    !config.url &&
     [
       "[mcp_servers.oliva]",
       "command = " + JSON.stringify(config.command),
@@ -225,14 +227,37 @@ export function AgentGuide({ panel, agent, close }) {
   const text = format === "JSON" ? json : toml;
   async function create(e) {
     e.preventDefault();
+    if (pending) return;
+    setPending(true);
     setMessage("");
     try {
-      setConfig(await desktop.create(name.trim()));
+      setConfig(
+        await (http
+          ? desktop.createHttp(name.trim())
+          : desktop.create(name.trim())),
+      );
       setAdding(false);
       setFormat(/codex/i.test(name) ? "TOML" : "JSON");
       setName("");
     } catch {
-      setMessage("Use um nome diferente para cada aplicativo.");
+      setMessage(
+        http
+          ? "Não foi possível abrir a URL local. Reabra o Oliva ou use a conexão por comando."
+          : "Use um nome diferente para cada aplicativo.",
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+  async function copyField(button, value, label) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setMessage(label + " copiado.");
+    } catch {
+      const input = button.previousElementSibling;
+      input.focus();
+      input.select();
+      setMessage("Use Ctrl+C para copiar.");
     }
   }
   async function copy() {
@@ -279,11 +304,11 @@ export function AgentGuide({ panel, agent, close }) {
                     onClick={async () => {
                       try {
                         const live = (await desktop.list()).filter(
-                          (c) => c.connected,
+                          (c) => c.connected || c.recent,
                         );
                         setMessage(
                           live.length
-                            ? "Conexão ativa com " +
+                            ? "Conexão ativa ou recente com " +
                                 live.map((c) => c.name).join(", ") +
                                 "."
                             : "Nenhum cliente conectado. Reinicie o cliente MCP e tente novamente.",
@@ -303,13 +328,19 @@ export function AgentGuide({ panel, agent, close }) {
                       <strong title={c.name}>{c.name}</strong>
                       <p
                         aria-live="polite"
-                        data-online={c.connected || undefined}
+                        data-online={c.connected || c.recent || undefined}
                       >
-                        {c.connected
-                          ? "Conectado"
-                          : c.codex
-                            ? "Aguardando Codex"
-                            : "Autorizado"}
+                        {c.http
+                          ? !c.url
+                            ? "URL indisponível"
+                            : c.recent
+                              ? "URL · acesso recente"
+                              : "URL local ativa"
+                          : c.connected
+                            ? "Conectado"
+                            : c.codex
+                              ? "Aguardando Codex"
+                              : "Autorizado"}
                       </p>
                     </div>
                     {confirm === c.id ? (
@@ -434,6 +465,37 @@ export function AgentGuide({ panel, agent, close }) {
                       </button>
                     )}
                   </h3>
+                  {desktop?.createHttp && (
+                    <div
+                      className="ai-formats"
+                      role="group"
+                      aria-label="Tipo de conexão"
+                    >
+                      <button
+                        type="button"
+                        disabled={pending}
+                        aria-pressed={!http}
+                        onClick={() => setHttp(false)}
+                      >
+                        Comando
+                      </button>
+                      <button
+                        type="button"
+                        disabled={pending}
+                        aria-pressed={http}
+                        onClick={() => setHttp(true)}
+                      >
+                        URL local
+                      </button>
+                    </div>
+                  )}
+                  {http && (
+                    <p>
+                      Para clientes com Streamable HTTP e token Bearer neste
+                      computador. A URL fica ativa enquanto o Oliva estiver
+                      aberto e houver uma autorização por URL.
+                    </p>
+                  )}
                   <label htmlFor="client-name">Nome do aplicativo</label>
                   <input
                     id="client-name"
@@ -451,6 +513,7 @@ export function AgentGuide({ panel, agent, close }) {
                   <button
                     className="ai-primary"
                     disabled={
+                      pending ||
                       !name.trim() ||
                       agent.clients.some(
                         (c) =>
@@ -467,33 +530,75 @@ export function AgentGuide({ panel, agent, close }) {
                   <h3>
                     Configurar {agent.clients.find((c) => c.id === id)?.name}
                   </h3>
-                  <div className="ai-formats">
-                    {["JSON", "TOML"].map((f) => (
-                      <button
-                        key={f}
-                        aria-pressed={format === f}
-                        onClick={() => {
-                          setFormat(f);
-                          setMessage("");
-                        }}
-                      >
-                        {f === "TOML" ? "Codex · TOML" : f}
-                      </button>
-                    ))}
-                  </div>
-                  <p>
-                    {format === "TOML"
-                      ? "No Codex, abra config.toml e adicione o trecho abaixo."
-                      : "Se o cliente usa mcpServers, adicione a entrada oliva à configuração JSON existente."}
-                  </p>
-                  <textarea
-                    ref={code}
-                    className="ai-code"
-                    aria-label="Configuração MCP"
-                    readOnly
-                    spellCheck={false}
-                    value={text}
-                  />
+                  {config.url ? (
+                    <>
+                      <p>
+                        Escolha Streamable HTTP no cliente e cole os dois
+                        valores separadamente. Use apenas neste computador, com
+                        o Oliva aberto.
+                      </p>
+                      {[
+                        ["URL do servidor", config.url, "text", "Endereço"],
+                        ["Token Bearer", config.token, "password", "Token"],
+                      ].map(([label, value, type, notice]) => (
+                        <div key={label} className="ai-url-field">
+                          <label htmlFor={"mcp-" + type}>{label}</label>
+                          <input
+                            id={"mcp-" + type}
+                            readOnly
+                            type={type}
+                            value={value}
+                            autoComplete="off"
+                            onFocus={(e) => e.target.select()}
+                          />
+                          <button
+                            aria-label={"Copiar " + label}
+                            title={"Copiar " + label}
+                            onClick={(e) =>
+                              copyField(e.currentTarget, value, notice)
+                            }
+                          >
+                            <ClipboardDocumentIcon />
+                          </button>
+                        </div>
+                      ))}
+                      <p role="status">
+                        {agent.clients.find((c) => c.id === id)?.recent
+                          ? "Acesso autenticado."
+                          : "Aguardando o primeiro acesso."}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <div className="ai-formats">
+                        {["JSON", "TOML"].map((f) => (
+                          <button
+                            key={f}
+                            aria-pressed={format === f}
+                            onClick={() => {
+                              setFormat(f);
+                              setMessage("");
+                            }}
+                          >
+                            {f === "TOML" ? "Codex · TOML" : f}
+                          </button>
+                        ))}
+                      </div>
+                      <p>
+                        {format === "TOML"
+                          ? "No Codex, abra config.toml e adicione o trecho abaixo."
+                          : "Se o cliente usa mcpServers, adicione a entrada oliva à configuração JSON existente."}
+                      </p>
+                      <textarea
+                        ref={code}
+                        className="ai-code"
+                        aria-label="Configuração MCP"
+                        readOnly
+                        spellCheck={false}
+                        value={text}
+                      />
+                    </>
+                  )}
                   <p>
                     Credencial exibida uma única vez. Copie apenas para a
                     configuração MCP do aplicativo autorizado. Nunca cole no
@@ -503,15 +608,18 @@ export function AgentGuide({ panel, agent, close }) {
                     <button
                       onClick={() => {
                         setConfig(null);
+                        setHttp(false);
                         setMessage("");
                       }}
                     >
                       Concluir
                     </button>
-                    <button className="ai-primary" onClick={copy}>
-                      <ClipboardDocumentIcon />
-                      Copiar
-                    </button>
+                    {!config.url && (
+                      <button className="ai-primary" onClick={copy}>
+                        <ClipboardDocumentIcon />
+                        Copiar
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}

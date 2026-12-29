@@ -282,8 +282,6 @@ async function invoke(action, args, request) {
 }
 const send = (data) =>
   process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...data }) + "\n");
-const fail = (id, code, message, data) =>
-  send({ id, error: { code, message, data } });
 const modernVersion = "2026-07-28";
 const legacyVersions = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const supportedVersions = [modernVersion, ...legacyVersions];
@@ -315,170 +313,194 @@ const modernTools = tools.map((tool) => {
 });
 const record = (value) =>
   value !== null && typeof value === "object" && !Array.isArray(value);
-const pending = new Map();
-let initialized = false,
-  task,
-  queue = Promise.resolve();
+function createProtocol({
+  connect,
+  invoke,
+  current,
+  disconnect,
+  http = false,
+}) {
+  const pending = new Map();
+  let initialized = false,
+    task,
+    queue = Promise.resolve();
 
-// The desktop pipe has no request IDs. Always drain an in-flight reply before the next call.
-function enqueue(id, method, run) {
-  if (pending.size >= 32) return fail(id, -32603, "Too many pending requests");
-  const request = { method, cancelled: false };
-  pending.set(id, request);
-  queue = queue.then(async () => {
-    try {
-      if (!request.cancelled) await run(request);
-    } catch {
-      if (!request.cancelled) fail(id, -32603, "Internal error");
-    } finally {
-      pending.delete(id);
-    }
-  });
-}
-
-async function callTool(name, args, modern, request) {
-  if (name !== "start") {
-    if (modern) {
-      const { taskId, ...rest } = args;
-      if (
-        !task ||
-        task.socket !== socket ||
-        task.id !== taskId ||
-        socket.destroyed ||
-        socket.readableEnded
-      )
-        throw Error("Sem tarefa ativa para este identificador.");
-      args = rest;
-    } else if (task && task.socket === socket) {
-      throw Error("Sem tarefa ativa para este cliente.");
-    }
+  // The desktop pipe has no request IDs. Always drain an in-flight reply before the next call.
+  function enqueue(id, method, fail, run) {
+    if (pending.size >= 32)
+      return fail(id, -32603, "Too many pending requests");
+    const request = { method, cancelled: false };
+    pending.set(id, request);
+    queue = queue.then(async () => {
+      try {
+        if (!request.cancelled) await run(request);
+      } catch {
+        if (!request.cancelled) fail(id, -32603, "Internal error");
+      } finally {
+        pending.delete(id);
+      }
+    });
+    return () => {
+      request.cancelled = true;
+    };
   }
-  const value = await invoke(name, args, request);
-  if (!request.sent) return;
-  if (name === "start") {
-    task = null;
-    if (request.cancelled) {
-      socket?.destroy();
+
+  async function callTool(name, args, modern, request) {
+    if (name !== "start") {
+      if (modern) {
+        const { taskId, ...rest } = args;
+        if (!task || task.connection !== current() || task.id !== taskId)
+          throw Error("Sem tarefa ativa para este identificador.");
+        args = rest;
+      } else if (task && task.connection === current()) {
+        throw Error("Sem tarefa ativa para este cliente.");
+      }
+    }
+    const value = await invoke(name, args, request);
+    if (!request.sent) return;
+    if (name === "start") {
+      task = null;
+      if (request.cancelled) {
+        disconnect();
+        return;
+      }
+      if (modern) {
+        task = { id: crypto.randomUUID(), connection: current() };
+        return { ...value, taskId: task.id };
+      }
+    } else if (["cancel", "propose", "organize"].includes(name)) {
+      task = null;
+    }
+    return value;
+  }
+
+  function handle(line, send) {
+    const fail = (id, code, message, data) =>
+      send({ id, error: { code, message, data } });
+    let msg;
+    try {
+      msg = JSON.parse(line);
+    } catch {
+      return fail(null, -32700, "Parse error");
+    }
+    if (msg?.jsonrpc !== "2.0" || typeof msg.method !== "string")
+      return fail(null, -32600, "Invalid request");
+    const { id, method, params } = msg;
+    if (id === undefined) {
+      if (!http && method === "notifications/cancelled") {
+        const request = pending.get(params?.requestId);
+        if (request?.method === "tools/call") request.cancelled = true;
+      }
       return;
     }
-    if (modern) {
-      task = { id: crypto.randomUUID(), socket };
-      return { ...value, taskId: task.id };
-    }
-  } else if (["cancel", "propose", "organize"].includes(name)) {
-    task = null;
-  }
-  return value;
-}
-
-function handle(line) {
-  let msg;
-  try {
-    msg = JSON.parse(line);
-  } catch {
-    return fail(null, -32700, "Parse error");
-  }
-  if (msg?.jsonrpc !== "2.0" || typeof msg.method !== "string")
-    return fail(null, -32600, "Invalid request");
-  const { id, method, params } = msg;
-  if (id === undefined) {
-    if (method === "notifications/cancelled") {
-      const request = pending.get(params?.requestId);
-      if (request?.method === "tools/call") request.cancelled = true;
-    }
-    return;
-  }
-  if (typeof id !== "string" && !Number.isSafeInteger(id))
-    return fail(null, -32600, "Invalid request");
-  if (pending.has(id)) return fail(null, -32600, "Duplicate request ID");
-  const invalid = () => fail(id, -32602, "Invalid params");
-  if (params !== undefined && !record(params)) return invalid();
-  if (method === "initialize") {
-    const protocolVersion = legacyVersions.includes(params?.protocolVersion)
-      ? params.protocolVersion
-      : legacyVersions[0];
-    return enqueue(id, method, async () => {
-      try {
-        await connect();
-      } catch {
-        socket?.destroy();
-      } // permit startup before desktop
-      initialized = true;
-      send({ id, result: { protocolVersion, capabilities, serverInfo } });
-    });
-  }
-  const meta = params?._meta;
-  if (meta !== undefined && !record(meta)) return invalid();
-  const version = meta?.[prefix + "protocolVersion"];
-  const info = meta?.[prefix + "clientInfo"];
-  const caps = meta?.[prefix + "clientCapabilities"];
-  const modern =
-    !initialized ||
-    method === "server/discover" ||
-    version !== undefined ||
-    caps !== undefined ||
-    info !== undefined;
-  if (modern) {
-    if (typeof version !== "string") return invalid();
-    if (version !== modernVersion)
-      return fail(id, -32022, "Unsupported protocol version", {
-        requested: version,
-        supported: supportedVersions,
+    if (typeof id !== "string" && !Number.isSafeInteger(id))
+      return fail(null, -32600, "Invalid request");
+    if (pending.has(id)) return fail(null, -32600, "Duplicate request ID");
+    const invalid = () => fail(id, -32602, "Invalid params");
+    if (params !== undefined && !record(params)) return invalid();
+    if (method === "initialize") {
+      const protocolVersion = legacyVersions.includes(params?.protocolVersion)
+        ? params.protocolVersion
+        : legacyVersions[0];
+      return enqueue(id, method, fail, async () => {
+        try {
+          await connect();
+        } catch {
+          disconnect();
+        } // permit startup before desktop
+        initialized = true;
+        send({ id, result: { protocolVersion, capabilities, serverInfo } });
       });
-    if (
-      !record(caps) ||
-      (info !== undefined &&
-        (!record(info) ||
-          typeof info.name !== "string" ||
-          typeof info.version !== "string"))
-    )
-      return invalid();
-  }
-  const respond = (result) =>
-    send({
-      id,
-      result: modern
-        ? {
-            resultType: "complete",
-            _meta: { [prefix + "serverInfo"]: serverInfo },
-            ...result,
-          }
-        : result,
-    });
-  if (method === "ping") return respond({});
-  if (method === "server/discover")
-    return respond({ supportedVersions, capabilities });
-  if (method === "tools/list") {
-    if (params?.cursor !== undefined) return invalid();
-    return respond({ tools: modern ? modernTools : tools });
-  }
-  if (method !== "tools/call") return fail(id, -32601, "Method not found");
-  const { name, arguments: args = {} } = params ?? {};
-  if (!tools.some((tool) => tool.name === name) || !record(args))
-    return invalid();
-  return enqueue(id, method, async (request) => {
-    try {
-      const value = await callTool(name, args, modern, request);
-      if (!request.cancelled)
-        respond({ content: [{ type: "text", text: JSON.stringify(value) }] });
-    } catch (error) {
-      if (!request.cancelled)
-        respond({
-          isError: true,
-          content: [{ type: "text", text: error.message }],
-        });
     }
-  });
+    const meta = params?._meta;
+    if (meta !== undefined && !record(meta)) return invalid();
+    const version = meta?.[prefix + "protocolVersion"];
+    const info = meta?.[prefix + "clientInfo"];
+    const caps = meta?.[prefix + "clientCapabilities"];
+    const modern =
+      !initialized ||
+      method === "server/discover" ||
+      version !== undefined ||
+      caps !== undefined ||
+      info !== undefined;
+    if (modern) {
+      if (typeof version !== "string") return invalid();
+      if (version !== modernVersion)
+        return fail(id, -32022, "Unsupported protocol version", {
+          requested: version,
+          supported: supportedVersions,
+        });
+      if (
+        !record(caps) ||
+        (info !== undefined &&
+          (!record(info) ||
+            typeof info.name !== "string" ||
+            typeof info.version !== "string"))
+      )
+        return invalid();
+    }
+    const respond = (result) =>
+      send({
+        id,
+        result: modern
+          ? {
+              resultType: "complete",
+              _meta: { [prefix + "serverInfo"]: serverInfo },
+              ...result,
+            }
+          : result,
+      });
+    if (method === "ping") return respond({});
+    if (method === "server/discover")
+      return respond({ supportedVersions, capabilities });
+    if (method === "tools/list") {
+      if (params?.cursor !== undefined) return invalid();
+      return respond({ tools: modern ? modernTools : tools });
+    }
+    if (method !== "tools/call") return fail(id, -32601, "Method not found");
+    const { name, arguments: args = {} } = params ?? {};
+    if (!tools.some((tool) => tool.name === name) || !record(args))
+      return invalid();
+    return enqueue(id, method, fail, async (request) => {
+      try {
+        const value = await callTool(name, args, modern, request);
+        if (!request.cancelled)
+          respond({ content: [{ type: "text", text: JSON.stringify(value) }] });
+      } catch (error) {
+        if (!request.cancelled)
+          respond({
+            isError: true,
+            content: [{ type: "text", text: error.message }],
+          });
+      }
+    });
+  }
+  return {
+    handle,
+    close: async () => {
+      for (const request of pending.values()) request.cancelled = true;
+      disconnect();
+      await queue;
+      disconnect();
+    },
+  };
 }
+module.exports.createProtocol = createProtocol;
+module.exports.modernVersion = modernVersion;
+module.exports.legacyVersions = legacyVersions;
 async function main() {
+  const protocol = createProtocol({
+    connect,
+    invoke,
+    current: () =>
+      socket && !socket.destroyed && !socket.readableEnded ? socket : null,
+    disconnect: () => socket?.destroy(),
+  });
   process.stdout.on("error", () => process.exit(1));
   try {
-    for await (const line of lines(process.stdin)) handle(line);
+    for await (const line of lines(process.stdin)) protocol.handle(line, send);
   } finally {
-    for (const request of pending.values()) request.cancelled = true;
-    socket?.destroy();
-    await queue;
-    socket?.destroy();
+    await protocol.close();
   }
 }
 if (require.main === module)

@@ -104,6 +104,16 @@
 .ai-help svg { width: 16px; color: var(--sub) }
 .ai-help[open] svg { transform: rotate(90deg) }
 .ai-guide .ai-formats { margin: 12px 0; gap: 4px }
+.ai-url-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 6px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+.ai-url-field label { grid-column: 1 / -1; font-weight: 500 }
+.ai-url-field input { min-width: 0; user-select: text }
 .ai-guide form label { display:block; margin-top: 12px; font-size: 13px }
 .ai-guide .details-scroll .ai-primary:disabled { opacity: .55 }
 .ai-guide input, .ai-guide textarea { box-sizing: border-box }

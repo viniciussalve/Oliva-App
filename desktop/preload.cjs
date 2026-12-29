@@ -4,6 +4,7 @@ if (process.isMainFrame)
     list: () => ipcRenderer.invoke("oliva:list"),
     updates: action => ipcRenderer.invoke("oliva:updates",action),
     create: (name) => ipcRenderer.invoke("oliva:create", name),
+    createHttp: (name) => ipcRenderer.invoke("oliva:createHttp", name),
     connectCodex: () => ipcRenderer.invoke("oliva:connectCodex"),
     revoke: (id) => ipcRenderer.invoke("oliva:revoke", id),
     subscribe: (clients, request) => {

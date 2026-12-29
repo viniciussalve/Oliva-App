@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const browser = await chromium.launch(process.env.CHROMIUM_PATH
-  ? { executablePath: process.env.CHROMIUM_PATH }
-  : { channel: "msedge" });
+const browser = await chromium.launch(
+  process.env.CHROMIUM_PATH
+    ? { executablePath: process.env.CHROMIUM_PATH }
+    : { channel: "msedge" },
+);
 try {
   for (const width of [1158, 320]) {
     const p = await browser.newPage({
@@ -22,6 +24,14 @@ try {
           return () => {};
         },
         list: async () => [],
+        createHttp: async (name) => {
+          notify([{ id: "2", name, http: true, connected: false }]);
+          return {
+            id: "2",
+            url: "http://127.0.0.1:47839/mcp",
+            token: "teste-local",
+          };
+        },
         connectCodex: async () => {
           if (!attempt++) return { error: "missing" };
           notify([{ id: "1", name: "Codex", codex: true, connected: false }]);
@@ -71,6 +81,25 @@ try {
     );
     await btn("Confirmar").click();
     await btn("Autorizar Codex").waitFor();
+    await btn("Configuração manual").click();
+    await btn("URL local").click();
+    await panel.locator("#client-name").fill("Cliente HTTP");
+    await btn("Gerar configuração").click();
+    await panel.getByLabel("URL do servidor", { exact: true }).waitFor();
+    assert.equal(
+      await panel
+        .getByLabel("Token Bearer", { exact: true })
+        .getAttribute("type"),
+      "password",
+    );
+    await shot("url");
+    assert(
+      await panel
+        .locator(".details-scroll")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    );
+    await btn("Concluir").click();
+    await panel.getByText("Cliente HTTP", { exact: true }).waitFor();
     await p.close();
     console.log("OK painel do Codex", width);
   }
