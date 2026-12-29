@@ -9,6 +9,9 @@ if (process.isMainFrame)
     ...(process.platform === "win32" && {
       connectChatGPT: () => ipcRenderer.invoke("oliva:connectChatGPT"),
     }),
+    ...(process.argv.includes("--oliva-plugin-catalog") && {
+      prepareChatGPT: () => ipcRenderer.invoke("oliva:prepareChatGPT"),
+    }),
     revoke: (id) => ipcRenderer.invoke("oliva:revoke", id),
     subscribe: (clients, request) => {
       const changed = (_e, list) => clients(list);

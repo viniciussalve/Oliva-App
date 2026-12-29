@@ -176,6 +176,8 @@ export function AgentGuide({ panel, agent, close }) {
   const [adding, setAdding] = useState(false);
   const [http, setHttp] = useState(false);
   const [pending, setPending] = useState(false);
+  const [marketplace, setMarketplace] = useState("");
+  const [catalogError, setCatalogError] = useState(false);
   const hasApps = agent.clients.length > 0;
   const listing = hasApps && !adding && !config;
   const assisted = !!(desktop?.connectCodex || desktop?.connectChatGPT);
@@ -189,11 +191,31 @@ export function AgentGuide({ panel, agent, close }) {
   const canConnect =
     desktop?.connectCodex &&
     !agent.clients.some((c) => c.name.toLowerCase() === "codex");
-  async function connectChatGPT() {
+  async function connectChatGPT(prepare = true) {
     if (pending) return;
     setPending("chatgpt");
     setMessage("");
     try {
+      if (prepare && desktop.prepareChatGPT) {
+        const result = await desktop.prepareChatGPT();
+        if (result.error) {
+          setCatalogError(true);
+          const messages = {
+            catalog:
+              "O catálogo pessoal está inválido. Confira marketplace.json e tente novamente.",
+            conflict:
+              "Já existe uma entrada ou pasta diferente para o Oliva. Confira o catálogo pessoal antes de continuar.",
+          };
+          setMessage(
+            messages[result.error] ||
+              "Não foi possível salvar o plugin. Confira as permissões da pasta pessoal.",
+          );
+          return;
+        }
+        setCatalogError(false);
+        setMarketplace(result.label);
+        if (chatgpt) return;
+      }
       const { error } = await desktop.connectChatGPT();
       if (error)
         setMessage(
@@ -382,6 +404,7 @@ export function AgentGuide({ panel, agent, close }) {
                             setPending(true);
                             try {
                               const removed = await desktop.revoke(c.id);
+                              if (c.chatgpt) setMarketplace("");
                               if (id === c.id) setConfig(null);
                               setConfirm("");
                               setMessage(
@@ -422,14 +445,36 @@ export function AgentGuide({ panel, agent, close }) {
                     {agent.clients.find((c) => c.id === confirm)?.codex &&
                       " O Oliva também tentará remover a entrada que criou no Codex."}
                     {chatgpt?.id === confirm &&
-                      " O Oliva removerá a chave que criou. O plugin continuará instalado no ChatGPT."}
+                      " O Oliva removerá a chave que criou. O plugin e o catálogo serão preservados."}
                   </p>
                 ) : chatgpt ? (
-                  <p role="status">
-                    {chatgpt.connected
-                      ? "Selecione uma coluna e peça ao ChatGPT para listar os itens do Oliva."
-                      : "Mantenha o Oliva aberto. No ChatGPT Desktop, habilite o plugin Oliva e peça para listar os itens da coluna em uma nova conversa local."}
-                  </p>
+                  <>
+                    <p role="status">
+                      {chatgpt.connected ? (
+                        "Selecione uma coluna e peça ao ChatGPT para listar os itens do Oliva."
+                      ) : marketplace ? (
+                        <>
+                          Reabra o ChatGPT Desktop. No diretório de plugins,
+                          escolha <b>{marketplace}</b> e clique em{" "}
+                          <b>Instalar</b> no Oliva. Abra uma nova conversa local
+                          com o plugin ativo.
+                        </>
+                      ) : (
+                        "Mantenha o Oliva aberto. No ChatGPT Desktop, habilite o plugin Oliva em uma nova conversa local."
+                      )}
+                    </p>
+                    {!chatgpt.connected &&
+                      !marketplace &&
+                      desktop.prepareChatGPT && (
+                        <button
+                          className="ai-add"
+                          disabled={!!pending}
+                          onClick={() => connectChatGPT()}
+                        >
+                          Adicionar plugin ao catálogo pessoal
+                        </button>
+                      )}
+                  </>
                 ) : (
                   codex && (
                     <p role="status">
@@ -456,14 +501,28 @@ export function AgentGuide({ panel, agent, close }) {
                         <button
                           className="ai-primary"
                           disabled={!!pending}
-                          onClick={connectChatGPT}
+                          onClick={() => connectChatGPT()}
                         >
                           <ShieldCheckIcon />
                           {pending === "chatgpt"
-                            ? "Autorizando…"
-                            : "Autorizar ChatGPT"}
+                            ? "Configurando…"
+                            : desktop.prepareChatGPT
+                              ? "Configurar ChatGPT"
+                              : "Autorizar ChatGPT"}
                         </button>
-                        <p>Requer o plugin Oliva no ChatGPT Desktop.</p>
+                        <p>
+                          {desktop.prepareChatGPT
+                            ? "Autoriza o acesso e adiciona o Oliva ao catálogo pessoal. Confirme a instalação no ChatGPT Desktop."
+                            : "Requer o plugin Oliva no ChatGPT Desktop."}
+                        </p>
+                        {catalogError && (
+                          <button
+                            disabled={!!pending}
+                            onClick={() => connectChatGPT(false)}
+                          >
+                            Já tenho o plugin. Apenas autorizar
+                          </button>
+                        )}
                       </>
                     )}
                     {canConnect && (

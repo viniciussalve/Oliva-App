@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { createBroker } from "../desktop/broker.cjs";
 import { lines } from "../desktop/mcp.cjs";
 import { chatgptSetup } from "../desktop/chatgpt.cjs";
+import { registerPlugin } from "../desktop/plugin-catalog.cjs";
 
 export async function exercise(root) {
   const dir = mkdtempSync(join(tmpdir(), "oliva plugin "));
@@ -63,6 +64,49 @@ export async function exercise(root) {
     };
   }
   try {
+    const catalog = join(dir, ".agents", "plugins", "marketplace.json");
+    const options = {
+      home: dir,
+      command: process.execPath,
+      bundle: join(root, "..", "chatgpt-package.json"),
+    };
+    const register = () => registerPlugin(options);
+    assert.equal(register().label, "Oliva local");
+    const load = () => JSON.parse(readFileSync(catalog));
+    const firstEntry = load().plugins[0];
+    const folder = join(dir, firstEntry.source.path);
+    const localMcp = JSON.parse(readFileSync(join(folder, "mcp.json")))
+      .mcpServers.oliva;
+    assert.equal(localMcp.command, process.execPath);
+    assert.deepEqual(localMcp.args, args);
+    assert.deepEqual(
+      readFileSync(join(folder, "server/mcp.cjs")),
+      readFileSync(join(root, "server/mcp.cjs")),
+    );
+    const other = {
+      name: "other",
+      source: { source: "local", path: "./other" },
+    };
+    const personal = {
+      name: "personal",
+      interface: { displayName: "Meus plugins" },
+      plugins: [other],
+    };
+    writeFileSync(catalog, JSON.stringify(personal));
+    assert.equal(register().label, "Meus plugins");
+    register();
+    assert.deepEqual(load(), { ...personal, plugins: [other, firstEntry] });
+    writeFileSync(join(folder, "mcp.json"), "custom");
+    assert.equal(register().error, "conflict");
+    assert.equal(readFileSync(join(folder, "mcp.json"), "utf8"), "custom");
+    for (const body of [
+      "{",
+      JSON.stringify({ ...personal, plugins: [{ ...other, name: "oliva" }] }),
+    ]) {
+      writeFileSync(catalog, body);
+      assert.ok(register().error);
+      assert.equal(readFileSync(catalog, "utf8"), body);
+    }
     const cold = open(launch);
     await cold("initialize", { protocolVersion: "2025-11-25" });
     const { tools } = await cold("tools/list");

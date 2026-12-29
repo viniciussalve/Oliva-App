@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Resvg } from "@resvg/resvg-js";
+import { files, writePluginBundle } from "./plugin-files.mjs";
 import { load } from "js-yaml";
 import { getPath7za } from "app-builder-lib/out/toolsets/7zip.js";
 
@@ -26,15 +26,6 @@ const extracted = join(temp, "inspect");
 const zip = join(temp, "oliva.zip");
 const archive = await getPath7za();
 const read = (name) => readFileSync(join(source, name));
-const files = {
-  "plugin.json": read("plugin.json"),
-  "mcp.json": read("mcp.json"),
-  "skills/oliva-notes/SKILL.md": read("workflow.txt"),
-  "assets/oliva.png": new Resvg(readFileSync(join(pack, "oliva.svg")))
-    .render()
-    .asPng(),
-  "server/mcp.cjs": readFileSync(join(root, "desktop", "mcp.cjs")),
-};
 try {
   for (const [name, data] of Object.entries(files)) {
     const file = join(stage, name);
@@ -88,6 +79,7 @@ try {
   assert.equal(png.readUInt32BE(16), 256);
   assert.equal(png.readUInt32BE(20), 256);
   if (process.argv.includes("--test")) {
+    writePluginBundle(join(temp,"chatgpt-package.json"));
     const { exercise } = await import("../test/chatgpt-plugin.mjs");
     await exercise(extracted);
   }

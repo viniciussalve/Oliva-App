@@ -24,6 +24,7 @@ try {
           return () => {};
         },
         list: async () => [],
+        prepareChatGPT: async () => ({ label: "Meus plugins" }),
         connectChatGPT: async () => {
           notify([
             {
@@ -79,15 +80,19 @@ try {
       });
     await btn("Autorizar Codex").waitFor();
     await shot("setup");
-    await btn("Autorizar ChatGPT").click();
+    await btn("Configurar ChatGPT").click();
     await panel.getByText("Aguardando ChatGPT", { exact: true }).waitFor();
+    await panel
+      .getByText(/Meus plugins/)
+      .first()
+      .waitFor();
     assert.equal(await panel.locator("textarea,input").count(), 0);
     await shot("chatgpt");
     await p.evaluate(() => window.olivaDesktop.chatReady());
     await panel.getByText("Conectado", { exact: true }).waitFor();
     await btn("Revogar").click();
     await btn("Confirmar").click();
-    await btn("Autorizar ChatGPT").waitFor();
+    await btn("Configurar ChatGPT").waitFor();
     await btn("Autorizar Codex").click();
     await panel
       .getByText(/CLI do Codex/)

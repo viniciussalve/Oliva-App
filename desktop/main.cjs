@@ -91,6 +91,7 @@ async function start() {
     ),
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
+      additionalArguments: installed ? ["--oliva-plugin-catalog"] : [],
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -158,6 +159,14 @@ async function start() {
   });
   if (process.platform === "win32")
     bind("connectChatGPT", () => chatgpt.install());
+  if (installed) bind("prepareChatGPT", async () => {
+    const { registerPlugin } = require("./plugin-catalog.cjs");
+    return registerPlugin({
+      home: app.getPath("home"),
+      command: await runtime(),
+      bundle: path.join(__dirname,"chatgpt-package.json"),
+    });
+  });
   bind("createHttp", (name) => {
     if (typeof name !== "string" || !name.trim() || name.length > 48)
       throw Error("Nome inválido");

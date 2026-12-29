@@ -1,5 +1,10 @@
 Oliva para ChatGPT Desktop · Prévia 0.1.0
 
+Se o Oliva instalado oferecer Conectar IA > Configurar ChatGPT, use
+essa opção em vez deste kit. Reabra o ChatGPT Desktop, selecione o
+catálogo indicado e instale o Oliva. Não é necessário instalar Node.js
+separadamente nessa modalidade.
+
 Requisitos
 Windows x64, Oliva 1.0.26 ou posterior, Node.js 22 ou posterior disponível
 como node no PATH e ChatGPT Desktop com suporte a plugins locais. Use o

@@ -9,6 +9,7 @@ import {
 import { resolve, dirname, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { Resvg } from "@resvg/resvg-js";
+import { writePluginBundle } from "./plugin-files.mjs";
 import pngToIco from "png-to-ico";
 import { build, Platform, Arch } from "electron-builder";
 import { getPath7za } from "app-builder-lib/out/toolsets/7zip.js";
@@ -57,6 +58,7 @@ if (test) {
   writeFileSync(join(app, "dist/index.html"), "<title>Teste</title>");
 } else {
   console.log("Compilando a interface do Oliva para o instalador...");
+  writePluginBundle(join(app, "desktop/chatgpt-package.json"));
   execFileSync(process.execPath, ["build.mjs", "--outdir", join(app, "dist")], {
     cwd: resolve(".."),
     stdio: "inherit",
