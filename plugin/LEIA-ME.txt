@@ -1,4 +1,4 @@
-Oliva para ChatGPT Desktop · Prévia 0.1.0
+Oliva para ChatGPT Desktop · Prévia 0.1.1
 
 Se o Oliva instalado oferecer Conectar IA > Configurar ChatGPT, use
 essa opção em vez deste kit. Reabra o ChatGPT Desktop, selecione o
