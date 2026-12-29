@@ -6,6 +6,8 @@
   "scripts": {
     "build": "node build.mjs",
     "build:desktop": "node pack/build.mjs",
+    "build:plugin": "node pack/plugin.mjs",
+    "test:plugin": "node pack/plugin.mjs --test",
     "start": "node serve.mjs",
     "test": "node --test test/model.test.js test/github-updates.test.cjs",
     "test:codex": "node test/codex.cjs && node test/codex-guide.mjs",

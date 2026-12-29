@@ -1,0 +1,12 @@
+{
+  "name": "oliva-local",
+  "interface": { "displayName": "Oliva local" },
+  "plugins": [
+    {
+      "name": "oliva",
+      "source": { "source": "local", "path": "./plugins/oliva" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

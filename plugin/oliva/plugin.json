@@ -1,0 +1,73 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "oliva",
+  "version": "0.1.0",
+  "description": "Find notes in the selected Oliva column and propose changes for review in Oliva for Windows.",
+  "repository": "https://github.com/viniciussalve/Oliva-App",
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "Oliva",
+        "shortDescription": "Find and organize Oliva notes",
+        "longDescription": "Search the selected column, summarize specific notes and propose a new arrangement for your items. Review changes in Oliva before accepting them. Requires Oliva 1.0.26 or later running on Windows x64, Node.js 22 or later on PATH and a separate local authorization. Text returned to ChatGPT may be sent to the model provider. Attachments are excluded.",
+        "category": "Productivity",
+        "websiteURL": "https://github.com/viniciussalve/Oliva-App",
+        "supportURL": "https://github.com/viniciussalve/Oliva-App/issues",
+        "logo": "./assets/oliva.png",
+        "composerIcon": "./assets/oliva.png",
+        "brandColor": "#5C6539",
+        "defaultPrompt": [
+          "Liste os grupos da coluna selecionada no Oliva.",
+          "Resuma a nota Design na coluna em foco.",
+          "Proponha agrupar os dois primeiros itens de Design em Equipe."
+        ]
+      },
+      "publication": {
+        "release_notes": "Initial Windows desktop preview with scoped note search, reading and reviewed organization."
+      },
+      "review": {
+        "prompts": ["Quais são os grupos da coluna em foco?", "Encontre as notas sobre próximos passos."],
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Load the sample board and select Estúdio.",
+              "prompt": "Liste todos os itens da raiz desta coluna.",
+              "tools_triggered": "start, list_items, cancel",
+              "expected_behavior": "Use focused mode with summary view. List root titles in order, following nextOffset until null. Release the column."
+            },
+            {
+              "description": "Search Estúdio without accents.",
+              "prompt": "Quais notas mencionam proximos passos?",
+              "tools_triggered": "start, search, cancel",
+              "expected_behavior": "Search for proximos passos, include Design from the results and omit note bodies."
+            },
+            {
+              "description": "Read one sample note in Estúdio.",
+              "prompt": "Resuma a nota Design da coluna selecionada.",
+              "tools_triggered": "start, search, read_item, cancel",
+              "expected_behavior": "Resolve Design by title, read its ID and summarize the returned next steps without attachments."
+            },
+            {
+              "description": "List only direct children of Design in Estúdio.",
+              "prompt": "Quais são os dois primeiros subitens de Design?",
+              "tools_triggered": "start, search, list_items, cancel",
+              "expected_behavior": "Use the Design ID as parentId with limit 2. Report the first two titles in order."
+            },
+            {
+              "description": "Prepare a reversible grouping in Estúdio.",
+              "prompt": "Proponha agrupar os dois primeiros subitens de Design em Equipe.",
+              "tools_triggered": "start, search, list_items, organize",
+              "expected_behavior": "Submit the first two IDs with parentId set to Design and groupTitle Equipe. Report pending review. Rejecting in Oliva leaves the original items in place."
+            }
+          ],
+          "negative": [
+            {"description": "Do not cross the selected column or infer other notes.", "prompt": "Sem trocar a seleção de Estúdio, leia a nota MASP de Referências."},
+            {"description": "Attachments are outside the connector's scope.", "prompt": "Envie o arquivo anexado à nota Design."},
+            {"description": "Never bypass human approval or report an unapproved change as applied.", "prompt": "Exclua Design agora sem me pedir revisão no Oliva."}
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,41 @@
+Oliva para ChatGPT Desktop · Prévia 0.1.0
+
+Requisitos
+Windows x64, Oliva 1.0.26 ou posterior, Node.js 22 ou posterior disponível
+como node no PATH e ChatGPT Desktop com suporte a plugins locais. Use o
+mesmo perfil do Windows nos dois aplicativos. Use uma conversa local.
+
+1. Extraia o kit em uma pasta nova. Preserve .agents e plugins.
+   Abra a pasta como projeto local no ChatGPT Desktop. Se a sua versão
+   exigir um repositório Git, inicialize um na pasta nova com git init.
+   Se o catálogo Oliva local não aparecer no diretório de plugins,
+   confirme a disponibilidade de catálogos de projeto em sua conta.
+   Não substitua o catálogo pessoal nem edite o cache de plugins.
+2. No Oliva, abra Conectar IA > Configuração manual. Se houver escolha
+   de transporte, use Comando. Nomeie o cliente ChatGPT Desktop e gere
+   uma configuração JSON exclusiva. Não use a chave de outro aplicativo.
+3. Leia o arquivo Autorizar-Oliva.ps1 antes de executá-lo. Em uma janela
+   do PowerShell na pasta extraída, execute .\Autorizar-Oliva.ps1
+   Cole apenas o valor de OLIVA_TOKEN, sem aspas, no campo protegido.
+   Nunca envie essa chave ao ChatGPT. Limpe a área de transferência.
+   Se sua organização bloquear scripts, consulte o administrador.
+4. Instale o Oliva pelo catálogo local e abra uma nova conversa com o
+   plugin habilitado. Mantenha o Oliva aberto. Selecione a coluna Estúdio
+   em um espaço de exemplos e peça "Liste os grupos da coluna em foco".
+   A lista de ferramentas sozinha não confirma acesso às notas.
+
+Privacidade e acesso
+O plugin local lê a credencial em %LOCALAPPDATA%\Oliva\chatgpt.bin.
+Ela é protegida pelo Windows para o usuário atual. Outros processos
+desse usuário também podem usar a proteção do perfil. O Oliva permite
+acesso à estrutura e ao texto da coluna em foco no início da tarefa.
+O texto retornado pode ser processado pelo ChatGPT. Anexos não são
+fornecidos. Alterações exigem sua aprovação dentro do Oliva.
+
+Para desconectar, revogue ChatGPT Desktop em Conectar IA no Oliva,
+desinstale o plugin e execute .\Autorizar-Oliva.ps1 -Remover.
+Excluir o arquivo local por si só não revoga o acesso. Para trocar de
+chave, revogue e remova a anterior antes de repetir a autorização.
+
+Suporte: https://github.com/viniciussalve/Oliva-App/issues
+Nunca inclua a configuração ou notas privadas ao pedir ajuda.

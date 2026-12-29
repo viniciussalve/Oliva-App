@@ -20,6 +20,12 @@ Se a CLI não estiver disponível no PATH do Oliva, reabra o Oliva após instal�
 
 Ao confirmar **Revogar**, o Oliva encerra o acesso e tenta remover a configuração assistida do Codex. Se a entrada foi alterada ou a CLI estiver indisponível, confira o perfil manualmente. A revogação descarta um rascunho em andamento e preserva propostas já entregues para revisão.
 
+### Plugin local do ChatGPT Desktop para Windows
+
+Esta prévia usa a conexão por comando do Oliva 1.0.26 ou posterior. Requer Node.js 22 ou posterior no PATH e uma versão do ChatGPT Desktop que aceite catálogos locais. Use o kit de teste e siga [as instruções de autorização](plugin/LEIA-ME.txt). A credencial é individual e fica fora do plugin. O texto retornado pode ser enviado ao ChatGPT. Revogue o cliente no Oliva antes de apagar a chave local.
+
+Para gerar os arquivos na raiz do projeto com as dependências da raiz e de `pack` instaladas, execute `npm run test:plugin`. A pasta `pack/release/chatgpt` recebe o kit com catálogo local, o ZIP independente do plugin e as somas SHA-256. Use apenas o ZIP independente em uma futura submissão. O diretório público exige aprovação prévia para [plugins locais](https://developers.openai.com/plugins/deploy/desktop-only).
+
 ### URL local no próximo instalador
 
 Para clientes instalados no mesmo computador que aceitam **Streamable HTTP** e **Bearer token**. A versão publicada 1.0.26 ainda não contém esta opção.
