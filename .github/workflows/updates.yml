@@ -1,5 +1,9 @@
 name: Atualização assinada do Oliva
 on:
+  push:
+    branches: [main]
+    paths:
+      - instalador/Oliva-update.json
   workflow_dispatch:
 
 permissions:
@@ -11,13 +15,20 @@ concurrency:
 
 jobs:
   inspect:
-    if: github.ref == 'refs/heads/main'
+    if: github.repository == 'viniciussalve/Oliva-App' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           lfs: true
           persist-credentials: false
+      - name: Exigir assinatura local nas publicações automáticas
+        if: github.event_name == 'push'
+        run: test -s instalador/Oliva-update.json
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22
+          package-manager-cache: false
       - run: npm ci --prefix pack --ignore-scripts
       - run: node pack/inspect-update.mjs
       - run: node --test test/github-updates.test.cjs
@@ -33,8 +44,16 @@ jobs:
         with:
           lfs: true
           persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Preparar o kit do ChatGPT Desktop
+        run: |
+          npm ci --prefix pack --ignore-scripts
+          node pack/plugin.mjs
       - name: Assinar se o manifesto não veio do perfil de publicação
-        if: hashFiles('instalador/Oliva-update.json') == ''
+        if: github.event_name == 'workflow_dispatch' && hashFiles('instalador/Oliva-update.json') == ''
         env:
           OLIVA_RELEASE_KEY: ${{ secrets.OLIVA_RELEASE_KEY }}
         run: node pack/sign.cjs --installer

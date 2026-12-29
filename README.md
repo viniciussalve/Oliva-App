@@ -83,7 +83,7 @@ Ao iniciar uma tarefa, o cliente autorizado pode enviar títulos, tipos e notas 
 
 ## Atualizações e ajuda
 
-Para atualizar para a **1.0.28**, exporte um backup, feche o Oliva e execute o [instalador mais recente](https://github.com/viniciussalve/Oliva-App/releases/latest). Não é preciso desinstalar antes. Esta versão requer instalação manual, pois não inclui o manifesto assinado para atualização automática.
+Para atualizar manualmente, exporte um backup, feche o Oliva e execute o [instalador mais recente](https://github.com/viniciussalve/Oliva-App/releases/latest). Não é preciso desinstalar antes.
 
 A partir da 1.0.25, o Oliva consulta o GitHub Releases sem exigir login. Atualizações futuras com manifesto assinado são baixadas em segundo plano e instaladas na próxima abertura. Para antecipar o reinício, escolha **Meu espaço → Atualizações → Atualizar agora**. Se você já escolheu uma pasta local, selecione **Usar GitHub Releases** para mudar a origem.
 

@@ -16,9 +16,24 @@ import { getPath7za } from "app-builder-lib/out/toolsets/7zip.js";
 import { extractFile } from "@electron/asar";
 import assert from "node:assert/strict";
 import {signingKey,signedRelease} from "./sign.cjs";
+import { newer } from "../desktop/updates.cjs";
 
 process.chdir(import.meta.dirname);
 const pkg = JSON.parse(readFileSync("package.json"));
+const releaseMode = process.argv[2] === "--release";
+const lock = releaseMode && JSON.parse(readFileSync("package-lock.json"));
+if (releaseMode) {
+  const [major, minor, patch] = pkg.version.split(".").map(Number);
+  const next = process.argv[3] ?? `${major}.${minor}.${patch + 1}`;
+  assert(
+    process.argv.length <= 4 && newer(next, pkg.version) &&
+      next.split(".").every(n => String(Number(n)) === n && Number(n) <= 65535),
+    "Informe uma versão maior no formato X.Y.Z ou omita para incrementar a correção.",
+  );
+  assert.equal(lock.version, pkg.version);
+  assert.equal(lock.packages[""].version, pkg.version);
+  pkg.version = lock.version = lock.packages[""].version = next;
+}
 const test = process.argv.includes("--sample");
 const prepareOnly = process.argv.includes("--prepare-only");
 if (!prepareOnly && (process.platform !== "win32" || process.arch !== "x64")) {
@@ -158,11 +173,17 @@ for (const file of [
 }
 console.log("Conteúdo do instalador validado.");
 if (!test) {
-  const dest = resolve(process.argv[2] || "release");
+  const dest = releaseMode ? resolve("../instalador") : resolve(process.argv[2] || "release");
   mkdirSync(dest, { recursive: true });
   const release=signedRelease(version,bytes);
   copyFileSync(join(output, "Oliva-Setup.exe"), join(dest, "Oliva-Setup.exe"));
-  writeFileSync(join(dest,"Oliva-update.json"),JSON.stringify(release));
   writeFileSync(join(dest,"Oliva-Setup.exe.sha256"),release.sha256+"  Oliva-Setup.exe\n");
+  if (releaseMode) {
+    writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+    writeFileSync("package-lock.json", JSON.stringify(lock, null, 2) + "\n");
+  }
+  writeFileSync(join(dest,"Oliva-update.json"),JSON.stringify(release));
   console.log("Instalador e atualização do Oliva", version, "gerados em", dest);
+  if (releaseMode)
+    console.log("Envie pack/package.json, pack/package-lock.json e instalador juntos para a main.");
 }

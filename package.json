@@ -6,6 +6,7 @@
   "scripts": {
     "build": "node build.mjs",
     "build:desktop": "node pack/build.mjs",
+    "release:prepare": "node pack/build.mjs --release",
     "updates:key": "node pack/sign.cjs",
     "updates:sign": "node pack/inspect-update.mjs && node pack/sign.cjs --installer",
     "build:plugin": "node pack/plugin.mjs",

@@ -11,7 +11,7 @@ const tag = "v" + version;
 const dir = join(__dirname, "../instalador");
 const exe = "Oliva-Setup.exe";
 const meta = "Oliva-update.json";
-const names = [exe, exe + ".sha256", meta];
+const checksum = exe + ".sha256";
 const gh = (...args) => execFileSync("gh", args, { encoding: "utf8" }).trim();
 const api = (path) =>
   JSON.parse(
@@ -36,11 +36,14 @@ async function publish() {
     version,
     "Assinatura ou instalador inválido.",
   );
-  const sum = (name) =>
-    "sha256:" +
-    createHash("sha256")
-      .update(fs.readFileSync(join(dir, name)))
-      .digest("hex");
+  const files = new Map([exe, checksum, meta].map(name => [name, join(dir, name)]));
+  const sum = (name) => "sha256:" +
+    createHash("sha256").update(fs.readFileSync(files.get(name))).digest("hex");
+  assert.equal(
+    fs.readFileSync(files.get(checksum), "utf8").trim(),
+    sum(exe).slice(7) + "  " + exe,
+    "Soma SHA-256 incorreta.",
+  );
   const matches = (release, name) =>
     release.assets.some(
       (a) =>
@@ -73,6 +76,15 @@ async function publish() {
       false,
     );
     if (process.argv.includes("--check")) return;
+    const kit = "oliva-desktop-kit-" + require("../plugin/oliva/plugin.json").version + ".zip";
+    for (const name of [kit, kit + ".sha256"]) {
+      files.set(name, join(__dirname, "release", "chatgpt", name));
+    }
+    assert.equal(
+      fs.readFileSync(files.get(kit + ".sha256"), "utf8").trim(),
+      sum(kit).slice(7) + "  " + kit,
+      "Soma SHA-256 do kit incorreta.",
+    );
     gh(
       "release",
       "create",
@@ -84,13 +96,13 @@ async function publish() {
       "--title",
       "Oliva " + version + " para Windows x64",
       "--generate-notes",
-      ...names.map((name) => join(dir, name)),
+      ...files.values(),
     );
   }
   const published = api("releases/latest");
   assert.equal(published.tag_name, tag);
   assert(
-    matches(published, exe) && matches(published, meta),
+    [...files.keys()].every(name => matches(published, name)),
     "Falha na conferência dos anexos publicados.",
   );
   console.log(published.html_url);
