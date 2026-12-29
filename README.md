@@ -15,7 +15,7 @@ Use uma coluna para cada projeto. Dentro dela, agrupe tarefas, pessoas e materia
 2. Abra o Oliva e escolha **Usar exemplos** para explorar o quadro da imagem ou **Começar em branco** para criar o seu.
 3. Já tem um espaço salvo? Escolha **Importar backup** e selecione o arquivo JSON.
 
-O instalador da versão 1.0.26 ainda não tem assinatura digital do Windows. O sistema pode exibir um aviso. Confira a origem e a integridade do arquivo antes de executá-lo.
+O instalador da versão 1.0.27 ainda não tem assinatura digital do Windows. O sistema pode exibir um aviso. Confira a origem e a integridade do arquivo antes de executá-lo.
 
 <details>
 <summary>Como verificar o download</summary>
@@ -73,13 +73,17 @@ O JSON inclui notas e anexos sem criptografia. Guarde-o em um local privado. **I
 
 ## Integração opcional com IA
 
+No Oliva 1.0.27, abra **Conectar IA → Configurar ChatGPT**. Reabra o ChatGPT Desktop, escolha o catálogo pessoal indicado e instale o Oliva. Essa integração em prévia requer suporte a plugins locais. O instalador já inclui o plugin e o Node.js.
+
+Para clientes MCP com Streamable HTTP no mesmo computador, use **Conectar IA → Configuração manual → URL local**. Guarde o token fora das conversas e use uma autorização por aplicativo.
+
 Com a CLI do Codex instalada, abra **Conectar IA → Autorizar Codex**. Mantenha o Oliva aberto enquanto faz o pedido. Você pode revisar, aceitar ou rejeitar cada proposta.
 
 Ao iniciar uma tarefa, o cliente autorizado pode enviar títulos, tipos e notas da coluna em foco ao provedor de IA. Os anexos ficam de fora. Consulte o [guia de conexão e revogação de acesso](GUIA-IA.md) para configurar o Codex ou outro cliente MCP.
 
 ## Atualizações e ajuda
 
-Para atualizar para a **1.0.26**, exporte um backup, feche o Oliva e execute o [instalador mais recente](https://github.com/viniciussalve/Oliva-App/releases/latest). Não é preciso desinstalar antes. Esta versão requer instalação manual, pois não inclui o manifesto assinado para atualização automática.
+Para atualizar para a **1.0.27**, exporte um backup, feche o Oliva e execute o [instalador mais recente](https://github.com/viniciussalve/Oliva-App/releases/latest). Não é preciso desinstalar antes. Esta versão requer instalação manual, pois não inclui o manifesto assinado para atualização automática.
 
 A partir da 1.0.25, o Oliva consulta o GitHub Releases sem exigir login. Atualizações futuras com manifesto assinado são baixadas em segundo plano e instaladas na próxima abertura. Para antecipar o reinício, escolha **Meu espaço → Atualizações → Atualizar agora**. Se você já escolheu uma pasta local, selecione **Usar GitHub Releases** para mudar a origem.
 

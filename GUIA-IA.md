@@ -22,7 +22,7 @@ Ao confirmar **Revogar**, o Oliva encerra o acesso e tenta remover a configuraç
 
 ### Plugin local do ChatGPT Desktop para Windows
 
-Use o mesmo perfil do Windows nos dois aplicativos e uma versão do ChatGPT Desktop com suporte a catálogos pessoais. O próximo instalador do Oliva inclui o plugin e o Node.js necessário para executá-lo.
+Use o mesmo perfil do Windows nos dois aplicativos e uma versão do ChatGPT Desktop com suporte a catálogos pessoais. O instalador do Oliva 1.0.27 inclui o plugin em prévia e o Node.js necessário para executá-lo.
 
 1. No Oliva instalado, abra **Conectar IA → Configurar ChatGPT**. O Oliva coloca o plugin no catálogo pessoal e protege a chave no Windows. Se já autorizou pelo Oliva e falta o plugin, use **Adicionar plugin ao catálogo pessoal**.
 2. Reabra o ChatGPT Desktop. No diretório de plugins, escolha o catálogo indicado no Oliva e clique em **Instalar** no Oliva. Se você ainda não tinha um catálogo pessoal, procure **Oliva local**.
@@ -35,9 +35,9 @@ O Oliva 1.0.26 publicado usa a [instalação manual do kit](plugin/LEIA-ME.txt),
 
 Para gerar os arquivos na raiz do projeto com as dependências da raiz e de `pack` instaladas, execute `npm run test:plugin`. A pasta `pack/release/chatgpt` recebe o kit com catálogo local, o ZIP independente do plugin e as somas SHA-256. Use apenas o ZIP independente em uma futura submissão. O diretório público exige aprovação prévia para [plugins locais](https://developers.openai.com/plugins/deploy/desktop-only).
 
-### URL local no próximo instalador
+### URL local no Oliva 1.0.27
 
-Para clientes instalados no mesmo computador que aceitam **Streamable HTTP** e **Bearer token**. A versão publicada 1.0.26 ainda não contém esta opção.
+Para clientes instalados no mesmo computador que aceitam **Streamable HTTP** e **Bearer token**.
 
 1. Abra **Conectar IA → Configuração manual → URL local**. Informe o nome do cliente e selecione **Gerar configuração**.
 2. No cliente, escolha Streamable HTTP. Copie a **URL do servidor** e o **Token Bearer** nos campos correspondentes. Se o cliente pedir cabeçalhos, use `Authorization: Bearer <token>`. Nunca inclua o token na URL ou em uma conversa.
@@ -92,9 +92,9 @@ Selecione uma coluna e experimente um destes pedidos no cliente conectado.
 
 O resultado `pending_user_review` significa que o Oliva aguarda **Aceitar** ou **Rejeitar**. Uma proposta pendente impede novas consultas. O resumo reduz os dados enviados inicialmente, mas a autorização continua permitindo consultar o texto da coluna inteira durante a tarefa.
 
-### Clientes MCP modernos no próximo instalador
+### Clientes MCP modernos no Oliva 1.0.27
 
-O conector local em desenvolvimento aceita MCP 2026-07-28 por stdio ou Streamable HTTP. A versão 1.0.26 publicada ainda usa o fluxo anterior. Clientes por comando mantêm suas credenciais. A conexão por URL usa uma chave separada.
+O conector local aceita MCP 2026-07-28 por stdio ou Streamable HTTP. Clientes por comando mantêm suas credenciais. A conexão por URL usa uma chave separada.
 
 - Clientes modernos podem chamar `server/discover` ou usar `tools/list` diretamente. Cada requisição leva em `params._meta` os campos `io.modelcontextprotocol/protocolVersion` com o valor `2026-07-28` e `io.modelcontextprotocol/clientCapabilities` com as capacidades do cliente, por exemplo `{}`.
 - Por comando, a descoberta e a listagem funcionam mesmo com o Oliva fechado. Por URL, mantenha o Oliva aberto e autentique cada pedido. Selecione uma coluna e chame `start`. Se uma consulta perder a conexão, confira a seleção e inicie outra tarefa.
