@@ -21,7 +21,7 @@
     0 2px 6px #30351f0a;
 }
 .action-menu[data-source="column"] {
-  width: min(268px, calc(100vw - 16px));
+  width: min(256px, calc(100vw - 16px));
 }
 .menu-scroll {
   min-height: 0;

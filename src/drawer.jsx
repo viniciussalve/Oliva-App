@@ -4,7 +4,7 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 // Solução da mola criticamente amortecida. Posição em frações da largura,
 // velocidade em larguras por segundo. A animação pode mudar de destino.
 function sample(start, velocity, target, t) {
-  const w = 30,
+  const w = 18,
     displacement = start - target,
     c = velocity + w * displacement;
   const decay = Math.exp(-w * t);
@@ -35,7 +35,7 @@ export function Drawer({ children, close }) {
     const el = layer.current;
     const pane = el.lastElementChild,
       shade = el.firstElementChild;
-    const duration = target ? 240 : 300;
+    const duration = target ? 300 : 380;
     const frames = Array.from({ length: 41 }, (_, i) =>
       i === 40
         ? target

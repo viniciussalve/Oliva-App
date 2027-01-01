@@ -76,6 +76,15 @@ try {
       await button("Fechar painel").click();
       await page.locator(".detail").waitFor({ state: "detached" });
       await button("Alterar emoji da coluna Estúdio").click();
+      const bounds = await page.evaluate(() => {
+        const card = document.querySelector(".card").getBoundingClientRect();
+        const menu = document.querySelector("#action-menu").getBoundingClientRect();
+        return {
+          leftGap: Math.round(menu.left - card.left),
+          rightGap: Math.round(card.right - menu.right),
+        };
+      });
+      assert(bounds.leftGap >= 8 && bounds.rightGap >= 8, JSON.stringify(bounds));
       await page.getByRole("menuitemradio", { name: "Alvo", exact: true }).click();
       assert.equal(
         await button("Alterar emoji da coluna Estúdio").innerText(),

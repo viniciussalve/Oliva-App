@@ -34,8 +34,8 @@ export function fluidHover(event) {
     [{ transform: `translateY(${dy}px)` }, { transform: "translateY(0)" }],
     {
       pseudoElement: "::after",
-      duration: 135,
-      easing: "cubic-bezier(.2,.75,.25,1)",
+      duration: 210,
+      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
     },
   );
 }

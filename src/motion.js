@@ -1,7 +1,7 @@
 import { useRef, useLayoutEffect, useState } from "react";
 
 const motion = matchMedia("(prefers-reduced-motion: no-preference)");
-const timing = { duration: 190, easing: "cubic-bezier(.2,.75,.25,1)" };
+const timing = { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
 
 function visibleRows(added) {
   const rows = new Map();
@@ -55,7 +55,7 @@ function fadeRemoved(el, rect) {
   surface.append(ghost);
   const exit = ghost.animate(
     [{ opacity: 0.85 }, { opacity: 0, transform: "translateX(-8px)" }],
-    { duration: 140, easing: "ease-out" },
+    { duration: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
   );
   exit.onfinish = exit.oncancel = () => ghost.remove();
 }
@@ -101,7 +101,7 @@ export function useItemMotion(book, closed) {
             },
             { opacity: 1, transform: "none", backgroundColor: "transparent" },
           ],
-          { duration: 360, easing: "linear" },
+          { duration: 440, easing: "ease-out" },
         );
       }
     }
@@ -178,8 +178,8 @@ export function useBranchMotion(open, closed) {
     });
     const animation = el.animate([frame(from), frame(to)], {
       id: "branch-reveal",
-      duration: (open ? 175 : 145) * Math.min(1, Math.abs(to - from) / full),
-      easing: "cubic-bezier(.2,.75,.25,1)",
+      duration: (open ? 260 : 220) * Math.min(1, Math.abs(to - from) / full),
+      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
       fill: "both",
     });
     current.current = animation;
