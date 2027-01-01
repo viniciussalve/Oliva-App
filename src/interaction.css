@@ -64,7 +64,7 @@
   color: var(--sub);
   padding: 0;
 }
-.action-menu button:not(:disabled):is(:focus-visible, :hover) {
+.action-menu button:not(:disabled, .ai-primary):is(:focus-visible, :hover) {
   background: var(--hl);
 }
 .action-menu .danger:not(:disabled):is(:focus-visible, :hover) {

@@ -1,8 +1,19 @@
 const { contextBridge, ipcRenderer } = require("electron");
-if (process.isMainFrame)
+if (process.isMainFrame) {
+  let progress = null;
+  const subscribers = new Set();
+  ipcRenderer.on("oliva:update-progress", (_, state) => {
+    progress = state;
+    for (const callback of subscribers) callback(state);
+  });
   contextBridge.exposeInMainWorld("olivaDesktop", {
     list: () => ipcRenderer.invoke("oliva:list"),
     updates: action => ipcRenderer.invoke("oliva:updates",action),
+    onUpdateProgress: callback => {
+      callback(progress);
+      subscribers.add(callback);
+      return () => subscribers.delete(callback);
+    },
     create: (name) => ipcRenderer.invoke("oliva:create", name),
     createHttp: (name) => ipcRenderer.invoke("oliva:createHttp", name),
     connectCodex: () => ipcRenderer.invoke("oliva:connectCodex"),
@@ -33,3 +44,4 @@ if (process.isMainFrame)
       };
     },
   });
+}

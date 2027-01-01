@@ -7,7 +7,7 @@ const repo = "viniciussalve/Oliva-App";
 const metadata = "Oliva-update.json";
 const installer = "Oliva-Setup.exe";
 
-function githubUpdates(dir, current, request = fetch, launch) {
+function githubUpdates(dir, current, request = fetch, launch, progress = () => {}) {
   const folder = path.join(dir, "github-update");
   const pending = path.join(folder, "pending");
   const source = "GitHub Releases";
@@ -39,6 +39,8 @@ function githubUpdates(dir, current, request = fetch, launch) {
 
     const temp = await fs.mkdtemp(path.join(dir, "github-download-"));
     async function download(name) {
+      let lastPercent = 0;
+      if (name === installer) progress({ version, percent: 0 });
       const url = "https://github.com/" + repo + "/releases/download/" + tag + "/" + name;
       const asset = await request(url, {signal: AbortSignal.timeout(600000)});
       if (!asset.ok) throw Error("GitHub " + asset.status);
@@ -47,6 +49,13 @@ function githubUpdates(dir, current, request = fetch, launch) {
         for await (const chunk of chunks) {
           remaining -= chunk.length;
           if (remaining < 0) throw Error("Arquivo maior que o publicado");
+          if (name === installer) {
+            const percent = Math.floor(100 * (size(name) - remaining) / size(name));
+            if (percent !== lastPercent) {
+              lastPercent = percent;
+              progress({ version, percent });
+            }
+          }
           yield chunk;
         }
         if (remaining !== 0) throw Error("Download incompleto");
@@ -74,6 +83,8 @@ function githubUpdates(dir, current, request = fetch, launch) {
       result = await fetchRelease();
     } catch {
       result = { error: "Não foi possível obter a atualização do GitHub. Tente novamente mais tarde." };
+    } finally {
+      progress(null);
     }
     expires = Date.now() + (result.error ? 5 : 60) * 60000;
     last = { current, source, ...result };

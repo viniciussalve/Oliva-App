@@ -1,0 +1,161 @@
+.release-badge {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--hl);
+  color: var(--accent);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.release-badge svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.app .action-menu[data-source="update-icon"] {
+  width: min(304px, calc(100vw - 16px));
+}
+.release-menu {
+  padding: 2px;
+}
+.release-summary {
+  padding: 8px 8px 12px;
+  line-height: 1.4;
+}
+.release-heading,
+.release-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.release-heading strong {
+  display: block;
+  font-weight: 600;
+  font-size: 15px;
+}
+.release-heading small,
+.release-summary p,
+.release-notice small {
+  display: block;
+  font-size: 13px;
+  color: var(--sub);
+  margin: 2px 0 0;
+}
+.release-summary p {
+  margin-top: 10px;
+  text-wrap: pretty;
+}
+.release-heading svg,
+.release-notice svg {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.8;
+}
+.release-heading svg {
+  box-sizing: content-box;
+  padding: 8px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--hl);
+}
+.release-badge[data-error],
+.release-summary[data-error] svg {
+  color: light-dark(#98421d, #ffbc95);
+  background: light-dark(#f8e9df, #493429);
+}
+.release-progress {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.release-progress progress {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 6px;
+}
+.release-progress progress::-webkit-progress-bar {
+  border-radius: 6px;
+  background: var(--line);
+}
+.release-progress progress::-webkit-progress-value {
+  border-radius: 6px;
+  background: var(--accent);
+}
+.app .release-menu button.ai-primary {
+  width: 100%;
+  min-height: 38px;
+  background: var(--accent);
+}
+.app .release-menu button.ai-primary:focus-visible {
+  outline-offset: 2px;
+}
+.app .release-menu button.ai-primary:enabled:hover {
+  background: color-mix(in srgb, var(--accent), var(--main) 14%);
+}
+.app .release-notice {
+  gap: 11px;
+  padding: 13px 16px;
+  color: white;
+  line-height: 1.4;
+  pointer-events: none;
+}
+.release-notice small {
+  color: #e1e5d4;
+}
+.release-notice svg {
+  color: #d5e99b;
+}
+.mobile .release-badge {
+  min-width: 34px;
+  min-height: 34px;
+  justify-content: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .release-spin {
+    animation: release-turn 1.5s linear infinite;
+  }
+  .release-badge {
+    animation: release-in 0.23s ease-out;
+  }
+  .release-progress progress::-webkit-progress-value {
+    transition: width 0.15s linear;
+  }
+}
+@keyframes release-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes release-in {
+  from {
+    opacity: 0;
+    translate: 0 -3px;
+  }
+}
+.release-menu button:disabled {
+  opacity: 0.6;
+}
+@media (max-width: 1150px) {
+  .release-badge span {
+    display: none;
+  }
+  .release-badge {
+    padding: 6px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .release-badge:hover {
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+}
+.release-badge:active {
+  transform: scale(0.97);
+}

@@ -60,7 +60,11 @@ function clear() {
 async function start() {
   const dir = app.getPath("userData");
   const preference = path.join(dir,"updates-folder.txt");
-  const github = githubUpdates(dir,app.getVersion());
+  let download = null;
+  const github = githubUpdates(dir, app.getVersion(), fetch, undefined, state => {
+    download = state;
+    if (win && !win.isDestroyed()) win.webContents.send("oliva:update-progress", state);
+  });
   const installed = app.isPackaged && process.platform==="win32";
   async function source() {
     return fs.readFile(preference,"utf8").catch(e=>{
@@ -133,6 +137,7 @@ async function start() {
   }
   let updating=false;
   bind("updates",async action=>{
+    if (download) win.webContents.send("oliva:update-progress", download);
     if(updating) throw Error("Atualização em curso");
     updating=true;
     try { return await update(action) }

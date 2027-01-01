@@ -84,7 +84,8 @@ test("GitHub Releases → cache → reinício com instalador verificado", async 
     process.nextTick(() => child.emit("spawn"));
     return child;
   }
-  const client = () => githubUpdates(dir, "1.0.24", request, launch);
+  const progress = [];
+  const client = () => githubUpdates(dir, "1.0.24", request, launch, state => progress.push(state));
   assert.equal(
     (await githubUpdates(dir, version, request).refresh()).version,
     undefined,
@@ -110,7 +111,12 @@ test("GitHub Releases → cache → reinício com instalador verificado", async 
   assert.ok((await client().refresh()).error);
   assert.equal(await client().resume(), false);
   files["Oliva-Setup.exe"] = exe;
+  progress.length = 0;
   const ready = await client().refresh();
+  assert.equal(progress[0].percent, 0);
+  assert.equal(progress.at(-2).percent, 100);
+  assert.equal(progress.at(-2).version, version);
+  assert.equal(progress.at(-1), null);
   assert.equal(ready.version, version);
   await fs.writeFile(
     path.join(ready.folder, "Oliva-Setup.exe"),

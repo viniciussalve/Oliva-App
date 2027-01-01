@@ -152,7 +152,7 @@ export function ActionMenu({ title, anchor, close, children }) {
     const initial =
       menu.querySelector('button:enabled[aria-checked="true"]') ??
       menu.querySelector("button:enabled");
-    initial?.focus({ preventScroll: true });
+    (initial ?? menu).focus({ preventScroll: true });
     initial?.scrollIntoView({ block: "nearest" });
 
     function outside(event) {
@@ -229,6 +229,7 @@ export function ActionMenu({ title, anchor, close, children }) {
     <div
       ref={ref}
       id="action-menu"
+      tabIndex={-1}
       data-source={anchor.source}
       role="menu"
       className="action-menu"

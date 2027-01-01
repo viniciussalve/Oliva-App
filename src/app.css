@@ -239,26 +239,6 @@ select {
   flex: none;
   justify-content: space-between;
 }
-.release-badge {
-  display:flex;
-  align-items:center;
-  gap:6px;
-  background:var(--hl);
-  color:var(--accent);
-  border-radius:10px;
-  padding:6px 10px;
-  font-size:13px;
-  font-weight:600;
-}
-.release-badge svg {width:16px;height:16px;flex:none}
-.release-menu {padding:4px}
-.release-menu [role=status] {padding:4px 6px 12px;font-size:14px}
-.release-menu small {display:block;color:var(--sub);font-size:13px;margin-top:3px}
-.app .release-menu button.ai-primary {width:100%;min-height:34px;background:var(--accent)}
-.release-menu button:disabled {opacity:.6}
-@media(max-width:1150px){.release-badge span{display:none}.release-badge{padding:6px}}
-@media(hover:hover) and (pointer:fine){.release-badge:hover{box-shadow:inset 0 0 0 1px currentColor}}
-.release-badge:active{transform:scale(.97)}
 .identity {
   gap: 8px;
   flex: none;

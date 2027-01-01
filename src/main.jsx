@@ -5,6 +5,7 @@ import { watchVerticalScroll } from "./vertical-scroll";
 import {useAgent,AgentColumn,AgentButton,AgentGuide} from './agent';
 import {attachBoardScroll, leading, position as boardPosition} from "./board-scroll";
 import { ItemTabs } from "./item-tabs";
+import { ReleaseBadge, ReleaseNotice, ReleaseSummary } from "./release";
 import { ColumnTemplates } from "./templates";
 import { uid, structure, materialize, editNote } from "./model";
 import { RectangleStackIcon, FunnelIcon } from "@heroicons/react/24/outline";
@@ -93,6 +94,7 @@ import {
 } from "./ui";
 import "./app.css";
 import "./interaction.css";
+import "./release.css";
 import { smoothCorners } from "./corners";
 import "./corners.css";
 import "./feedback.css";
@@ -1041,18 +1043,13 @@ function App({ initial, showSpaces, sessionHistory }) {
           status!=="Salvo" ? (failed ? "Há alterações sem salvar." : "Salvando…") : "";
         return <ActionMenu title="Atualizações" anchor={modal.anchor} close={()=>{if(!running.current || !installing)finish()}}>
           <div className="release-menu">
-            <div role="status">
-              <strong>Oliva {release?.version || release?.current}</strong>
-              {release?.source && <small>{release.source}</small>}
-              <small>{installing ? "Atualizando…" : installError || (checking ? "Verificando atualizações…" :
-                release?.version ? reason || (release.automatic ? "Instalação automática ao abrir o Oliva novamente." : "O app vai reiniciar.") :
-                release?.error || "Nenhuma atualização disponível.")}</small>
-            </div>
-            {release?.version && <button role="menuitem" className="ai-primary" disabled={!!reason || installing || checking} onClick={updateNow}>
-              <ArrowDownTrayIcon/>{installing ? "Instalando…" : "Atualizar agora"}
+            <ReleaseSummary {...{release, checking, installing, installError, reason}} />
+            {release?.version && !checking && <button role="menuitem" className="ai-primary" disabled={!!reason || installing} onClick={updateNow}>
+              <ArrowPathIcon/>{installing ? "Reiniciando…" : installError ? "Tentar novamente" : "Atualizar agora"}
             </button>}
             {!installing && <>
-              <Choice role="menuitem" icon={ArrowPathIcon} disabled={checking} action={()=>{setInstallError("");checkRelease("refresh")}}>Verificar agora</Choice>
+              <hr/>
+              <Choice role="menuitem" icon={ArrowPathIcon} disabled={checking} action={()=>{setInstallError("");checkRelease("refresh")}}>{release?.error ? "Tentar novamente" : "Verificar agora"}</Choice>
               {release?.source==="Pasta local" && <Choice role="menuitem" icon={ArrowDownTrayIcon} disabled={checking} action={()=>{setInstallError("");checkRelease("github")}}>Usar GitHub Releases</Choice>}
               <Choice role="menuitem" icon={ViewColumnsIcon} disabled={checking} action={()=>{setInstallError("");checkRelease("choose")}}>Escolher pasta</Choice>
             </>}
@@ -1604,9 +1601,7 @@ function App({ initial, showSpaces, sessionHistory }) {
                 <span>{title}</span>
                 <ChevronDownIcon />
               </button>
-              {release?.version && <button className="release-badge" aria-label="Atualização disponível" aria-haspopup="menu" aria-expanded={modal?.kind==="updates"} title={"Oliva "+release.version+" disponível"} onClick={modal?.kind==="updates"?finish:openUpdates}>
-                <ArrowDownTrayIcon/><span>Atualizar</span>
-              </button>}
+              {updates && <ReleaseBadge release={release} open={modal?.kind==="updates"} onClick={modal?.kind==="updates"?finish:openUpdates}/>}
             </div>
             <div className="actions">
               {!mobile && (
@@ -2001,6 +1996,7 @@ function App({ initial, showSpaces, sessionHistory }) {
       {modal && (
         <React.Fragment key={modal.kind}>{renderModal()}</React.Fragment>
       )}
+      {updates && <ReleaseNotice release={release} hidden={!!(toast || modal || failed || installing || (mobile && panelOpen))}/>}
       {toast && !modal && (
         <div ref={smoothCorners} className="toast" role="status">
           {toast.message}
