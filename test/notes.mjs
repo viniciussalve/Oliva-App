@@ -21,14 +21,11 @@ try {
     else await item.dblclick();
     const editor = p.locator(".ProseMirror");
     await editor.click();
-    await p.keyboard.insertText("Minha primeira nota");
-    await p.getByText("3 palavras", {exact:true}).waitFor();
-    await button("Ferramentas da nota").click();
-    await button("Negrito").click();
-    await p.keyboard.insertText(" aqui");
-    await editor.locator("strong").waitFor();
+    await p.keyboard.insertText("Minha primeira nota aqui");
+    assert.equal(await p.locator(".note-footer").count(), 0);
     await p.keyboard.press("Control+Shift+ArrowLeft");
-    await p.getByText("1 de 4 palavras", {exact:true}).waitFor();
+    await button("Negrito").click();
+    await editor.locator("strong").filter({ hasText: "aqui" }).waitFor();
     await editor.evaluate(el => {
       const clipboardData = new DataTransfer();
       clipboardData.setData("text/plain", "https://example.org/");

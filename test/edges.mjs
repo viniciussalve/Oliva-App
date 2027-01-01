@@ -1,7 +1,7 @@
-import { chromium } from "playwright-core";
+import { launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { checkVisibleIcons } from "./icons.mjs";
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+const browser = await launchChromium();
 try {
   for (const width of [1158, 800, 1550, 1920]) {
     const p = await browser.newPage({
@@ -71,7 +71,7 @@ try {
           .locator(".avatar")
           .first()
           .evaluate((el) => getComputedStyle(el).backgroundColor),
-        "rgb(114, 114, 114)",
+        "rgb(235, 238, 220)",
       );
     }
     if (width === 1920) {

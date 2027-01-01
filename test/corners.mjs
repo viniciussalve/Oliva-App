@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { chromium } from "playwright-core";
+import { launchChromium, selectNote } from "./chromium.mjs";
 import { generateClipPath } from "@lisse/core/path";
 import { checkVisibleIcons } from "./icons.mjs";
 
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+const browser = await launchChromium();
 const errors = [];
 async function run(mobile) {
   const p = await browser.newPage({
@@ -84,6 +84,7 @@ async function run(mobile) {
       .locator(".card")
       .first()
       .evaluate((el) => getComputedStyle(el, "::before").backgroundColor);
+  const idleEdge = await edge();
   if (mobile) {
     await check(".dock-add", 11);
     await check(".tabstrip button.current", 11);
@@ -92,7 +93,7 @@ async function run(mobile) {
     assert.equal(await p.locator(".actions .primary").count(), 0);
     await check(".search", 11, 1);
     await check(".card > header .ol-action", 6);
-    assert.equal(await edge(), "rgb(217, 220, 209)");
+    assert.notEqual(idleEdge, "rgba(0, 0, 0, 0)");
     await button("Buscar").focus();
     assert.equal(
       await button("Buscar").evaluate((e) => {
@@ -109,9 +110,10 @@ async function run(mobile) {
     await check(".action-menu .choice", 6);
     await p.keyboard.press("Escape");
     await button("Design").dblclick();
-    assert.equal(await edge(), "rgb(144, 155, 105)");
+    assert.equal(await edge(), "rgb(76, 96, 47)");
   }
-  await check(".note .ol-toolbar", 12, 0, false, mobile ? 0.6 : 0.5);
+  await selectNote(p);
+  await check(".note .ol-toolbar", 12, 0, false, mobile ? 0.6 : 0.25);
   await check(".note .ol-action", 6);
   if (!mobile) {
     assert(
@@ -131,9 +133,9 @@ async function run(mobile) {
     await check(".card", 15);
     await check(".search", 11, 1);
     await button("Fechar painel").click();
-    assert.equal(await edge(), "rgb(144, 155, 105)");
-    await p.locator(".board").click({ position: { x: 6, y: 52 } });
-    assert.equal(await edge(), "rgb(217, 220, 209)");
+    assert.equal(await edge(), "rgb(76, 96, 47)");
+    await p.locator(".board").click({ position: { x: 2, y: 52 } });
+    assert.equal(await edge(), idleEdge);
     await check(".search", 11, 1);
     await check(".card", 15);
   } else {

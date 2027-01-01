@@ -83,6 +83,7 @@ import {
   IconButton,
   Mark,
   Symbol,
+  ColumnEmojiPicker,
   Choice,
   ActionMenu,
   Sheet,
@@ -97,6 +98,8 @@ import { smoothCorners } from "./corners";
 import "./corners.css";
 import "./feedback.css";
 import "./item-panel.css";
+import "./fluid.css";
+import { fluidHover } from "./fluid-hover";
 
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
 function applyTheme(dark) {
@@ -949,6 +952,15 @@ function App({ initial, showSpaces, sessionHistory }) {
       map.get(id).item.type = t;
     });
   }
+  function selectEmoji(id, emoji) {
+    const value = emoji.trim();
+    change((map) => {
+      const col = map.get(id)?.item;
+      if (!col) return;
+      if (value) col.emoji = value;
+      else delete col.emoji;
+    });
+  }
   function createType(t) {
     const { id } = modal;
     change((map, b) => {
@@ -1031,11 +1043,22 @@ function App({ initial, showSpaces, sessionHistory }) {
       />
     );
     switch (modal.kind) {
-      case "welcome": return <Sheet title="Boas-vindas ao Oliva" close={finish}>
-        <p className="ai-copy">Se você já usa o Oliva no navegador, abra Meu espaço e escolha Exportar backup. Importe o arquivo aqui para trazer suas colunas, notas e modelos.</p>
-        <button className="ai-primary" onClick={()=>upload.current.click()}><ArrowUpTrayIcon/>Importar backup</button>
-        <div className="inline"><button className="bare" onClick={finish}>Usar exemplos</button><button className="bare" onClick={()=>replace({...book,cols:[column("Minha coluna")]})}>Começar em branco</button></div>
-      </Sheet>;
+      case "welcome":
+        return (
+          <Sheet kind="welcome" title="Boas-vindas ao Oliva" close={finish}>
+            <p>Organize projetos e notas em colunas. Tudo fica salvo neste dispositivo.</p>
+            <button className="confirm" onClick={finish}>
+              <ViewColumnsIcon />Usar exemplos
+            </button>
+            <button className="bare" onClick={() => replace({...book, cols: [column("Minha coluna")]})}>
+              <PlusIcon />Começar em branco
+            </button>
+            <p className="muted">Já usa o Oliva no navegador? Em Meu espaço, escolha Exportar backup e importe o arquivo aqui.</p>
+            <button className="bare" onClick={() => upload.current.click()}>
+              <ArrowUpTrayIcon />Importar backup
+            </button>
+          </Sheet>
+        );
       case "updates": {
         const reason = job ? "Conclua a tarefa de IA." : preview || editingColumn ? "Conclua a edição." :
           status!=="Salvo" ? (failed ? "Há alterações sem salvar." : "Salvando…") : "";
@@ -1446,6 +1469,19 @@ function App({ initial, showSpaces, sessionHistory }) {
           </Sheet>
         );
       }
+      case "colEmoji":
+        return (
+          <ActionMenu
+            title={"Emoji · " + target.title}
+            close={finish}
+            anchor={modal.anchor}
+          >
+            <ColumnEmojiPicker
+              current={target.emoji || ""}
+              onSelect={(emoji) => selectEmoji(id, emoji)}
+            />
+          </ActionMenu>
+        );
       case "type":
         return (
           <ActionMenu title="Tipo do item" close={finish} anchor={modal.anchor}>
@@ -1525,8 +1561,37 @@ function App({ initial, showSpaces, sessionHistory }) {
       <span>{status === "Salvando" && !slowSave ? "" : status}</span>
     </span>
   );
+  const boardActions = !panelOpen && !modal && (
+    <>
+      <AgentButton
+        mobile={mobile}
+        buttonRef={aiButton}
+        agent={agent}
+        onClick={() => {
+          batch.clear();
+          setGallery("ai");
+        }}
+      />
+      <button
+        type="button"
+        className="return-models"
+        ref={launchButton}
+        title="Nova coluna"
+        aria-label="Nova coluna"
+        aria-haspopup="dialog"
+        onClick={() => {
+          batch.clear();
+          setGallery(true);
+        }}
+      >
+        <PlusIcon />
+        <span>{mobile ? "Nova" : "Nova coluna"}</span>
+      </button>
+    </>
+  );
   return (
     <div
+      onPointerOverCapture={fluidHover}
       onMouseDownCapture={panVertical}
       data-status={status}
       data-writing={writing || undefined}
@@ -1681,7 +1746,7 @@ function App({ initial, showSpaces, sessionHistory }) {
           <input type="range" className="board-slider" aria-label="Rolagem horizontal do quadro" min="0" defaultValue="0" />
         )}
         {mobile ? (
-          <nav className="dock">
+          <nav className="dock" aria-label="Ações do quadro">
             <button onClick={() => dialog({ kind: "columns" })}>
               <ViewColumnsIcon />
               Colunas
@@ -1699,29 +1764,14 @@ function App({ initial, showSpaces, sessionHistory }) {
               <MagnifyingGlassIcon />
               Buscar
             </button>
+            {boardActions}
           </nav>
         ) : null}
       </div>
       {!mobile && !panelOpen && !modal && visibleCols.length > 1 && (
         <BoardNavigation canvas={canvas} count={visibleCols.length} />
       )}
-      {!panelOpen && !modal && <AgentButton buttonRef={aiButton} agent={agent} onClick={()=>{batch.clear();setGallery('ai')}}/>}
-      {!panelOpen && !modal && (
-        <button
-          type="button"
-          className="return-models"
-          ref={launchButton}
-          title="Nova coluna"
-          aria-label="Nova coluna"
-          aria-haspopup="dialog"
-          onClick={() => {
-            batch.clear();
-            setGallery(true);
-          }}
-        >
-          <PlusIcon />
-        </button>
-      )}
+      {!mobile && boardActions}
       <Drawer close={dismiss}>
         {gallery==='ai'? <AgentGuide panel={panel} close={closeTemplates} agent={agent}/>:gallery ? (
           <aside

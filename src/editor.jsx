@@ -1,6 +1,6 @@
 import { Reference } from "./reference";
 import { fold, webURL } from "./model";
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { Editor, Extension, getSchema } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
@@ -166,18 +166,6 @@ function fileData(file) {
     reader.readAsDataURL(file);
   });
 }
-function wordCount(doc, from = 0, to = doc.content.size) {
-  return doc.textBetween(from, to, " ", " ").match(/\S+/gu)?.length || 0;
-}
-const counts = new WeakMap();
-function documentWords(doc) {
-  let total = 0;
-  doc.forEach(block => {
-    if (!counts.has(block)) counts.set(block, wordCount(block));
-    total += counts.get(block);
-  });
-  return total;
-}
 
 const quickCommands = [
   ["Título", H2Icon, "cabecalho", c => c.setHeading({level: 2})],
@@ -307,6 +295,11 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify, cursors }) {
           spellcheck: "true",
         },
         handleDOMEvents: {
+          // Menus and formatting handle Escape in capture. Let any remaining
+          // Escape reach the panel before ProseMirror marks it as prevented.
+          keydown(view, event) {
+            return event.key === "Escape" && !event.isComposing && !view.composing;
+          },
           beforeinput(view, event) {
             if (event.inputType !== "insertText" || event.isComposing ||
                 !view.state.selection.$from.parent.type.spec.code || !event.data?.includes("\n")) return false;
@@ -396,7 +389,6 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify, cursors }) {
   }, [item.id]);
   const ed = editor.current;
   const doc = ed?.state.doc;
-  const total = useMemo(() => doc ? documentWords(doc) : 0, [doc]);
   const empty = ed?.isEmpty && doc.childCount === 1 && doc.firstChild.type.name === "paragraph";
   const selection = ed?.state.selection;
   const hasText = focused && selection && !selection.empty &&
@@ -434,7 +426,6 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify, cursors }) {
       input.removeAttribute("aria-activedescendant");
     };
   },[ed,open,slash]);
-  const selected = hasText ? wordCount(doc, selection.from, selection.to) : 0;
   useLayoutEffect(()=>{
     if ((!visible && !open) || !ed) {
       showMore(false);
@@ -526,6 +517,7 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify, cursors }) {
           e.stopPropagation();
           e.preventDefault();
           setManual(false);
+          ed.view.focus();
           ed.chain().focus().setTextSelection(ed.state.selection.to).run();
         }
       }}>
@@ -580,21 +572,11 @@ export function NoteEditor({ item, onEdit, onFile, dialog, notify, cursors }) {
       />
       <div ref={root} onPointerDown={()=>setManual(false)} onInput={()=>setManual(false)}
         className={"rich" + (empty ? " empty" : "")} />
-      {ed && !empty && <div className="note-footer">
-        {inCode ? <ActionButton label="Sair do bloco de código" variant="quiet"
+      {ed && !empty && inCode && <div className="note-footer">
+        <ActionButton label="Sair do bloco de código" variant="quiet"
           title="Sair do bloco de código (Ctrl+Enter)" icon={ArrowTurnDownLeftIcon}
           onMouseDown={e=>e.preventDefault()}
-          onClick={()=>ed.chain().focus().exitCode().run()}/> :
-        <ActionButton label="Ferramentas da nota" variant="quiet"
-          aria-expanded={!!visible} aria-keyshortcuts="Alt+F10"
-          title="Ferramentas da nota (Alt+F10)"
-          onMouseDown={e=>e.preventDefault()}
-          onClick={()=>{
-            if (hasText) ed.chain().focus().setTextSelection(selection.to).run();
-            else ed.chain().focus().run();
-            setManual(!visible);
-          }}>Aa</ActionButton>}
-        {!open && total > 0 && <span>{selected > 0 && selected + " de "}{total} {total === 1 ? "palavra" : "palavras"}</span>}
+          onClick={()=>ed.chain().focus().exitCode().run()}/>
       </div>}
       {item.files.map((f, i) => (
         <div key={i} className="attachment">

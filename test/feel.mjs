@@ -1,7 +1,7 @@
-import { chromium } from "playwright-core";
+import { launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { checkVisibleIcons } from "./icons.mjs";
-const b = await chromium.launch({ channel: "msedge", headless: true });
+const b = await launchChromium();
 try {
   const p = await b.newPage({
     viewport: { width: 1158, height: 947 },
@@ -61,7 +61,8 @@ try {
         ),
       [a, b],
     );
-  assert.equal(await gap(".ol-toolbar", ".ProseMirror"), 28);
+  assert.equal(await p.locator(".ol-toolbar").count(), 0);
+  assert.equal(await gap(".who", ".note"), 20);
   await btn("Próximo item").click();
   assert.equal(await field.inputValue(), "Novo site");
   await btn("Item anterior").click();
@@ -73,7 +74,7 @@ try {
   assert.equal(await field.inputValue(), "Novo site");
   await settle();
   await checkVisibleIcons(p);
-  assert.equal(await gap(".ProseMirror", ".structure"), 28);
+  assert.equal(await gap(".note", ".structure"), 28);
   await shot("navigation");
   const pane = p.locator(".detail");
   const pos = async () => (await pane.boundingBox()).x;

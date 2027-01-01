@@ -1,7 +1,7 @@
-import { chromium } from "playwright-core";
+import { launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { checkVisibleIcons } from "./icons.mjs";
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+const browser = await launchChromium();
 try {
   for (const width of [1158, 390]) {
     const p = await browser.newPage({
@@ -25,7 +25,8 @@ try {
     await btn("Opções do espaço").waitFor();
     if (width === 1158) {
       assert.equal(await scheme(), "light");
-      await checkTone(".entry .symbol", "rgb(115, 115, 115)");
+      await checkTone(".entry:not(:has(> .expand)) .symbol", "rgb(115, 115, 115)");
+      await checkTone(".entry:has(> .expand) .symbol", "rgb(76, 96, 47)");
       await btn("Buscar").click();
       await checkTone(".search-sheet .choice .symbol", "rgb(115, 115, 115)");
       await p.keyboard.press("Escape");
@@ -43,9 +44,10 @@ try {
       assert.equal(await btn("Entrevistas").count(), 1);
       await p.mouse.move(15, 10);
       await p.waitForTimeout(300);
-      await checkTone(".entry .symbol", darkIcon);
-      await checkTone(".avatar", "rgb(255, 255, 255)");
-      assert.equal(await p.locator(".avatar").first().evaluate(el => getComputedStyle(el).backgroundColor), "rgb(72, 72, 72)");
+      await checkTone(".entry:not(:has(> .expand)) .symbol", darkIcon);
+      await checkTone(".entry:has(> .expand) .symbol", "rgb(192, 209, 143)");
+      await checkTone(".avatar", "rgb(192, 209, 143)");
+      assert.equal(await p.locator(".avatar").first().evaluate(el => getComputedStyle(el).backgroundColor), "rgb(58, 66, 46)");
       await shot("dark-board");
       await btn("Buscar").click();
       await checkTone(".search-sheet .choice .symbol", darkIcon);

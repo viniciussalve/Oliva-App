@@ -1,7 +1,7 @@
-import { chromium } from "playwright-core";
+import { launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { checkVisibleIcons } from "./icons.mjs";
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+const browser = await launchChromium();
 try {
   for (const width of [320, 1158, 840]) {
     const p = await browser.newPage({
@@ -41,8 +41,8 @@ try {
     if (width === 320) {
       const plus = await b("Nova coluna").boundingBox(),
         dock = await p.locator(".dock").boundingBox();
-      assert.ok(plus.y + plus.height < dock.y);
-      await shot("floating-320");
+      assert.ok(plus.y >= dock.y && plus.y + plus.height <= dock.y + dock.height);
+      await shot("dock-320");
     }
     await b("Nova coluna").click();
     await p.locator(".template-drawer").waitFor();

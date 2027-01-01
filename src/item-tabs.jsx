@@ -178,7 +178,14 @@ export function ItemTabs({
     );
   }
   return (
-    <div className="item-tabs">
+    // Close controls sit beside each tab visually, but belong to the outer
+    // group in the accessibility tree. Delete closes the keyboard-focused tab.
+    <div
+      className="item-tabs"
+      role="group"
+      aria-label="Abas"
+      aria-owns={ids.map((id) => "close-" + id).join(" ")}
+    >
       <div role="tablist" aria-label="Itens abertos" ref={strip}>
         {ids.map((id, i) => {
           const entry = index.get(id),
@@ -200,6 +207,7 @@ export function ItemTabs({
             >
               <button
                 role="tab"
+                aria-keyshortcuts="Delete"
                 id={"open-" + id}
                 aria-selected={active}
                 aria-controls={active ? "current-item" : undefined}
@@ -226,6 +234,7 @@ export function ItemTabs({
                 {title}
               </button>
               <button
+                id={"close-" + id}
                 aria-label={"Fechar aba " + title}
                 title="Fechar aba"
                 tabIndex={-1}
