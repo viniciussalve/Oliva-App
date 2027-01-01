@@ -60,7 +60,24 @@ try {
           .getAnimations()
           .some((a) => a.effect.pseudoElement === "::after"),
       );
-      assert.equal(moving, !reduce);
+      assert.equal(moving, false);
+      const beforeSelect = await button("Marina Lopes").evaluate((el) => {
+        const span = el.querySelector("span");
+        return {
+          weight: getComputedStyle(el).fontWeight,
+          width: span.getBoundingClientRect().width,
+        };
+      });
+      await button("Marina Lopes").click();
+      const afterSelect = await button("Marina Lopes").evaluate((el) => {
+        const span = el.querySelector("span");
+        return {
+          weight: getComputedStyle(el).fontWeight,
+          width: span.getBoundingClientRect().width,
+        };
+      });
+      assert.equal(afterSelect.weight, beforeSelect.weight);
+      assert.equal(afterSelect.width, beforeSelect.width);
       await button("Design").dblclick();
     }
     await page.getByRole("tab", { name: "Design" }).waitFor();

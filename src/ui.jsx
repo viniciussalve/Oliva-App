@@ -211,11 +211,8 @@ export function ActionMenu({ title, anchor, close, children }) {
         menu.after(fading);
         fading.firstElementChild.scrollTop = menu.firstElementChild.scrollTop;
         const exit = fading.animate(
-          [
-            { opacity: 1, transform: "translateY(0) scale(1)" },
-            { opacity: 0, transform: "translateY(-3px) scale(0.975)" },
-          ],
-          { duration: 160, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+          [{ opacity: 1 }, { opacity: 0, transform: "scale(0.98)" }],
+          { duration: 100, easing: "ease-out" },
         );
         exit.onfinish = exit.oncancel = () => fading.remove();
       }

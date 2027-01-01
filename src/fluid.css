@@ -98,9 +98,9 @@
   line-height: 1;
   cursor: pointer;
   transition:
-    background-color 180ms ease-out,
-    color 180ms ease-out,
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    background-color 120ms ease-out,
+    color 120ms ease-out,
+    transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .card > header .col-emoji.empty {
   opacity: 0.72;
@@ -186,9 +186,9 @@
   line-height: 1;
   cursor: pointer;
   transition:
-    background-color 180ms ease-out,
-    border-color 180ms ease-out,
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    background-color 120ms ease-out,
+    border-color 120ms ease-out,
+    transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .emoji-option:hover {
   background: var(--soft);
@@ -241,8 +241,7 @@
 .desktop .sheet-scroll {
   font: var(--body);
 }
-.desktop .entry:is(.chosen, :has(> .expand)) .node-name,
-.desktop .choice[aria-checked="true"] {
+.desktop .entry:has(> .expand) .node-name {
   font-weight: 550;
 }
 .app .ol-action.quiet {
@@ -378,36 +377,10 @@
     min-height: 44px;
   }
 }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .app
-    .tree
-    .entry[data-node]:hover:not(
-      .chosen,
-      [data-drop],
-      [data-menu-open],
-      :active,
-      :has(.guide-hit:hover)
-    ),
-  .app
-    button.choice:enabled:hover:not(
-      .danger,
-      :active,
-      :focus-visible,
-      [aria-checked="true"],
-      [aria-selected="true"]
-    ) {
-    isolation: isolate;
-    position: relative;
-    background: transparent;
-    &::after {
-      position: absolute;
-      content: "";
-      pointer-events: none;
-      inset: 0;
-      z-index: -1;
-      border-radius: inherit;
-      background: var(--soft);
-    }
+@media (hover: hover) {
+  .desktop .entry:not(.chosen, [data-drop], [data-menu-open]):hover:not(:has(> .guide-hit:hover)),
+  .app button.choice:enabled:hover:not(.danger, :active, [aria-checked="true"], [aria-selected="true"]) {
+    background: var(--soft);
   }
 }
 .mobile .dock {
