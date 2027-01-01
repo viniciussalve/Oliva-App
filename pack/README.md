@@ -33,6 +33,8 @@ O fluxo **Atualização assinada do Oliva** inicia quando uma mudança em `insta
 
 ### Próxima versão
 
+Se a versão já foi incrementada em `pack/package.json` e no lockfile, use `npm.cmd run build:desktop -- ../instalador` no Windows para gerar os arquivos assinados com esse número. O atalho e `release:prepare` avançam o número novamente.
+
 Para criar o atalho **Oliva - Preparar próxima versão** na área de trabalho, execute `npm.cmd run release:shortcut` uma vez no Windows. O atalho usa a cópia local do projeto e o Node.js que o criou. Mantenha a pasta atualizada. Se mudar de pasta, exclua o atalho antigo e crie outro.
 
 Abra o atalho e confira a versão, a pasta e a branch antes de confirmar. Ao terminar, ele confere a assinatura e abre a pasta `instalador`. Cancelar mantém a versão atual. O atalho não faz commit, push nem publicação.
