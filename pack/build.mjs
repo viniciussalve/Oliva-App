@@ -6,13 +6,16 @@ import {
   readdirSync,
   mkdtempSync,
 } from "node:fs";
-import { resolve, dirname, join } from "node:path";
+import { createHash } from "node:crypto";
+import { resolve, dirname, join, basename } from "node:path";
 import { execFileSync } from "node:child_process";
 import { Resvg } from "@resvg/resvg-js";
 import { writePluginBundle } from "./plugin-files.mjs";
 import pngToIco from "png-to-ico";
 import { build, Platform, Arch } from "electron-builder";
 import { getPath7za } from "app-builder-lib/out/toolsets/7zip.js";
+import { UninstallerReader } from "app-builder-lib/out/targets/nsis/nsisUtil.js";
+import { WineVmManager } from "app-builder-lib/out/vm/WineVm.js";
 import { extractFile } from "@electron/asar";
 import assert from "node:assert/strict";
 import {signingKey,signedRelease} from "./sign.cjs";
@@ -36,12 +39,14 @@ if (releaseMode) {
 }
 const test = process.argv.includes("--sample");
 const prepareOnly = process.argv.includes("--prepare-only");
-if (!prepareOnly && (process.platform !== "win32" || process.arch !== "x64")) {
+const unsigned = process.argv.includes("--unsigned");
+const nativeWin64 = process.platform === "win32" && process.arch === "x64";
+if (!prepareOnly && !nativeWin64 && !(unsigned && process.env.NODE_WIN_EXE)) {
   throw new Error(
-    "Use Node.js para Windows x64 para gerar o instalador. Para preparar apenas o app, use --prepare-only.",
+    "Use Node.js para Windows x64 para gerar o instalador. Para preparar apenas o app, use --prepare-only (ou --unsigned com NODE_WIN_EXE no Linux).",
   );
 }
-if (!test && !prepareOnly) signingKey();
+if (!test && !prepareOnly && !unsigned) signingKey();
 const temp = resolve(".build");
 mkdirSync(temp, { recursive: true });
 const dir = mkdtempSync(join(temp, test ? "sample-" : "app-"));
@@ -89,15 +94,19 @@ if (prepareOnly) {
   console.log("App preparado em", app);
   process.exit(0);
 }
+const nodeWinExe = nativeWin64 ? process.execPath : resolve(process.env.NODE_WIN_EXE);
+assert.equal(readFileSync(nodeWinExe).subarray(0, 2).toString("ascii"), "MZ", "NODE_WIN_EXE precisa ser um executável Windows válido.");
 copyFileSync(join(app, "desktop/mcp.cjs"), join(bridge, "mcp.cjs"));
-copyFileSync(process.execPath, join(bridge, "node.exe"));
+copyFileSync(nodeWinExe, join(bridge, "node.exe"));
 copyFileSync(
-  process.env.NODE_LICENSE || join(dirname(process.execPath), "LICENSE"),
+  process.env.NODE_LICENSE || join(dirname(nodeWinExe), "LICENSE"),
   join(bridge, "LICENSE-node.txt"),
 );
-execFileSync(process.execPath, ["node_modules/electron/install.js"], {
-  stdio: "inherit",
-});
+if (nativeWin64) {
+  execFileSync(process.execPath, ["node_modules/electron/install.js"], {
+    stdio: "inherit",
+  });
+}
 const output = join(dir, "release");
 process.env.ELECTRON_BUILDER_COMPRESSION_LEVEL ??= "1";
 const appId = test
@@ -106,6 +115,16 @@ const appId = test
       /setAppUserModelId\(\s*["']([\w.-]+)["']/,
     )?.[1];
 assert(appId, "Defina o ID do aplicativo em main.cjs");
+if (!nativeWin64 && unsigned) {
+  WineVmManager.prototype.exec = async function (file) {
+    const uninstallerPath = join(
+      dirname(file),
+      `${basename(file, "exe")}__uninstaller.exe`,
+    );
+    await UninstallerReader.exec(file, uninstallerPath);
+    return "";
+  };
+}
 await build({
   targets: Platform.WINDOWS.createTarget(["nsis"], Arch.x64),
   publish: "never",
@@ -113,7 +132,7 @@ await build({
     directories: { app, output },
     appId,
     productName: "Oliva",
-    electronDist: resolve("node_modules/electron/dist"),
+    ...(nativeWin64 ? { electronDist: resolve("node_modules/electron/dist") } : {}),
     electronVersion: pkg.devDependencies.electron,
     npmRebuild: false,
     extraResources: [{ from: bridge, to: "bridge" }],
@@ -173,17 +192,24 @@ for (const file of [
 }
 console.log("Conteúdo do instalador validado.");
 if (!test) {
-  const dest = releaseMode ? resolve("../instalador") : resolve(process.argv[2] || "release");
+  const customDest = process.argv.slice(2).find((a) => !a.startsWith("--"));
+  const dest = releaseMode ? resolve("../instalador") : resolve(customDest || "release");
   mkdirSync(dest, { recursive: true });
-  const release=signedRelease(version,bytes);
   copyFileSync(join(output, "Oliva-Setup.exe"), join(dest, "Oliva-Setup.exe"));
-  writeFileSync(join(dest,"Oliva-Setup.exe.sha256"),release.sha256+"  Oliva-Setup.exe\n");
-  if (releaseMode) {
-    writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
-    writeFileSync("package-lock.json", JSON.stringify(lock, null, 2) + "\n");
+  if (unsigned) {
+    const sha256 = createHash("sha256").update(bytes).digest("hex");
+    writeFileSync(join(dest, "Oliva-Setup.exe.sha256"), sha256 + "  Oliva-Setup.exe\n");
+    console.log("Instalador sem assinatura do Oliva", version, "gerado em", dest);
+  } else {
+    const release=signedRelease(version,bytes);
+    writeFileSync(join(dest,"Oliva-Setup.exe.sha256"),release.sha256+"  Oliva-Setup.exe\n");
+    if (releaseMode) {
+      writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+      writeFileSync("package-lock.json", JSON.stringify(lock, null, 2) + "\n");
+    }
+    writeFileSync(join(dest,"Oliva-update.json"),JSON.stringify(release));
+    console.log("Instalador e atualização do Oliva", version, "gerados em", dest);
+    if (releaseMode)
+      console.log("Envie pack/package.json, pack/package-lock.json e instalador juntos para a main.");
   }
-  writeFileSync(join(dest,"Oliva-update.json"),JSON.stringify(release));
-  console.log("Instalador e atualização do Oliva", version, "gerados em", dest);
-  if (releaseMode)
-    console.log("Envie pack/package.json, pack/package-lock.json e instalador juntos para a main.");
 }

@@ -130,11 +130,25 @@ export function ActionMenu({ title, anchor, close, children }) {
     const above = rect.top - edge - gap;
     const up = menu.offsetHeight > below && above > below;
     menu.style.maxHeight = Math.max(0, up ? above : below) + "px";
-    const x =
+    const card = trigger.closest(".card")?.getBoundingClientRect();
+    let x =
       point ??
       (anchor.source?.endsWith("icon")
         ? rect.left
         : rect.right - menu.offsetWidth);
+    if (card && card.width >= menu.offsetWidth + 16) {
+      if (
+        point == null &&
+        (anchor.source === "col-emoji-icon" || anchor.source === "column")
+      ) {
+        x = card.left + (card.width - menu.offsetWidth) / 2;
+      } else {
+        x = Math.max(
+          card.left + 8,
+          Math.min(x, card.right - menu.offsetWidth - 8),
+        );
+      }
+    }
     const y = up ? rect.top - gap - menu.offsetHeight : rect.bottom + gap;
     menu.style.left =
       Math.max(edge, Math.min(x, innerWidth - menu.offsetWidth - edge)) + "px";
@@ -196,7 +210,10 @@ export function ActionMenu({ title, anchor, close, children }) {
         fading.style.animation = "none";
         menu.after(fading);
         fading.firstElementChild.scrollTop = menu.firstElementChild.scrollTop;
-        const exit = fading.animate([{opacity:1},{opacity:0,scale:.98}], {duration:80,easing:"ease-out"});
+        const exit = fading.animate(
+          [{ opacity: 1 }, { opacity: 0, transform: "scale(0.98)" }],
+          { duration: 100, easing: "ease-out" },
+        );
         exit.onfinish = exit.oncancel = () => fading.remove();
       }
       stop?.();

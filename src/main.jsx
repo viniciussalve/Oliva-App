@@ -99,7 +99,6 @@ import "./corners.css";
 import "./feedback.css";
 import "./item-panel.css";
 import "./fluid.css";
-import { fluidHover } from "./fluid-hover";
 
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
 function applyTheme(dark) {
@@ -1591,7 +1590,6 @@ function App({ initial, showSpaces, sessionHistory }) {
   );
   return (
     <div
-      onPointerOverCapture={fluidHover}
       onMouseDownCapture={panVertical}
       data-status={status}
       data-writing={writing || undefined}

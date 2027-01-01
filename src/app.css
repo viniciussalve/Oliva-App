@@ -597,7 +597,7 @@ kbd {
     background-color: light-dark(#f5f6ef, #2d3027);
   }
   @media (prefers-reduced-motion: no-preference) {
-    .tree .entry:has(+ .branch) {
+    .tree .entry:has(+ .branch):not(:hover, :active, .chosen) {
       transition: background-color 140ms ease-out;
     }
   }
@@ -648,8 +648,7 @@ kbd {
   padding: 5px 0;
   line-height: 20px;
 }
-.entry:has(> .expand) > .node-name,
-.entry.chosen > .node-name {
+.entry:has(> .expand) > .node-name {
   font-weight: 600;
 }
 .entry:has(> .expand) > .row-type .symbol {
