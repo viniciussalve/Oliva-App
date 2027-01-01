@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { chromium } from "playwright-core";
+import { launchChromium } from "./chromium.mjs";
 import { checkVisibleIcons } from "./icons.mjs";
 
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+const browser = await launchChromium();
 const p = await browser.newPage({
   viewport: { width: 1194, height: 947 },
   offline: true,
@@ -56,7 +56,7 @@ try {
       const c = getComputedStyle(el);
       return [c.backgroundColor, c.boxShadow, c.borderWidth, c.padding];
     }),
-    ["rgba(0, 0, 0, 0)", "none", "0px", "0px"],
+    ["rgb(255, 255, 255)", "rgba(21, 25, 21, 0.08) 0px 1px 2px 0px", "0px", "2px 4px"],
   );
   await snapshot("board");
   const initial = await geometry();

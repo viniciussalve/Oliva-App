@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { chromium } from "playwright-core";
+import { launchChromium } from "./chromium.mjs";
 import { checkVisibleIcons } from "./icons.mjs";
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+const browser = await launchChromium();
 try {
   const p = await browser.newPage({
     viewport: { width: 1179, height: 947 },
@@ -156,6 +156,9 @@ try {
   await p.locator(".board").evaluate((el) => (el.scrollLeft = el.scrollWidth));
   await column.click();
   await check(column, "Referências");
+  // A scroll event may arrive after the menu measured the new position.
+  await p.locator(".board").evaluate((el) => el.dispatchEvent(new Event("scroll")));
+  await command("Renomear").waitFor();
   await p.locator(".board").evaluate((el) => (el.scrollLeft = 0));
   await hidden();
   await p.setViewportSize({ width: 800, height: 340 });

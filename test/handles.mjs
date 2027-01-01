@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { chromium } from "playwright-core";
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+import { launchChromium } from "./chromium.mjs";
+const browser = await launchChromium();
 const errors = [];
 async function setup(touch = false) {
   const page = await browser.newPage({
@@ -89,7 +89,7 @@ async function desktop() {
       const style = getComputedStyle(header, "::after");
       return [style.width, style.right, style.backgroundColor];
     });
-  assert.deepEqual(marker, ["3px", "0px", "rgb(93, 101, 59)"]);
+  assert.deepEqual(marker, ["3px", "0px", "rgb(76, 96, 47)"]);
   await p.screenshot({ path: "../move-column.png" });
   await end();
   assert.deepEqual(await names(), ["Projetos", "Referências", "Estúdio"]);

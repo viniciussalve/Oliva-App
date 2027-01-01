@@ -149,7 +149,7 @@ export function useAgent({
       stop(job?.proposal ? "Proposta rejeitada." : "Tarefa cancelada."),
   };
 }
-export function AgentButton({ agent, onClick, buttonRef }) {
+export function AgentButton({ agent, onClick, buttonRef, mobile }) {
   const connected = agent.clients.some((c) => c.connected);
   return (
     <button
@@ -163,6 +163,7 @@ export function AgentButton({ agent, onClick, buttonRef }) {
       onClick={onClick}
     >
       <SparklesIcon />
+      {mobile && <span>IA</span>}
     </button>
   );
 }

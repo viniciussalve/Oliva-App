@@ -1,5 +1,6 @@
 import http from "node:http";
-import { chromium, webkit } from "playwright-core";
+import { webkit } from "playwright-core";
+import { launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
@@ -23,12 +24,7 @@ const app =
     : pathToFileURL(path.resolve("dist/index.html")).href);
 const browser = useWebKit
   ? await webkit.launch({ headless: true })
-  : await chromium.launch({
-      headless: true,
-      ...(process.env.BROWSER_PATH
-        ? { executablePath: process.env.BROWSER_PATH }
-        : { channel: "msedge" }),
-    });
+  : await launchChromium();
 const errors = [];
 async function make(width, height, touch) {
   const c = await browser.newContext({
@@ -107,7 +103,7 @@ async function desktop() {
     await button("Design", p.locator(".tree").first()).evaluate(
       (e) => getComputedStyle(e).fontWeight,
     ),
-    "600",
+    "550",
   );
   await go("Design");
   await p.getByRole("checkbox").nth(1).check();

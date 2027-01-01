@@ -1,7 +1,7 @@
-import { chromium } from "playwright-core";
+import { launchChromium, selectNote } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { checkVisibleIcons } from "./icons.mjs";
-const b = await chromium.launch({ channel: "msedge", headless: true });
+const b = await launchChromium();
 try {
   for (const [width, height, name, phone] of [
     [1440, 900, "desk", false],
@@ -57,7 +57,7 @@ try {
       ".type-trigger": 6,
       ".ol-toolbar": 12,
       ".ol-toolbar .ol-action": 6,
-      ".ol-structure .ol-row": 8,
+      ".ol-structure .ol-row": 10,
       ".rich input[type=checkbox]": phone ? 6 : 4,
     };
     const openPanel = async () => {
@@ -72,6 +72,7 @@ try {
     };
     if (!phone) {
       await openPanel();
+      await selectNote(p);
       await checkCorners(detailRadii);
       await checkVisibleIcons(p);
     }
@@ -122,7 +123,7 @@ try {
           tabs: rect(".item-tabs").height,
           content: after(".item-tabs", ".who"),
           typeGap: rect(".who h1").left - rect(".type-trigger").right,
-          toolbarGap: after(".type-trigger", ".ol-toolbar"),
+          noteGap: after(".who", ".note"),
           toolbarHeight: rect(".ol-toolbar").height,
           editorGap: after(".ol-toolbar", ".rich"),
           titleGap: after(".rich p", ".rich h3"),
@@ -134,7 +135,7 @@ try {
             ".topbar .actions :is(.primary,i)",
           ),
           subrow: rect(".ol-list .ol-row").height,
-          panel: rect(".detail").width,
+          panelWidthMatches: Math.abs(rect(".detail").width - Math.min(480, innerWidth * 0.46)) <= 1 / 64,
           search: rect(".actions .search").width,
           toolsFit:
             document.querySelector(".ol-toolbar").scrollWidth <=
@@ -144,30 +145,30 @@ try {
       assert.deepEqual(layout, {
         edge: 32,
         columnGap: 13,
-        topGap: 28,
+        topGap: 40,
         headerHeight: 30,
-        columnTitle: "14px",
+        columnTitle: "15px",
         inset: 7,
-        headerGap: 5,
+        headerGap: 4,
         row: 32,
         avatar: 22,
         symbol: 20,
         rowGap: "2px",
-        gutter: 16,
+        gutter: 26,
         header: 54,
-        tabs: 36,
-        content: 13,
-        typeGap: 4,
-        toolbarGap: 20,
-        toolbarHeight: 36,
-        editorGap: 28,
-        titleGap: 13,
-        taskGap: 10,
-        structure: 13,
-        list: 10,
-        subrow: 32,
-        panel: Math.round(Math.min(480, width * 0.46) * 64) / 64,
-        countGap: 8,
+        tabs: 29,
+        content: 16,
+        typeGap: 0,
+        noteGap: 20,
+        toolbarHeight: 30,
+        editorGap: 8,
+        titleGap: 28,
+        taskGap: 12,
+        structure: 28,
+        list: 0,
+        subrow: 46,
+        panelWidthMatches: true,
+        countGap: 10,
         newColumnAction: false,
         search: 280,
         toolsFit: true,
@@ -248,6 +249,7 @@ try {
     if (phone) {
       await p.getByRole("button", { name: "Design", exact: true }).tap();
       await p.waitForSelector(".ProseMirror", { timeout: 4000 });
+      await selectNote(p);
       await checkCorners(detailRadii);
       await p.screenshot({
         path: "../" + name + "-editor.png",

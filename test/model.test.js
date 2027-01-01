@@ -72,7 +72,9 @@ test("reordenar dentro da própria coluna mantém o histórico anterior", () => 
 });
 test("backup preserva toda a estrutura e rejeita IDs repetidos e links não suportados", () => {
   const { book } = initial();
+  book.cols[0].emoji = "🎯";
   assert.deepEqual(readBackup(JSON.stringify(book)), book);
+  assert.equal(copy(book.cols[0]).emoji, "🎯");
   book.cols.push(book.cols[0]);
   assert.throws(() => readBackup(JSON.stringify(book)));
   assert.equal(safeURL("javascript:alert(1)"), "");

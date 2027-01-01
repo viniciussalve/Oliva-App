@@ -1,0 +1,111 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright-core";
+
+const browser = await chromium.launch(
+  process.env.CHROMIUM_PATH
+    ? { executablePath: process.env.CHROMIUM_PATH }
+    : { channel: "msedge" },
+);
+try {
+  for (const width of [320, 390, 800, 1440]) {
+    const mobile = width < 760;
+    const reduce = width === 800;
+    const page = await browser.newPage({
+      viewport: { width, height: 800 },
+      hasTouch: mobile,
+      isMobile: mobile,
+      colorScheme: width === 320 || reduce ? "dark" : "light",
+      reducedMotion: reduce ? "reduce" : "no-preference",
+      offline: true,
+    });
+    page.setDefaultTimeout(4000);
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error));
+    const button = (name) => page.getByRole("button", { name, exact: true });
+    await page.goto(new URL("../dist/index.html", import.meta.url).href);
+    await button("Design").waitFor();
+    if (mobile) {
+      const targets = await page
+        .locator(".dock button")
+        .evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const { left, right, width, height, top } =
+              button.getBoundingClientRect();
+            return (
+              left >= 0 &&
+              right <= innerWidth &&
+              width >= 44 &&
+              height >= 44 &&
+              button.contains(
+                document.elementFromPoint(left + width / 2, top + height / 2),
+              )
+            );
+          }),
+        );
+      assert.deepEqual(targets, Array(5).fill(true));
+      await button("Design").tap();
+    } else {
+      await page.keyboard.press("Tab");
+      assert(
+        await page.evaluate(
+          () =>
+            getComputedStyle(document.querySelector(":focus-visible"))
+              .outlineStyle !== "none",
+        ),
+      );
+      await button("Design").hover();
+      await button("Marina Lopes").hover();
+      const moving = await page.evaluate(() =>
+        document
+          .getAnimations()
+          .some((a) => a.effect.pseudoElement === "::after"),
+      );
+      assert.equal(moving, !reduce);
+      await button("Design").dblclick();
+    }
+    await page.getByRole("tab", { name: "Design" }).waitFor();
+    assert.equal(await page.locator(".note-footer").count(), 0);
+    if (!mobile) {
+      assert.equal(
+        await page
+          .locator(".scroll-tree")
+          .first()
+          .evaluate((el) => getComputedStyle(el).borderTopStyle),
+        "none",
+      );
+      await button("Fechar painel").click();
+      await page.locator(".detail").waitFor({ state: "detached" });
+      await button("Alterar emoji da coluna Estúdio").click();
+      await page.getByRole("menuitemradio", { name: "Alvo", exact: true }).click();
+      assert.equal(
+        await button("Alterar emoji da coluna Estúdio").innerText(),
+        "🎯",
+      );
+      await page.locator('.app[data-status="Salvo"]').waitFor();
+      await page.reload();
+      assert.equal(
+        await button("Alterar emoji da coluna Estúdio").innerText(),
+        "🎯",
+      );
+      await button("Design").dblclick();
+      await page.getByRole("tab", { name: "Design" }).waitFor();
+    }
+    const session = await page.context().newCDPSession(page);
+    const { nodes } = await session.send("Accessibility.getFullAXTree");
+    const list = nodes.find((node) => node.role.value === "tablist");
+    const children = nodes.filter((node) => node.parentId === list.nodeId);
+    assert.deepEqual(
+      children.map((node) => node.role.value),
+      ["tab"],
+    );
+    const close = nodes.find(
+      (node) => node.name?.value === "Fechar aba Design",
+    );
+    assert.equal(close.parentId, list.parentId);
+    assert.deepEqual(errors, []);
+    await page.close();
+    console.log("OK", width);
+  }
+} finally {
+  await browser.close();
+}

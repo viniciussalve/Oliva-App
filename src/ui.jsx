@@ -165,8 +165,21 @@ export function ActionMenu({ title, anchor, close, children }) {
       )
         dismiss.current();
     }
-    function moved(event) {
-      if (!menu.contains(event.target)) dismiss.current();
+    // Focus can scroll an ancestor before opening the menu, with its scroll
+    // event delivered a frame later. Ignore that already-accounted-for event.
+    const offsets = new Map();
+    for (let el = trigger.parentElement; el; el = el.parentElement) {
+      offsets.set(el, [el.scrollLeft, el.scrollTop]);
+    }
+    function moved({ target }) {
+      if (menu.contains(target)) return;
+      const initialOffset = offsets.get(target);
+      if (
+        initialOffset &&
+        target.scrollLeft === initialOffset[0] &&
+        target.scrollTop === initialOffset[1]
+      ) return;
+      dismiss.current();
     }
     const resized = () => dismiss.current();
     document.addEventListener("pointerdown", outside, true);
@@ -204,17 +217,34 @@ export function ActionMenu({ title, anchor, close, children }) {
     );
   function navigate(event) {
     const { key } = event;
-    if (key === "Escape" || key === "Tab") {
-      if (key === "Escape") event.preventDefault();
+    if (key === "Escape") {
+      event.preventDefault();
       event.stopPropagation();
       close();
       return;
     }
     const choices = Array.from(ref.current.querySelectorAll("button:enabled"));
+    if (event.target.matches("input, textarea")) {
+      if (key === "ArrowDown" && choices.length) {
+        event.preventDefault();
+        choices[0].focus();
+      }
+      return;
+    }
+    if (key === "Tab") {
+      if (ref.current.querySelector("input, textarea")) return;
+      event.stopPropagation();
+      close();
+      return;
+    }
     const index = choices.indexOf(document.activeElement);
-    const step = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 1, ArrowLeft: -1 }[
-      key
-    ];
+    const inGrid = !!document.activeElement?.closest(".emoji-grid");
+    const step = {
+      ArrowDown: inGrid ? 6 : 1,
+      ArrowUp: inGrid ? -6 : -1,
+      ArrowRight: 1,
+      ArrowLeft: -1,
+    }[key];
     if (!step && key !== "Home" && key !== "End") return;
     event.preventDefault();
     const next =
@@ -222,7 +252,9 @@ export function ActionMenu({ title, anchor, close, children }) {
         ? 0
         : key === "End"
           ? choices.length - 1
-          : (index + step + choices.length) % choices.length;
+          : inGrid && (key === "ArrowDown" || key === "ArrowUp")
+            ? Math.max(0, Math.min(choices.length - 1, index + step))
+            : (index + step + choices.length) % choices.length;
     choices[next]?.focus();
   }
   return (
@@ -239,6 +271,127 @@ export function ActionMenu({ title, anchor, close, children }) {
     </div>
   );
 }
+const columnEmojis = [
+  ["🌿", "Folha", "planta natureza oliva estudio"],
+  ["🫒", "Azeitona", "oliva verde"],
+  ["🚀", "Foguete", "lancamento projeto inicio"],
+  ["📌", "Alfinete", "fixo importante tarefas"],
+  ["📁", "Pasta", "arquivos documentos"],
+  ["🗂️", "Divisórias", "organizacao arquivo"],
+  ["🎯", "Alvo", "meta objetivo foco"],
+  ["⚡", "Raio", "rapido sprint energia"],
+  ["💡", "Lâmpada", "ideia inspiracao"],
+  ["✅", "Concluído", "check feito pronto"],
+  ["📋", "Prancheta", "lista checklist planejamento"],
+  ["🛠️", "Ferramentas", "dev construcao suporte"],
+  ["🎨", "Paleta", "design arte cores visual"],
+  ["✏️", "Lápis", "escrever rascunho texto"],
+  ["📚", "Livros", "referencias estudo leitura"],
+  ["📝", "Nota", "anotacao resumo"],
+  ["🧠", "Cérebro", "conceitos pesquisa pensar"],
+  ["🔍", "Lupa", "pesquisa busca analise"],
+  ["💬", "Conversa", "reuniao encontros equipe"],
+  ["💻", "Computador", "codigo software tech"],
+  ["🧩", "Quebra-cabeça", "produto sistema modulo"],
+  ["📊", "Gráfico", "dados metricas relatorio"],
+  ["📷", "Câmera", "foto imagem midia"],
+  ["🎵", "Música", "audio som podcast"],
+  ["🏡", "Casa", "pessoal lar vida"],
+  ["✈️", "Avião", "viagem roteiro"],
+  ["🗓️", "Calendário", "agenda eventos datas"],
+  ["⭐", "Estrela", "favorito destaque"],
+  ["❤️", "Coração", "saude bem-estar"],
+  ["🔥", "Fogo", "prioridade urgente"],
+  ["🧭", "Bússola", "direcao estrategia mapa"],
+  ["🌱", "Broto", "novo crescimento"],
+  ["☕", "Café", "rotina pausa"],
+  ["🎉", "Festa", "celebracao marco"],
+  ["🔖", "Marcador", "salvos links"],
+  ["🔒", "Cadeado", "privado seguranca"],
+];
+
+export function ColumnEmojiPicker({ current, onSelect }) {
+  const [query, setQuery] = useState("");
+  const trimmed = query.trim();
+  const normalized = fold(trimmed);
+  const custom =
+    trimmed && /\p{Extended_Pictographic}/u.test(trimmed)
+      ? Array.from(new Intl.Segmenter("pt-BR", { granularity: "grapheme" }).segment(trimmed))[0]?.segment || ""
+      : "";
+  const matches = normalized
+    ? columnEmojis.filter(
+        ([emoji, label, terms]) =>
+          emoji === trimmed || fold(label + " " + terms).includes(normalized),
+      )
+    : columnEmojis;
+  return (
+    <div className="emoji-picker">
+      <div className="emoji-search">
+        <MagnifyingGlassIcon aria-hidden="true" />
+        <input
+          type="text"
+          aria-label="Buscar ou colar emoji"
+          placeholder="Buscar ou colar emoji…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+              if (custom) {
+                e.preventDefault();
+                onSelect(custom);
+              } else if (matches.length === 1) {
+                e.preventDefault();
+                onSelect(matches[0][0]);
+              }
+            }
+          }}
+        />
+      </div>
+      {custom && !matches.some(([emoji]) => emoji === custom) && (
+        <Choice
+          role="menuitem"
+          action={() => onSelect(custom)}
+        >
+          Usar {custom}
+        </Choice>
+      )}
+      {matches.length > 0 ? (
+        <div className="emoji-grid" role="group" aria-label="Emojis sugeridos">
+          {matches.map(([emoji, label]) => (
+            <button
+              key={emoji}
+              ref={smoothCorners}
+              type="button"
+              className="emoji-option"
+              role="menuitemradio"
+              aria-checked={current === emoji}
+              aria-label={label}
+              title={label}
+              onClick={() => onSelect(emoji)}
+            >
+              <span aria-hidden="true">{emoji}</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        !custom && <p className="emoji-empty">Nenhum emoji encontrado. Cole qualquer emoji acima.</p>
+      )}
+      {current && (
+        <>
+          <hr />
+          <Choice
+            role="menuitem"
+            icon={XMarkIcon}
+            action={() => onSelect("")}
+          >
+            Remover emoji
+          </Choice>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function Choice({
   icon: Icon,
   children,

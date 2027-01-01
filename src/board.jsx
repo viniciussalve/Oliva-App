@@ -10,6 +10,7 @@ import {
   EllipsisHorizontalIcon,
   ArrowsPointingInIcon,
   ArrowsPointingOutIcon,
+  FaceSmileIcon,
 } from "@heroicons/react/24/outline";
 import { Symbol, IconButton } from "./ui";
 import { TreeRow } from "./oliva";
@@ -274,6 +275,24 @@ export function BoardColumn({ col, api }) {
       data-col={col.id}
     >
       <header data-movable={api.columnCount > 1 || undefined} {...drag}>
+        <button
+          ref={smoothCorners}
+          type="button"
+          className={"col-emoji" + (col.emoji ? "" : " empty")}
+          aria-label={
+            (col.emoji ? "Alterar emoji da coluna " : "Escolher emoji da coluna ") +
+            col.title
+          }
+          title={col.emoji ? "Alterar emoji" : "Escolher emoji"}
+          onPointerDown={(e) => e.stopPropagation()}
+          {...api.menuButton("colEmoji", col.id, "col-emoji-icon")}
+        >
+          {col.emoji ? (
+            <span aria-hidden="true">{col.emoji}</span>
+          ) : (
+            <FaceSmileIcon aria-hidden="true" />
+          )}
+        </button>
         {api.editingColumn === col.id ? (
           <input
             className="column-title"

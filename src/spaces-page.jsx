@@ -11,6 +11,7 @@ import {
   ArrowLeftIcon,
 } from "@heroicons/react/24/outline";
 import { fold } from "./model";
+import { fluidHover } from "./fluid-hover";
 import { ActionMenu, Choice, Mark, Sheet } from "./ui";
 import { createSpace, openSpace, listSpaces, manage } from "./spaces";
 import "./spaces.css";
@@ -214,9 +215,11 @@ export function SpacesPage({ initial, onOpen, back, forget }) {
   const previous = rows.find((r) => r.id === back);
   const open = (row) => run(async () => onOpen(await openSpace(row)));
   return (
-    <div className="oliva app desktop spaces-view" data-status="Salvo">
+    <div className="oliva app desktop spaces-view" onPointerOverCapture={fluidHover} data-status={busy ? "Salvando" : "Salvo"}>
+      {busy && <div className="space-loading" role="status">Atualizando espaços…</div>}
       <div className="space-scroll" inert={busy}>
-        <header className="space-header">
+        <div className="space-shell">
+          <header className="space-header">
           {previous && (
             <button
               className="space-back"
@@ -306,6 +309,7 @@ export function SpacesPage({ initial, onOpen, back, forget }) {
             )}
           </div>
         )}
+        </div>
       </div>
       {!edit && (
         <button

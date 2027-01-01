@@ -93,9 +93,12 @@ export function attachBoardScroll(board, initial, focus, didDrag) {
     if (sliding || wheelTimer || pan || board.closest(".is-moving")) return;
     const x = position(board);
     if (target < 0 && leading(board) && x === 0) return;
-    if (leading(board) && x >= 0) pad(board, 0);
+    const removingSpace = leading(board) > 0 && x >= 0;
+    if (removingSpace) pad(board, 0);
     if (target != null && Math.abs(x - target) < 1) {
-      target = null;
+      // Removing leading space fires another scrollend at the same logical
+      // position. Preserve the center for that event before resuming snaps.
+      if (!removingSpace) target = null;
       return;
     }
     target = null;

@@ -12,8 +12,8 @@ export const types = [
 export function node(title, type = "item", items = [], note = null) {
   return { id: uid(), title, type, items, note, files: [] };
 }
-export function column(title, items = []) {
-  return { id: uid(), title, items };
+export function column(title, items = [], emoji = "") {
+  return { id: uid(), title, items, ...(emoji ? { emoji } : {}) };
 }
 export const fold = (s) =>
   s
@@ -241,7 +241,11 @@ export function readBackup(raw) {
       title: string(n.title),
       items: n.items.map((child) => read(child, d + 1)),
     };
-    if (!d) return x;
+    if (!d) {
+      const emoji =
+        typeof n.emoji === "string" ? n.emoji.trim().slice(0, 16) : "";
+      return emoji ? { ...x, emoji } : x;
+    }
     check(tids.has(n.type) && (!n.note || n.note.type === "doc"));
     return {
       ...x,
@@ -347,12 +351,16 @@ export function initial() {
     folder("Engenharia", person("João Lima", "Desenvolvimento.")),
     folder("Marketing", person("Bia Ramos", "Comunicação.")),
   );
-  const studio = column("Estúdio", [
-    org,
-    folder("Encontros", event("Revisão semanal"), event("Oficina de ideias")),
-    folder("Espaços", place("São Paulo"), place("Lisboa")),
-    file("Guia do estúdio"),
-  ]);
+  const studio = column(
+    "Estúdio",
+    [
+      org,
+      folder("Encontros", event("Revisão semanal"), event("Oficina de ideias")),
+      folder("Espaços", place("São Paulo"), place("Lisboa")),
+      file("Guia do estúdio"),
+    ],
+    "🌿",
+  );
   const brand = folder(
     "Identidade visual",
     word("Paleta de cores"),
@@ -366,37 +374,45 @@ export function initial() {
     folder("Protótipo", word("Navegação"), word("Acessibilidade")),
     event("Lançamento"),
   );
-  const projects = column("Projetos", [
-    site,
-    brand,
-    folder(
-      "Exposição",
-      place("Galeria Central"),
-      person("Ana Martins", "Curadoria."),
-      event("Abertura"),
-    ),
-    folder("Arquivo", file("Relatório anual")),
-  ]);
-  const refs = column("Referências", [
-    folder(
-      "Conceitos",
-      word("Hierarquia visual"),
-      word("Contraste"),
-      word("Ritmo"),
-      word("Espaço negativo"),
-    ),
-    folder(
-      "Pessoas",
-      person("Lina Bo Bardi", "Arquitetura e design."),
-      person("Dieter Rams", "Design industrial."),
-    ),
-    folder("Lugares", place("MASP"), place("Instituto Moreira Salles")),
-    folder(
-      "Leituras",
-      file("O design do dia a dia"),
-      file("A linguagem das coisas"),
-    ),
-  ]);
+  const projects = column(
+    "Projetos",
+    [
+      site,
+      brand,
+      folder(
+        "Exposição",
+        place("Galeria Central"),
+        person("Ana Martins", "Curadoria."),
+        event("Abertura"),
+      ),
+      folder("Arquivo", file("Relatório anual")),
+    ],
+    "🚀",
+  );
+  const refs = column(
+    "Referências",
+    [
+      folder(
+        "Conceitos",
+        word("Hierarquia visual"),
+        word("Contraste"),
+        word("Ritmo"),
+        word("Espaço negativo"),
+      ),
+      folder(
+        "Pessoas",
+        person("Lina Bo Bardi", "Arquitetura e design."),
+        person("Dieter Rams", "Design industrial."),
+      ),
+      folder("Lugares", place("MASP"), place("Instituto Moreira Salles")),
+      folder(
+        "Leituras",
+        file("O design do dia a dia"),
+        file("A linguagem das coisas"),
+      ),
+    ],
+    "📚",
+  );
   const book = {
     format: "oliva-1",
     name: "Meu espaço",

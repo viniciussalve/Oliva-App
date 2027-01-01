@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { chromium } from "playwright-core";
+import { launchChromium } from "./chromium.mjs";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { readFile } from "node:fs/promises";
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+const browser = await launchChromium();
 const context = await browser.newContext({
   viewport: { width: 1440, height: 900 },
   colorScheme: "light",
@@ -107,13 +107,31 @@ try {
   await action("Pesquisa visual (cópia)", "Excluir");
   await click("Excluir espaço");
   await p.locator(".folder-open").nth(3).waitFor({ state: "detached" });
-  for (const width of [1920, 760, 360, 280]) {
+  for (const width of [1920, 1280, 1024, 760, 360, 280]) {
     await p.setViewportSize({ width, height: 690 });
-    assert(
-      await p
-        .locator(".space-scroll")
-        .evaluate((el) => el.scrollWidth <= el.clientWidth),
-    );
+    const box = await p.evaluate(() => {
+      const scroll = document.querySelector(".space-scroll");
+      const header = document
+        .querySelector(".space-header")
+        .getBoundingClientRect();
+      const grid = document
+        .querySelector(".space-grid")
+        .getBoundingClientRect();
+      const folder = document
+        .querySelector(".space-folder")
+        .getBoundingClientRect();
+      return {
+        overflow: scroll.scrollWidth > scroll.clientWidth,
+        aligned:
+          Math.abs(header.left - grid.left) <= 1 &&
+          Math.abs(header.right - grid.right) <= 1,
+        folderWidth: folder.width,
+        gridWidth: grid.width,
+      };
+    });
+    assert.equal(box.overflow, false);
+    assert.equal(box.aligned, true);
+    if (width >= 1024) assert(box.folderWidth < box.gridWidth / 2);
     if (width === 360) await shot("mobile");
   }
   await p.setViewportSize({ width: 1194, height: 850 });
@@ -172,6 +190,9 @@ try {
   for (const name of ["Pesquisa visual", "Estúdio principal", "Pessoal"]) {
     await action(name, "Excluir");
     await click("Excluir espaço");
+    // The whole grid is inert during the write, so a role lookup alone
+    // can report that the button disappeared before IndexedDB commits.
+    await p.locator(".space-scroll:not([inert])").waitFor();
     await btn(name).waitFor({ state: "detached" });
   }
   await p.reload();
