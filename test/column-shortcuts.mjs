@@ -1,30 +1,15 @@
 import assert from "node:assert/strict";
-import { chromium, _electron } from "playwright-core";
+import { launchChromium } from "./chromium.mjs";
+import launchOliva from "./electron.cjs";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 
 const dir = mkdtempSync(join(tmpdir(), "oliva-columns-"));
 const desktop = process.env.OLIVA_ELECTRON;
-const app = desktop
-  ? await _electron.launch({
-      executablePath: desktop,
-      args: [
-        resolve("desktop/main.cjs"),
-        "--user-data-dir=" + dir,
-        "--no-sandbox",
-        "--disable-gpu",
-        ...(process.platform === "linux" && !process.env.DISPLAY
-          ? ["--ozone-platform=headless"]
-          : []),
-      ],
-    })
-  : await chromium.launch(
-      process.env.CHROMIUM_PATH
-        ? { executablePath: process.env.CHROMIUM_PATH }
-        : { channel: "msedge" },
-    );
+let app;
 try {
+  app = desktop ? await launchOliva(dir) : await launchChromium();
   const p = desktop
     ? await app.firstWindow()
     : await app.newPage({ viewport: { width: 1250, height: 790 } });
@@ -147,7 +132,7 @@ try {
     .waitFor();
   await p.screenshot({
     path: join(
-      tmpdir(),
+      "dist/test-artifacts",
       "oliva-menu-" + (desktop ? "electron" : "browser") + ".png",
     ),
     animations: "disabled",
@@ -156,6 +141,6 @@ try {
     "OK atalhos, cancelamento, histórico, seleção, menu e persistência",
   );
 } finally {
-  await app.close();
+  await app?.close();
   rmSync(dir, { recursive: true, force: true });
 }

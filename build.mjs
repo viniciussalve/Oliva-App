@@ -14,17 +14,9 @@ function iconMask(Icon, strokeWidth) {
   );
 }
 const masks = `:root{--task-mark:${iconMask(CheckIcon, 2)};--note-link:${iconMask(LinkIcon, 1.8)}}`;
-const lab = process.argv.includes("--panel-lab");
+
 const outdir = process.argv[2] === "--outdir" ? process.argv[3] : "dist";
 const result = await build({
-  plugins: lab ? [{
-    name: "panel-fixtures",
-    setup(builder) {
-      builder.onResolve({filter:/^\.\/storage$/}, () => ({
-        path: fs.realpathSync("test/panel-examples.js")
-      }));
-    }
-  }] : [],
   entryPoints: ["src/main.jsx"],
   outdir,
   bundle: true,
@@ -33,15 +25,13 @@ const result = await build({
   minify: !process.env.DEBUG_APP,
   legalComments: "inline",
   loader: { ".woff2": "dataurl" },
-  define: { "process.env.NODE_ENV": '"production"', ...(lab ? {localStorage:"demoStorage"} : {}) },
+  define: { "process.env.NODE_ENV": '"production"' },
 });
 checkIconImports(result.metafile.inputs);
 const part = (ext) => result.outputFiles.find((f) => f.path.endsWith(ext)).text;
 
-const libs = Object.keys(
-  JSON.parse(fs.readFileSync("package-lock.json")).packages,
-);
-const credits = libs
+const { packages } = JSON.parse(fs.readFileSync("package-lock.json"));
+const credits = Object.keys(packages)
   .flatMap((p) => {
     if (!p) return [];
     const name = p.split("node_modules/").pop();
@@ -50,7 +40,7 @@ const credits = libs
     );
     return license &&
       JSON.parse(fs.readFileSync(p + "/package.json")).name &&
-      !JSON.parse(fs.readFileSync("package-lock.json")).packages[p].dev
+      !packages[p].dev
       ? [name + "\n" + fs.readFileSync(p + "/" + license, "utf8")]
       : [];
   })
@@ -64,14 +54,8 @@ const html =
   "</script></body><!--" +
   credits.replaceAll("--", "—") +
   "--></html>";
-if (lab) {
-  const shell = fs.readFileSync("test/panel-lab.html","utf8");
-  const source = JSON.stringify(html).replaceAll("<","\\u003c");
-  fs.writeFileSync("../../outputs/Oliva-Exemplos.html",shell.replace("/*APP*/",()=>source));
-} else {
-  fs.mkdirSync(outdir, { recursive: true });
-  fs.writeFileSync(join(outdir, "index.html"), html);
-}
+fs.mkdirSync(outdir, { recursive: true });
+fs.writeFileSync(join(outdir, "index.html"), html);
 console.log(
   "Oliva pronto • " + Math.round(Buffer.byteLength(html) / 1024) + " KB",
 );

@@ -1,70 +1,91 @@
-# Instalador do Oliva para Windows x64
+# Build and maintain Oliva
 
-Use uma distribuição oficial do Node.js 22 para Windows x64 com o npm no PATH. Esta edição foi montada com o Node.js 22.16.0 portátil, que inclui o arquivo LICENSE ao lado de node.exe. Se a licença do Node estiver em outra pasta, indique o caminho completo do arquivo na variável NODE_LICENSE. A primeira compilação precisa de internet para baixar as ferramentas e o Electron.
+This guide covers the local web preview, Electron testing and Windows x64 releases. For installation and everyday use, start with the [user guide](../README.md). For permissions and client behavior, see the [AI guide](../AI-GUIDE.md).
 
-Na raiz do projeto, instale as dependências pelo PowerShell na primeira execução e sempre que os arquivos de dependências mudarem.
+## Development setup
 
-```powershell
-npm.cmd ci
-npm.cmd ci --prefix pack
+Use Node.js 22.16 or a later 22.x release with npm on the executable search path. Use the Windows x64 distribution for production packages. Install Git LFS before checking out the repository if you want to verify the tracked installer. Network access is needed to fetch dependencies, Electron and build tools.
+
+Run commands from the repository root. In PowerShell, `npm.cmd` works when script execution policy prevents the `npm` wrapper from running.
+
+```sh
+npm ci
+npm ci --prefix pack
+npm run build
+npm start
 ```
 
-Para validar o MCP com o Codex CLI instalado, execute `npm.cmd run test:harness`. Se o executável não estiver no PATH, indique o caminho em `CODEX_EXE`. O teste usa perfis temporários do Electron e do Codex, sem enviar mensagens a um modelo. O relatório fica em `dist/mcp-harness.json`.
+The [preview](http://127.0.0.1:4173) serves `dist/index.html` from memory. Stop the server with Ctrl+C, rebuild and restart it after edits. The preview stores data in the current browser profile and origin. AI connections and automatic updates require the desktop app.
 
-Para cada entrega, use o perfil que contém a chave de publicação e execute o comando a seguir na raiz do projeto.
+The root lockfile covers the React editor, browser tests and bundler. The lockfile under `pack/` pins Electron and the Windows packaging tools. Install from both lockfiles after dependency changes.
 
-```powershell
-npm.cmd run build:desktop
+## Verification
+
+```sh
+npm run verify
+npm run test:desktop
+npm run test:harness
+npm run test:updates
+npm audit
+npm audit --prefix pack
 ```
 
-O comando recompila a interface a partir de `src` diretamente na pasta exclusiva do pacote em `pack/.build`. O comando antigo `npm.cmd run build` dentro de `pack` executa o mesmo processo. Ambos ignoram o HTML em `dist` na raiz. Se a compilação falhar, o processo para e os arquivos de uma entrega anterior permanecem na pasta de saída.
+- `npm run verify` rebuilds the app and runs the unit, documentation, MCP, Codex setup, plugin, keyboard, browser and extended UI tests. It uses Microsoft Edge by default. To use another Chromium executable, set `CHROMIUM_PATH` to its absolute path. The tests use Playwright Core.
+- `npm run test:desktop` launches Electron with a temporary profile. It checks backups, AI review, restart and revocation. It also simulates a storage failure during shutdown and verifies that cancelling the close preserves the pending edit. Electron may download the platform binary on first use. `OLIVA_ELECTRON` selects a development Electron executable. `OLIVA_EXE` selects an installed candidate for the desktop and harness tests.
+- `npm run test:harness` requires a local Codex CLI. Set `CODEX_EXE` if it is outside `PATH`. The test uses temporary profiles and local tool calls without sending a prompt to a model. Its report is `dist/mcp-harness.json`.
+- `npm run test:updates` inspects the **tracked** installer and tests signature checks, staging and the update UI. It expects an existing UI build. It simulates the installer launch. If the EXE is a Git LFS pointer, run `git lfs pull --include="instalador/Oliva-Setup.exe"` in an authorized checkout.
+- Review both audit reports and the output of `npm ls --all --prefix pack`. Upstream packaging dependencies can emit deprecation warnings independently of audit findings. Review the `tar`, `minimatch` and `semver` overrides when updating Electron Builder. Remove an override once its parent accepts a fixed version and the full package test passes.
 
-O instalador e o manifesto assinado ficam em `pack/release`. Para escolher outra pasta, use `npm.cmd run build:desktop -- C:\Entregas` na raiz. Caminhos relativos são resolvidos a partir de `pack`. Nenhum arquivo é publicado automaticamente. Ao finalizar, pode excluir `pack/.build`.
+For targeted reruns, use `npm test`, `npm run test:browser`, `npm run test:extended`, `npm run test:columns`, `npm run test:fluid`, `npm run test:mcp`, `npm run test:codex` or `npm run test:plugin`. Build the UI first. Screenshots go to `dist/test-artifacts/`. Test-only plugin archives are temporary. `npm run build:plugin` writes the standalone plugin, manual kit and their checksums to `pack/release/chatgpt/`.
 
-Para conferir a interface e os arquivos do Electron sem gerar o instalador, execute `npm run build:desktop -- --prepare-only`. Essa etapa também funciona no Linux e dispensa a chave de publicação. O comando mostra a pasta do app preparado.
+## Inspect a local package
 
-O script cria o ícone da folha a partir de oliva.svg, empacota a interface e os arquivos .cjs de desktop e insere node.exe, a licença do Node e mcp.cjs em resources/bridge. A integração usa essa cópia local do Node sem exigir uma instalação separada. O instalador NSIS instala apenas para o usuário atual e cria atalhos. Para atualizações, mantenha o nome Oliva e o mesmo identificador de app.setAppUserModelId em desktop/main.cjs e incremente a versão em pack/package.json.
-
-A verificação automática extrai o pacote 7z embutido no instalador, valida a integridade da extração e compara o executável, os arquivos da integração e os arquivos internos do aplicativo com os originais. Essa verificação não executa o instalador nem altera o registro do Windows. Sem um certificado configurado o instalador sai sem assinatura digital, o que pode gerar um aviso do Windows.
-
-## Publicação de atualizações
-
-O fluxo **Atualização assinada do Oliva** inicia quando uma mudança em `instalador/Oliva-update.json` chega à `main`. O GitHub recebe o manifesto já assinado. O fluxo automático não usa a chave privada.
-
-### Próxima versão
-
-No Windows x64, com as dependências instaladas e o Git LFS ativo, abra a raiz do projeto no perfil de publicação.
+Use a dedicated output folder for each unsigned test build. Keep the tracked release intact.
 
 ```powershell
-npm.cmd run release:prepare
+npm.cmd run build:desktop -- --prepare-only
+npm.cmd run build:desktop -- --unsigned release\preview
 ```
 
-O comando avança a última parte da versão, compila, extrai e confere o instalador e assina o manifesto. Para escolher uma versão maior, use por exemplo `npm.cmd run release:prepare -- 1.1.0`. Execute uma vez por entrega. A assinatura cobre versão, tamanho e SHA-256 do instalador. Ela não substitui o certificado do Windows.
+The first command prints a staging directory containing the application. It works on Linux without a signing key. The second builds a Windows installer and checksum under `pack/release/preview/`. Relative output paths resolve from `pack/`. Supply `NODE_LICENSE` if the Node.js license is outside the folder containing `node.exe`. For an unsigned cross-build on Linux, set `NODE_WIN_EXE` to the full path of a Windows x64 `node.exe` and supply its matching license.
 
-Envie juntos `pack/package.json`, `pack/package-lock.json`, `instalador/Oliva-Setup.exe`, `instalador/Oliva-Setup.exe.sha256` e `instalador/Oliva-update.json`. Ao integrar na `main`, acompanhe o fluxo em **Actions**. O GitHub verifica a versão interna, a chave pública, a assinatura e o instalador. Publica a release estável com o kit do ChatGPT Desktop e confere os anexos. As regras de aprovação do ambiente `oliva-release` continuam valendo.
+The builder recompiles `src/` independently of the root `dist/`, generates icons from `pack/oliva.svg` and includes the desktop modules and local plugin. The bridge contains Node.js, its license and `mcp.cjs`. The builder extracts the embedded 7-Zip payload, checks the file list in `app.asar` and compares packaged bytes against their sources. This checks package integrity without running Windows Setup.
 
-### Configuração inicial
+Normal builds clean up their own staging directory. When no build is active, remove obsolete prepared folders from `pack/.build/` and disposable test output from `dist/`. Review `pack/release/` before deleting anything because it can contain release candidates. Keep `instalador/`, both lockfiles, tests and production icon sources under version control.
 
-1. No perfil que assinava as versões anteriores, execute `npm run updates:key`. O comando verifica se a chave privada em `~/.oliva-publisher/release.pem` corresponde à pública do aplicativo. Ele não exibe a chave. Guarde uma cópia de segurança protegida fora do repositório. Nunca cole a chave no chat.
-2. Prefira assinar localmente. Instale as dependências de `pack` com `npm ci --prefix pack` e confira se o Git LFS baixou o instalador. Execute `npm run updates:sign`. Envie com a versão apenas o manifesto público gerado em `instalador/Oliva-update.json`, o executável e a soma SHA-256.
-3. Para assinar pelo GitHub em vez do perfil local, configure o ambiente `oliva-release` com acesso restrito à branch protegida `main` e revisão obrigatória. Cadastre a chave PEM original como segredo de ambiente `OLIVA_RELEASE_KEY` somente se o responsável autorizar essa custódia. O fluxo usa o segredo apenas se o manifesto estiver ausente. Um manifesto antigo ou inválido bloqueia a publicação.
+## Release checklist
 
-### Repetir uma publicação ou completar a versão mais recente
+1. Run the verification commands on a clean checkout. Review dependency warnings and compare the intended version against the [latest stable release](https://github.com/viniciussalve/Oliva-App/releases/latest).
+2. On Windows x64, install the candidate under a test account. Check first launch, keyboard and screen-reader navigation, high contrast, reduced motion, a long note, attachments, a JSON round trip and reopening after a restart. Test the actual Windows credential flows with disposable clients and revoke them.
+3. Test an upgrade from a previous compatible version with a copy of sample data. Confirm the version and contents after restarting. Verify that a modified manifest or installer is rejected. Keep a backup outside the test profile.
+4. Publish through **one** of the paths below. Check the release tag, installer, checksum, signed manifest and desktop kit. Test **Atualizações → Verificar agora** on an older compatible installation. An installation already on that version should stay unchanged.
 
-1. Para uma versão nova, atualize a versão em `pack/package.json` e seu lockfile. Gere o instalador em Windows com o perfil de publicação. Coloque o executável, a soma SHA-256 e o manifesto correspondentes em `instalador`. Para uma versão já publicada sem manifesto, preserve o executável original. Gere somente o manifesto com `npm run updates:sign` ou use a assinatura do ambiente protegido.
-2. Depois de integrar os arquivos à `main`, abra **Actions → Atualização assinada do Oliva → Run workflow**. Selecione `main`. O fluxo cria uma release nova ou completa a mais recente quando a versão e o SHA-256 do executável publicado coincidem. Não substitui um manifesto existente. Se houver um rascunho de uma tentativa interrompida, confira os anexos antes de prosseguir.
-3. Confira os anexos e use **Verificar agora** numa instalação anterior. A consulta de uma versão já instalada não dispara reinstalação. O manifesto de atualização não é uma assinatura Authenticode do Windows.
+### Signing and trust
 
-Se a chave original tiver sido perdida, as instalações existentes não aceitarão assinaturas de outra chave. Uma migração exige uma nova versão instalada manualmente. Não desative a validação nem publique a chave privada.
+The public verification key is in `desktop/release-key.cjs`. The publisher stores the matching private key in `~/.oliva-publisher/release.pem` or the protected `OLIVA_RELEASE_KEY` environment secret. Keep a separate private backup. Never commit or log a private key. `npm run updates:key` checks compatibility on an authorized publisher machine.
 
-No GitHub Releases de `viniciussalve/Oliva-App`, publique uma versão estável marcada como mais recente. Use a tag `vX.Y.Z` correspondente à versão de `pack/package.json`. Anexe `pack/release/Oliva-update.json` e `pack/release/Oliva-Setup.exe` do mesmo build antes de publicar. Um arquivo de soma SHA-256 sozinho não comprova a assinatura.
+The Ed25519 signature covers the Windows x64 update version, SHA-256 and size. This is separate from a Windows Authenticode publisher certificate. Keep the application ID, name and public key stable. A new trust key requires a manual installer migration, as it did in 1.0.29. Existing clients cannot verify a different key automatically.
 
-O Oliva consulta a versão pública pelo GitHub Releases sem exigir conta ou GitHub CLI. Verifica ao iniciar e, com o quadro aberto, a cada hora. Baixa o pacote em segundo plano, verifica a assinatura e o SHA-256 e repete a validação antes de instalar na próxima abertura. Em **Atualizações**, use **Atualizar agora** para antecipar o reinício ou **Verificar agora** para repetir a consulta.
+### Prepare a signed release locally
 
-Quem já escolheu uma pasta continua usando essa pasta até selecionar **Usar GitHub Releases**. Para instalações antigas sem esse recurso, instale manualmente a primeira versão que o inclui.
+With the publisher profile on Windows x64, `npm run build:desktop` writes a signed update package to `pack/release/` at the current version. It does not publish anything. For an intentional new version, use `npm run release:prepare` to increment the patch or pass an explicit higher `X.Y.Z` after `--`. This updates both `pack/package.json` and `pack/package-lock.json` and writes the three tracked artifacts.
 
-O build gera Oliva-update.json e Oliva-Setup.exe. Distribua o par na mesma pasta. A chave privada de publicação permanece no perfil do responsável em .oliva-publisher/release.pem. Mantenha uma cópia privada e protegida fora do projeto. Não a inclua nas entregas. Apenas a chave pública integra o aplicativo. Para uma distribuição independente, separe a chave pública original desktop/release-key.cjs e inicialize um novo par com node pack/sign.cjs --init em um perfil novo. A mudança da chave de confiança exige uma instalação manual.
+- `instalador/Oliva-Setup.exe` is stored through Git LFS.
+- `instalador/Oliva-Setup.exe.sha256` must match the same executable.
+- `instalador/Oliva-update.json` is the signed update manifest.
 
-Para testar o fluxo sem instalar, rode node test/updates.cjs pack/release a partir da raiz do projeto. A execução do instalador é simulada.
+Run `npm run test:updates` again. Submit all five files together. A change to the manifest on `main` triggers [Atualização assinada do Oliva](../.github/workflows/updates.yml). That push path uses the existing signature. Verify the published assets after completion.
 
-A partir da versão 1.0.4, novas autorizações usam uma cópia do Node em LocalAppData/OlivaMCP identificada pelo hash do binário. O script mcp.cjs continua no pacote para receber correções após cada atualização. O cliente precisa carregar a nova configuração para usar o caminho estável.
+### Build and sign in GitHub Actions
+
+The manually dispatched [Publicar release automática do Oliva](../.github/workflows/release.yml) workflow runs on Windows from `main`. It requires the matching `OLIVA_RELEASE_KEY` in the `oliva-release` environment. Limit publishing access to trusted reviewers and the protected branch. Only store the key there with the publisher's approval.
+
+Leave the version blank to increment the higher of the latest published and checked-in versions, or supply an eligible version. The workflow checks the package before signing. It changes the version in the runner's checkout only. Reconcile the repository version and tracked assets with the published release before preparing the next local build.
+
+### Recover an interrupted release
+
+Check the current tag and asset digests first. A local publisher can inspect and sign a known installer with `npm run updates:sign`. For a missing manifest, the manual dispatch of [Atualização assinada do Oliva](../.github/workflows/updates.yml) can use the protected key. The publisher checks the current `main` revision, tag, signature, size and hashes. It refuses to replace a different executable or existing manifest for the same release. Investigate mismatches before attempting a new version.
+
+## Documentation policy
+
+Write public and maintenance documentation in English. Quote the exact Brazilian Portuguese controls users need to find. Keep the [README](../README.md), [AI setup](../AI-GUIDE.md) and [manual kit](../plugin/README.txt) current when labels, data formats or release steps change. Use sample data in screenshots. Check links and commands with `npm test` and follow the instructions once from a clean checkout before release.

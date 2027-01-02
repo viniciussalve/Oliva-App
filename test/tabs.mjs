@@ -40,7 +40,7 @@ try {
     const y=(await p.locator(".ProseMirror").boundingBox()).y;
     await p.keyboard.press("Control+a");
     await bar.waitFor();
-    await p.locator(".detail").screenshot({path:"../selection-"+width+".png"});
+    await p.locator(".detail").screenshot({path:"dist/test-artifacts/selection-"+width+".png"});
     assert.equal((await bar.boundingBox()).height, mobile ? 42 : 30);
     assert.equal((await p.locator(".ProseMirror").boundingBox()).y,y);
     assert.equal(await p.locator(".ProseMirror p").first().evaluate(el=>getComputedStyle(el,"::selection").backgroundColor),width===320?"rgb(93, 101, 59)":"rgb(192, 209, 143)");
@@ -64,6 +64,16 @@ try {
     await p.keyboard.press("Enter");
     await tab("Ana Martins").waitFor();
     assert((await p.locator(".item-tabs").boundingBox()).height <= 35);
+    const list = p.getByRole("tablist", { name: "Itens abertos" });
+    assert.equal(await list.getByRole("tab").count(), 2);
+    assert.equal(await list.locator("button:not([role=tab])").count(), 0);
+    for (const name of ["Design", "Ana Martins"]) {
+      const label = await tab(name).boundingBox();
+      const close = await b("Fechar aba " + name).boundingBox();
+      assert(Math.abs(close.x - label.x - label.width) < 1);
+      assert(Math.abs(close.y + close.height / 2 - label.y - label.height / 2) < 1);
+      assert(close.width >= (mobile ? 32 : 24));
+    }
     await tab("Design").click();
     assert.match(await p.locator(".ProseMirror").innerText(), /Teste de abas/);
     await p.locator(".ProseMirror").focus();
@@ -96,7 +106,7 @@ try {
     assert.equal(await p.getByRole("tab").count(), 2);
     assert.equal(await p.locator(".ProseMirror").count(), 1);
     await checkVisibleIcons(p);
-    await p.screenshot({ path: "../tabs-" + width + ".png" });
+    await p.screenshot({ path: "dist/test-artifacts/tabs-" + width + ".png" });
     if (!mobile) {
       assert.deepEqual(await p.getByRole("tab").allTextContents(), [
         "Ana Martins",
@@ -133,7 +143,7 @@ try {
         await p.keyboard.press("Enter");
         await tab(name).waitFor();
       }
-      const strip = p.getByRole("tablist");
+      const strip = p.locator(".tab-track");
       const rect = await strip.boundingBox();
       const color = () =>
         strip.evaluate(

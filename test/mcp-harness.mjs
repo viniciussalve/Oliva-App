@@ -3,9 +3,9 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { _electron } from "playwright-core";
+import launchOliva from "./electron.cjs";
 import codex from "../desktop/codex.cjs";
 
 const dir = mkdtempSync(join(tmpdir(), "oliva-harness-"));
@@ -111,20 +111,7 @@ bearer_token_env_var = "OLIVA_CONTROL_TOKEN"
 
 try {
   rmSync("dist/mcp-harness.json", { force: true });
-  app = await _electron.launch({
-    executablePath:
-      process.env.OLIVA_EXE ||
-      process.env.OLIVA_ELECTRON ||
-      resolve("pack/node_modules/electron/dist/electron.exe"),
-    cwd: dir,
-    args: [
-      ...(process.env.OLIVA_EXE ? [] : [resolve("desktop/main.cjs")]),
-      "--user-data-dir=" + join(dir, "profile"),
-      ...(process.platform === "linux" && !process.env.DISPLAY
-        ? ["--no-sandbox", "--disable-gpu", "--ozone-platform=headless"]
-        : []),
-    ],
-  });
+  app = await launchOliva(dir);
   const p = await app.firstWindow();
   p.setDefaultTimeout(6000);
   await p.setViewportSize({ width: 1250, height: 790 });

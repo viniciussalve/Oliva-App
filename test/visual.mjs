@@ -188,7 +188,7 @@ try {
       if (offsets.join() !== "58,82,82,82")
         throw Error("Recuos inesperados com ícones de 20 px");
     }
-    await p.screenshot({ path: "../" + name + ".png", animations: "disabled" });
+    await p.screenshot({ path: "dist/test-artifacts/" + name + ".png", animations: "disabled" });
     if (!phone) await p.getByRole("button", { name: "Fechar painel" }).click();
     if (name === "desk" || name === "phone" || name === "small") {
       await p.locator(".workspace-name").click();
@@ -197,7 +197,7 @@ try {
       await p.getByRole("button", { name: "Heroicons (316)" }).click();
       await checkVisibleIcons(p);
       await p.screenshot({
-        path: "../" + name + "-icons.png",
+        path: "dist/test-artifacts/" + name + "-icons.png",
         animations: "disabled",
       });
       await p.getByRole("button", { name: "Fechar janela" }).click();
@@ -214,7 +214,7 @@ try {
         if (separation < 0 || separation > 7) throw Error("Busca desalinhada");
         if (panelOpen) await p.keyboard.press("Control+k");
         else
-          await p.getByRole("button", { name: "Buscar", exact: true }).click();
+          await p.getByRole("button", { name: /^Buscar(?: Ctrl K)?$/ }).click();
         await p.locator("dialog").waitFor();
         await p.keyboard.press("Escape");
         await p.locator("dialog").waitFor({ state: "detached" });
@@ -252,14 +252,14 @@ try {
       await selectNote(p);
       await checkCorners(detailRadii);
       await p.screenshot({
-        path: "../" + name + "-editor.png",
+        path: "dist/test-artifacts/" + name + "-editor.png",
         animations: "disabled",
       });
       await p.getByRole("button", { name: "Novo", exact: true }).tap();
       assert.equal(await p.locator("dialog[open]").count(), 0);
       assert.equal(await p.locator(".who textarea").inputValue(), "");
       await p.screenshot({
-        path: "../" + name + "-add.png",
+        path: "dist/test-artifacts/" + name + "-add.png",
         animations: "disabled",
       });
     }

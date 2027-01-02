@@ -56,7 +56,7 @@ function Folder({ row, editing, onSave, cancel, showMenu, open, active }) {
             )}
             <div className="folder-paper front">
               <strong>{first.title}</strong>
-              {first.image && <img alt="" src={first.image} />}
+              {first.image && <img alt="" width="160" height="55" src={first.image} />}
               <span>{first.text}</span>
             </div>
           </>
@@ -97,12 +97,14 @@ function Folder({ row, editing, onSave, cancel, showMenu, open, active }) {
           <button
             className="folder-open"
             aria-label={row.name}
+            aria-describedby={row.edited ? "edited-" + row.id : undefined}
             title={row.name}
             onClick={open}
           >
             <strong>{row.name}</strong>
             {row.edited && (
               <time
+                id={"edited-" + row.id}
                 dateTime={new Date(row.edited).toISOString()}
                 title={new Date(row.edited).toLocaleString("pt-BR")}
               >

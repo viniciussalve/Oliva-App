@@ -1,6 +1,5 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const browser = await chromium.launch(
@@ -75,7 +74,7 @@ try {
     const panel = p.locator(".ai-guide");
     const shot = (name) =>
       panel.screenshot({
-        path: join(tmpdir(), `codex-${name}-${width}.png`),
+        path: join("dist/test-artifacts", `codex-${name}-${width}.png`),
         animations: "disabled",
       });
     await btn("Autorizar Codex").waitFor();

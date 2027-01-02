@@ -1,3 +1,5 @@
+import { emojis } from "./emojis.js";
+
 export const uid = () =>
   crypto.randomUUID?.() ||
   Date.now().toString(36) + Math.random().toString(36).slice(2);
@@ -12,7 +14,7 @@ export const types = [
 export function node(title, type = "item", items = [], note = null) {
   return { id: uid(), title, type, items, note, files: [] };
 }
-export function column(title, items = [], emoji = "") {
+export function column(title, items = [], emoji = suggestEmoji(title)) {
   return { id: uid(), title, items, ...(emoji ? { emoji } : {}) };
 }
 export const fold = (s) =>
@@ -20,6 +22,24 @@ export const fold = (s) =>
     .toLocaleLowerCase("pt-BR")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
+const emojiTerms = new Map();
+for (const [emoji, label, terms] of emojis) {
+  for (const word of fold(label + " " + terms).split(/\s+/))
+    if (!emojiTerms.has(word)) emojiTerms.set(word, emoji);
+}
+
+// Match whole words in the title, then prefer a symbol unused in this space.
+export function suggestEmoji(title, entries = []) {
+  for (const word of fold(title).split(/[^\p{L}]+/u)) {
+    const match = emojiTerms.get(word) ||
+      (word.endsWith("s") && emojiTerms.get(word.slice(0, -1)));
+    if (match) return match;
+  }
+  const used = new Set(entries.map((entry) => entry.emoji));
+  const free = emojis.find(([emoji]) => !used.has(emoji));
+  return free?.[0] ?? emojis[entries.length % emojis.length][0];
+}
+
 export function walk(cols) {
   const map = new Map();
   function visit(item, parent, col, path) {
@@ -226,10 +246,15 @@ export function readBackup(raw) {
     used.add(s);
     return s;
   }
+  function readEmoji(value) {
+    const emoji = typeof value === "string" ? value.trim().slice(0, 16) : "";
+    return emoji ? { emoji } : {};
+  }
   const catalog = b.types.map((t) => ({
     id: key(t.id),
     title: string(t.title),
     icon: string(t.icon),
+    ...readEmoji(t.emoji),
     color: string(t.color),
   }));
   const tids = new Set(catalog.map((t) => t.id));
@@ -241,11 +266,7 @@ export function readBackup(raw) {
       title: string(n.title),
       items: n.items.map((child) => read(child, d + 1)),
     };
-    if (!d) {
-      const emoji =
-        typeof n.emoji === "string" ? n.emoji.trim().slice(0, 16) : "";
-      return emoji ? { ...x, emoji } : x;
-    }
+    if (!d) return { ...x, ...readEmoji(n.emoji) };
     check(tids.has(n.type) && (!n.note || n.note.type === "doc"));
     return {
       ...x,
@@ -276,13 +297,11 @@ export function readBackup(raw) {
     ...(b.templates
       ? {
           templates: b.templates.map((t) => {
-            const emoji =
-              typeof t.emoji === "string" ? t.emoji.trim().slice(0, 16) : "";
             return {
               id: key(t.id),
               title: string(t.title),
               items: branch(t.items),
-              ...(emoji ? { emoji } : {}),
+              ...readEmoji(t.emoji),
             };
           }),
         }

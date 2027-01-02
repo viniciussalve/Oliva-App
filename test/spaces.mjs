@@ -21,7 +21,7 @@ const btn = (name) => p.getByRole("button", { name, exact: true });
 const click = (name) => btn(name).click();
 const visible = (sel) => p.locator(sel).first().waitFor();
 const spaces = async () => {
-  await click("Opções do espaço");
+  await click(/Opções do espaço$/);
   await p.locator("dialog").getByText("Espaços", { exact: true }).click();
   await visible(".space-grid");
 };
@@ -39,7 +39,7 @@ const action = async (name, label) => {
 const shot = async (name) => {
   await p.mouse.move(0, 0);
   await p.waitForTimeout(210);
-  await p.screenshot({ path: "../spaces-" + name + ".png" });
+  await p.screenshot({ path: "dist/test-artifacts/spaces-" + name + ".png" });
 };
 try {
   await p.goto(url);
@@ -77,6 +77,7 @@ try {
   await p.keyboard.press("Escape");
   assert.equal(await p.locator(".folder-open").count(), 1);
   await create("Pessoal");
+  await btn("Pessoal · Opções do espaço").waitFor();
   await spaces();
   await action("Estúdio", "Duplicar");
   await visible('[title="Estúdio (cópia)"]');
@@ -98,9 +99,9 @@ try {
   await p.keyboard.press("Escape");
   const download = p.waitForEvent("download");
   await action("Pesquisa visual", "Exportar");
-  const backup = JSON.parse(
-    await readFile(await (await download).path(), "utf8"),
-  );
+  const exported = await download;
+  assert.match(exported.suggestedFilename(), /^Oliva-Pesquisa visual-\d{4}-\d{2}-\d{2}\.json$/);
+  const backup = JSON.parse(await readFile(await exported.path(), "utf8"));
   assert.equal(backup.name, "Pesquisa visual");
   await action("Pesquisa visual (cópia)", "Excluir");
   await click("Cancelar");
@@ -174,11 +175,47 @@ try {
     .first()
     .dblclick();
   await other.locator(".save-alert").waitFor({ timeout: 5000 });
+  await other.locator(".ProseMirror").click();
+  await other.keyboard.press("Control+End");
+  await other.keyboard.insertText("Nota pendente da segunda janela");
+  await other.locator('.app[data-status="Não salvo"] .detail .save-alert').waitFor();
+  assert(await other.locator(".save-alert").evaluate((button) =>
+    button.getBoundingClientRect().bottom <=
+      document.querySelector(".detail .path").getBoundingClientRect().top,
+  ));
+  const tryClosing = () => other.evaluate(() =>
+    !dispatchEvent(new Event("beforeunload", { cancelable: true })),
+  );
+  assert(await tryClosing(), "The browser should warn before losing an unsaved note");
+  // Exercise the desktop close flow against the same real IndexedDB conflict.
+  await other.evaluate(() => {
+    window.olivaDesktop = {};
+    window.close = () => { window.didClose = true; };
+  });
+  assert(await tryClosing());
+  const warning = other.getByRole("dialog", { name: "Alterações sem salvar" });
+  await warning.waitFor();
+  const emergency = other.waitForEvent("download");
+  await warning.getByRole("button", { name: "Exportar backup" }).click();
+  const copy = await emergency;
+  assert.match(copy.suggestedFilename(), /^Oliva-Estúdio-\d{4}-\d{2}-\d{2}\.json$/);
+  assert.match(await readFile(await copy.path(), "utf8"), /Nota pendente da segunda janela/);
+  await warning.getByRole("button", { name: "Cancelar" }).click();
+  assert(!await other.evaluate(() => window.didClose));
   await other.getByRole("button", { name: "Fechar painel" }).click();
+  await other.locator(".workspace .save-alert").waitFor();
+  assert(await other.locator(".workspace .save-alert").evaluate((button) =>
+    button.getBoundingClientRect().top >=
+      document.querySelector(".topbar").getBoundingClientRect().bottom,
+  ));
   await other.locator(".workspace-name").click();
   await other.locator("dialog").getByText("Espaços", { exact: true }).click();
   await other.locator(".save-alert").waitFor();
   assert.equal(await other.locator(".space-grid").count(), 0);
+  assert(await tryClosing());
+  await warning.getByRole("button", { name: "Sair sem salvar" }).click();
+  assert(await other.evaluate(() => window.didClose));
+  assert(!await tryClosing());
   await other.close();
   await click("Estúdio principal");
   await p.reload();

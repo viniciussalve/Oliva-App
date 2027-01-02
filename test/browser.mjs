@@ -69,6 +69,10 @@ async function make(width, height, touch) {
     await go(act, dlg);
   };
   const verify = async () => {
+    // Measure after the drawer and its content finish sliding into place.
+    await p.locator(".detail").evaluateAll((panels) =>
+      Promise.allSettled(panels.flatMap(el => el.getAnimations().map(a => a.finished))),
+    );
     const overflow = await p.evaluate(() =>
       [
         ...document.querySelectorAll(
@@ -172,7 +176,7 @@ async function desktop() {
   await go("Opções da coluna Apoio");
   await go("Duplicar coluna");
   assert.equal(await p.getByRole("region", { name: "Apoio" }).count(), 2);
-  await go("Buscar");
+  await go(button(/^Buscar(?: Ctrl K)?$/));
   await input("Busca").fill("em destaque");
   await go(dlg.locator(".choice").first());
   assert.equal(await p.locator(".who textarea").inputValue(), "Design");
@@ -190,22 +194,24 @@ async function desktop() {
   await p.keyboard.press("Escape");
   await p.locator(".sheet").waitFor({ state: "detached" });
   console.log("ok arrastar entre colunas e atalhos");
-  await go("Opções do espaço");
+  await go(button(/Opções do espaço$/));
   const promise = p.waitForEvent("download");
   await go("Exportar backup");
   const backup = await promise;
+  assert.match(backup.suggestedFilename(), /^Oliva-.+-\d{4}-\d{2}-\d{2}\.json$/);
   const bytes = await readFile(await backup.path());
   assert.equal(JSON.parse(bytes).cols.length, 5);
-  await go("Opções do espaço");
+  await go(button(/Opções do espaço$/));
   await go("Começar em branco", dlg);
   await go("Limpar espaço");
   assert.equal(await p.locator(".card").count(), 1);
-  await go("Opções do espaço");
+  await go(button(/Opções do espaço$/));
   await p.locator(".app>input[type=file]").setInputFiles({
     name: "backup.json",
     mimeType: "application/json",
     buffer: bytes,
   });
+  await dlg.getByText(/O backup .* substituirá o conteúdo de /).waitFor();
   await go("Importar");
   assert.equal(await p.locator(".card").count(), 5);
   await go("Design");
@@ -234,7 +240,7 @@ async function desktop() {
     path,
   );
   await go("Fechar painel");
-  await go("Buscar");
+  await go(button(/^Buscar(?: Ctrl K)?$/));
   await input("Busca").fill("@missao");
   assert.equal(await dlg.locator(".choice").count(), 1);
   console.log("ok Heroicons, busca e persistência da escolha");
@@ -359,7 +365,7 @@ async function phone(width, height) {
   await go(dlg.locator(".choice").first());
   await go("Concluir");
   assert.equal(await button("Proposta").count(), 2);
-  await go("Buscar");
+  await go(button(/^Buscar(?: Ctrl K)?$/));
   await input("Busca").fill("lembrete de toque");
   assert.equal(await dlg.locator(".choice").count(), 2);
   await go("Fechar janela");
@@ -408,7 +414,7 @@ try {
   const p = browser.contexts().at(-1)?.pages().at(-1);
   if (p) {
     await p
-      .screenshot({ path: "../error.png", scale: "css", timeout: 3000 })
+      .screenshot({ path: "dist/test-artifacts/error.png", scale: "css", timeout: 3000 })
       .catch(() => {});
     console.log(
       (

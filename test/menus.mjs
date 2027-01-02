@@ -16,7 +16,7 @@ try {
   const command = (name) => menu.getByRole("menuitem", { name, exact: true });
   const hidden = () => menu.waitFor({ state: "detached" });
   const screenshot = (name) =>
-    p.screenshot({ path: "../" + name + ".png", animations: "disabled" });
+    p.screenshot({ path: "dist/test-artifacts/" + name + ".png", animations: "disabled" });
   const brief = button("Briefing");
   const column = button("Opções da coluna Referências");
   const panel = p.locator(".detail");
@@ -172,7 +172,7 @@ try {
   );
   await p.keyboard.press("Escape");
   await hidden();
-  await button("Opções do espaço").click();
+  await button(/Opções do espaço$/).click();
   await button("Gerenciar colunas").click();
   await button("Gerenciar Projetos").click();
   await menu.waitFor();

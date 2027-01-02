@@ -90,7 +90,7 @@ async function desktop() {
       return [style.width, style.right, style.backgroundColor];
     });
   assert.deepEqual(marker, ["3px", "0px", "rgb(76, 96, 47)"]);
-  await p.screenshot({ path: "../move-column.png" });
+  await p.screenshot({ path: "dist/test-artifacts/move-column.png" });
   await end();
   assert.deepEqual(await names(), ["Projetos", "Referências", "Estúdio"]);
   await btn("Desfazer").click();
@@ -108,7 +108,7 @@ async function desktop() {
   await end();
   await dragStart(btn("Briefing"), btn("Design"));
   assert.equal(await row("Design").getAttribute("data-drop"), "inside");
-  await p.screenshot({ path: "../move-item.png" });
+  await p.screenshot({ path: "dist/test-artifacts/move-item.png" });
   await p.keyboard.press("Escape");
   await end();
   await dragStart(btn("Briefing"), btn("Protótipo"), 0.9);
@@ -163,7 +163,7 @@ async function desktop() {
     1,
   );
   await btn("Fechar painel").click();
-  await btn("Opções do espaço").click();
+  await btn(/Opções do espaço$/).click();
   await btn("Gerenciar colunas").click();
   const sheet = p.getByRole("dialog");
   await dragStart(
@@ -242,7 +242,7 @@ try {
     .contexts()
     .at(-1)
     ?.pages()[0]
-    ?.screenshot({ path: "../handles-failure.png" });
+    ?.screenshot({ path: "dist/test-artifacts/handles-failure.png" });
   throw error;
 } finally {
   await browser.close();

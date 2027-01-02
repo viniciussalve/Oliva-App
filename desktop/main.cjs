@@ -160,7 +160,7 @@ async function start() {
   const runtime = async () =>
     app.isPackaged
       ? require("./runtime.cjs").runtime(bridge, process.env.LOCALAPPDATA)
-      : path.resolve(__dirname, "../../node-v22.16.0-win-x64/node.exe");
+      : process.env.npm_node_execpath || "node";
   const connector = path.join(bridge, "mcp.cjs");
   const codex = require("./codex.cjs").codexSetup({
     broker,

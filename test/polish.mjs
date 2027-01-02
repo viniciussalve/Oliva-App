@@ -12,7 +12,7 @@ try {
     p.setDefaultTimeout(4000);
     const b = (name) => p.getByRole("button", { name, exact: true }),
       shot = (n) =>
-        p.screenshot({ path: "../" + n + ".png", animations: "disabled" });
+        p.screenshot({ path: "dist/test-artifacts/" + n + ".png", animations: "disabled" });
     await p.goto(new URL("../dist/index.html", import.meta.url).href);
     await b("Filtrar por tipo").click();
     const dialog = p.locator(".search-sheet");

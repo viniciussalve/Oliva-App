@@ -140,6 +140,18 @@ try {
       (node) => node.name?.value === "Fechar aba Design",
     );
     assert.equal(close.parentId, list.parentId);
+    const checkbox = page.getByRole("checkbox", { name: "Tarefa Reunir as referências" });
+    const target = mobile ? 44 : 24;
+    const bounds = await checkbox.boundingBox();
+    assert(bounds.width >= target && bounds.height >= target);
+    const checked = await checkbox.isChecked();
+    await checkbox.press("Space");
+    assert.equal(await checkbox.isChecked(), !checked);
+    assert(await checkbox.evaluate((el) =>
+      el.matches(":focus-visible") && getComputedStyle(el).outlineStyle !== "none",
+    ));
+    await checkbox.press("Space");
+    assert.equal(await checkbox.isChecked(), checked);
     assert.deepEqual(errors, []);
     await page.close();
     console.log("OK", width);

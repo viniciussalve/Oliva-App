@@ -1,6 +1,6 @@
-import { chromium } from "playwright-core";
+import { launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+const browser = await launchChromium();
 try {
   for (const width of [1158, 1100, 390, 320]) {
     const mobile = width < 700;
@@ -134,7 +134,7 @@ try {
         .locator(".card")
         .first()
         .screenshot({
-          path: width === 1158 ? "../guide-hover.png" : "../guide-light.png",
+          path: width === 1158 ? "dist/test-artifacts/guide-hover.png" : "dist/test-artifacts/guide-light.png",
         });
       const lastRow = await b("Clara Dias").boundingBox();
       await p.mouse.move(inner + 4, lastRow.y + lastRow.height / 2);

@@ -6,7 +6,7 @@
   background: transparent !important;
   border-color: transparent;
 }
-.app button:is([data-lisse="surface"], [data-lisse="border"]):not(.save-alert) {
+.app button:is([data-lisse="surface"], [data-lisse="border"]) {
   position: relative;
 }
 [data-lisse="border"]::before,

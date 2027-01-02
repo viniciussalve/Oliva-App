@@ -1,8 +1,8 @@
-import { chromium } from "playwright-core";
+import { launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { initial, node, column } from "../src/model.js";
 
-const browser = await chromium.launch({channel:"msedge",headless:true});
+const browser = await launchChromium();
 const failures = [];
 const range = n => Array.from({length:n},(_,i)=>i);
 const long = "Planejamento".repeat(22);
@@ -34,7 +34,9 @@ try {
       const req=indexedDB.open("keyval-store");
       req.onsuccess=()=>{
         const tx=req.result.transaction("keyval","readwrite");
-        tx.objectStore("keyval").put(fixture,"oliva-space-v1");
+        const store=tx.objectStore("keyval");
+        store.clear();
+        store.put(fixture,"oliva-space-v1");
         tx.oncomplete=()=>{req.result.close();resolve()};
         tx.onerror=()=>reject(tx.error);
       };
@@ -69,12 +71,12 @@ try {
         }
         const active=drawer.querySelector('[aria-selected="true"][role="tab"]');
         if(active){
-          const list=active.closest('[role="tablist"]');
+          const list=active.closest(".tab-track");
           if(rect(active).left<rect(list).left-1||rect(active).right>rect(list).right+1)errors.push("active tab");
         }
         return errors;
       });
-      if(colorScheme==="dark" && [280,640,761].includes(width))await p.locator(".detail").screenshot({path:"../stress-"+width+".png"});
+      if(colorScheme==="dark" && [280,640,761].includes(width))await p.locator(".detail").screenshot({path:"dist/test-artifacts/stress-"+width+".png"});
       await panel.locator(".ProseMirror p").first().dblclick();
       const bar=p.locator(".note-tools .ol-toolbar");
       await bar.waitFor();
@@ -85,6 +87,8 @@ try {
         return bounds.top>=view.top-1 && bounds.bottom<=view.bottom+1 && el.scrollWidth<=el.clientWidth+1;
       }))issues.push("toolbar");
       await p.keyboard.press("ArrowRight");
+      // Let the editor scroll its caret into view before exercising the scroll container.
+      await bar.waitFor({ state: "hidden" });
       await panel.evaluate(el=>{el.scrollTop=el.scrollHeight});
       const last=await p.locator(".ol-row-content").last().boundingBox();
       const bottom=await p.locator(".detail footer").boundingBox();

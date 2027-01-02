@@ -76,7 +76,8 @@ export function ItemTabs({
     if (ids.length < 2) return;
     const button = e.currentTarget,
       el = strip.current;
-    const nodes = Array.from(el.children);
+    const nodes = el.querySelectorAll(".item-tab");
+    const closeButtons = el.querySelectorAll(".tab-close");
     const current = nodes[from];
     const origin = e.clientX,
       scroll = el.scrollLeft;
@@ -108,7 +109,9 @@ export function ItemTabs({
               : i <= to && i > from
                 ? -step
                 : 0;
-        node.style.transform = "translateX(" + shift + "px)";
+        const translate = "translateX(" + shift + "px)";
+        node.style.transform = translate;
+        closeButtons[i].style.transform = translate;
       });
     }
     function tick() {
@@ -127,7 +130,9 @@ export function ItemTabs({
       if (!moving) return;
       el.classList.remove("sorting");
       current.classList.remove("lifted");
-      nodes.forEach((node) => node.style.removeProperty("transform"));
+      closeButtons[from].classList.remove("lifted");
+      for (const node of [...nodes, ...closeButtons])
+        node.style.removeProperty("transform");
       if (commit && from !== to) {
         const next = ids.slice();
         next.splice(to, 0, ...next.splice(from, 1));
@@ -153,6 +158,7 @@ export function ItemTabs({
 
           el.classList.add("sorting");
           current.classList.add("lifted");
+          closeButtons[from].classList.add("lifted");
           frame = requestAnimationFrame(tick);
         }
         paint();
@@ -178,73 +184,78 @@ export function ItemTabs({
     );
   }
   return (
-    // Close controls sit beside each tab visually, but belong to the outer
-    // group in the accessibility tree. Delete closes the keyboard-focused tab.
-    <div
-      className="item-tabs"
-      role="group"
-      aria-label="Abas"
-      aria-owns={ids.map((id) => "close-" + id).join(" ")}
-    >
-      <div role="tablist" aria-label="Itens abertos" ref={strip}>
-        {ids.map((id, i) => {
-          const entry = index.get(id),
-            title = entry.item.title,
-            active = id === selected;
-          return (
-            <div
-              key={id}
-              className="item-tab"
-              role="presentation"
-              onMouseDown={(e) => {
-                if (e.button === 1) e.preventDefault();
-              }}
-              onAuxClick={(e) => {
-                if (e.button !== 1) return;
-                e.preventDefault();
-                close(id);
-              }}
-            >
-              <button
-                role="tab"
-                aria-keyshortcuts="Delete"
-                id={"open-" + id}
-                aria-selected={active}
-                aria-controls={active ? "current-item" : undefined}
-                title={[...entry.path, entry.item]
-                  .map((n) => n.title)
-                  .join(" / ")}
-                tabIndex={active ? 0 : -1}
-                onPointerDown={(e) => start(e, i)}
-                onPointerMove={(e) => {
-                  if (drag.current?.pointer === e.pointerId)
-                    drag.current.move(e);
+    <div className="item-tabs" role="group" aria-label="Abas">
+      <div className="tab-track" ref={strip}>
+        <div
+          role="tablist"
+          aria-label="Itens abertos"
+          style={{ gridColumn: "1 / span " + ids.length }}
+        >
+          {ids.map((id, i) => {
+            const entry = index.get(id),
+              title = entry.item.title,
+              active = id === selected;
+            return (
+              <div
+                key={id}
+                className="item-tab"
+                role="presentation"
+                onMouseDown={(e) => {
+                  if (e.button === 1) e.preventDefault();
                 }}
-                onPointerUp={(e) => {
-                  if (drag.current?.pointer === e.pointerId)
-                    drag.current.stop(true);
+                onAuxClick={(e) => {
+                  if (e.button !== 1) return;
+                  e.preventDefault();
+                  close(id);
                 }}
-                onLostPointerCapture={() => drag.current?.stop(false)}
-                onPointerCancel={() => drag.current?.stop(false)}
-                onClick={(e) => {
-                  if (!e.detail || !suppressClick.current) activate(id);
-                }}
-                onKeyDown={(e) => keyboard(e, i)}
               >
-                {title}
-              </button>
-              <button
-                id={"close-" + id}
-                aria-label={"Fechar aba " + title}
-                title="Fechar aba"
-                tabIndex={-1}
-                onClick={() => close(id)}
-              >
-                <XMarkIcon />
-              </button>
-            </div>
-          );
-        })}
+                <button
+                  role="tab"
+                  aria-keyshortcuts="Delete"
+                  id={"open-" + id}
+                  aria-selected={active}
+                  aria-controls={active ? "current-item" : undefined}
+                  title={[...entry.path, entry.item]
+                    .map((n) => n.title)
+                    .join(" / ")}
+                  tabIndex={active ? 0 : -1}
+                  onPointerDown={(e) => start(e, i)}
+                  onPointerMove={(e) => {
+                    if (drag.current?.pointer === e.pointerId)
+                      drag.current.move(e);
+                  }}
+                  onPointerUp={(e) => {
+                    if (drag.current?.pointer === e.pointerId)
+                      drag.current.stop(true);
+                  }}
+                  onLostPointerCapture={() => drag.current?.stop(false)}
+                  onPointerCancel={() => drag.current?.stop(false)}
+                  onClick={(e) => {
+                    if (!e.detail || !suppressClick.current) activate(id);
+                  }}
+                  onKeyDown={(e) => keyboard(e, i)}
+                >
+                  {title}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        {/* Match the same grid cells without putting close buttons in the tab list. */}
+        {ids.map((id, i) => (
+          <button
+            className="tab-close"
+            key={id}
+            style={{ gridColumn: i + 1 }}
+            data-current={id === selected || undefined}
+            aria-label={"Fechar aba " + index.get(id).item.title}
+            title="Fechar aba"
+            tabIndex={-1}
+            onClick={() => close(id)}
+          >
+            <XMarkIcon />
+          </button>
+        ))}
       </div>
       <button
         aria-label="Abrir em nova aba"

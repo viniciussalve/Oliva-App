@@ -1,6 +1,6 @@
-import { chromium } from "playwright-core";
+import { launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+const browser = await launchChromium();
 try {
   for (const [width, colorScheme] of [
     [1158, "dark"],
@@ -55,7 +55,7 @@ try {
     await p
       .locator(".card")
       .first()
-      .screenshot({ path: "../tree-" + width + "-" + colorScheme + ".png" });
+      .screenshot({ path: "dist/test-artifacts/tree-" + width + "-" + colorScheme + ".png" });
     if (!mobile) {
       await btn("Marina Lopes").click();
       await p.mouse.move(5, 5);
@@ -63,7 +63,7 @@ try {
       await p
         .locator(".card")
         .first()
-        .screenshot({ path: "../tree-selected-" + colorScheme + ".png" });
+        .screenshot({ path: "dist/test-artifacts/tree-selected-" + colorScheme + ".png" });
       await btn("Recolher Design").click();
       await btn("Expandir Design").waitFor();
       await btn("Expandir Design").click();
@@ -90,7 +90,7 @@ try {
       await p
         .locator(".card")
         .first()
-        .screenshot({ path: "../tree-nested.png" });
+        .screenshot({ path: "dist/test-artifacts/tree-nested.png" });
     await p.close();
   }
 } finally {

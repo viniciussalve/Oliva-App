@@ -1,15 +1,15 @@
-const { _electron } = require("playwright-core"),
+const launchOliva = require("./electron.cjs"),
   assert = require("node:assert/strict"),
   path = require("path"),
   fs = require("fs"),
   os = require("os"),
   { spawn } = require("child_process"),
   { createInterface } = require("readline");
-const root = path.resolve(__dirname, ".."),
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), "oliva-test-"));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "oliva-test-"));
 const clients = [];
 async function client(config) {
   const c = spawn(config.command, config.args, {
+    cwd: dir,
     env: { ...process.env, ...config.env },
     windowsHide: true,
   });
@@ -43,21 +43,12 @@ async function client(config) {
   };
 }
 (async () => {
-  const launch = () =>
-    _electron.launch({
-      executablePath:
-        process.env.OLIVA_EXE ||
-        path.join(root, "pack/node_modules/electron/dist/electron.exe"),
-      args: [
-        ...(process.env.OLIVA_EXE ? [] : [path.join(root, "desktop/main.cjs")]),
-        "--user-data-dir=" + dir,
-      ],
-      timeout: 20000,
-    });
-  let app = await launch();
+  let app;
   try {
+    app = await launchOliva(dir);
     const p = await app.firstWindow();
-    p.setDefaultTimeout(4000);
+    p.setDefaultTimeout(5000);
+    await p.setViewportSize({ width: 1250, height: 790 });
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
     p.on("console", (m) => {
@@ -65,7 +56,7 @@ async function client(config) {
     });
     const btn = (name) => p.getByRole("button", { name, exact: true });
     await btn("Usar exemplos").click();
-    await btn("Opções do espaço").click();
+    await btn(/Opções do espaço$/).click();
     const download = app.evaluate(
       ({ session }, file) =>
         new Promise((resolve) =>
@@ -101,13 +92,13 @@ async function client(config) {
     await p.locator(".card").nth(1).locator("h2").click();
     await btn("Conectar IA").click();
     await btn("Configuração manual").click();
-    await p.getByPlaceholder("Ex. Codex").fill("Local");
+    await p.getByLabel("Nome do aplicativo", { exact: true }).fill("Local");
     await btn("Gerar configuração").click();
     await p.waitForTimeout(400);
     const config = JSON.parse(await p.locator(".ai-code").inputValue())
       .mcpServers.oliva;
     await p.screenshot({
-      path: "../ai-guide.png",
+      path: "dist/test-artifacts/ai-guide.png",
       mask: [p.locator(".ai-code")],
     });
     const call = await client(config);
@@ -117,7 +108,7 @@ async function client(config) {
     assert.equal(base.title, "Projetos");
     await p.locator(".ai-busy").waitFor();
     assert.equal(await btn("Briefing").count(), 0);
-    await p.screenshot({ path: "../ai-busy.png" });
+    await p.screenshot({ path: "dist/test-artifacts/ai-busy.png" });
     await btn("Design").click();
     await p.keyboard.press("Control+d");
     assert.equal(await btn("Design").count(), 2);
@@ -129,7 +120,7 @@ async function client(config) {
       ],
     });
     await btn("Aceitar").waitFor();
-    await btn("Opções do espaço").click();
+    await btn(/Opções do espaço$/).click();
     await p.locator("dialog").getByText("Espaços",{exact:true}).click();
     await p.locator(".toast").filter({hasText:"tarefa de IA"}).waitFor();
     assert.equal(await p.locator(".space-grid").count(),0);
@@ -138,7 +129,7 @@ async function client(config) {
     assert.equal(await p.locator(".ai-change summary").last().innerText(),"Planejamento editorial");
     await p.locator(".ai-change summary").first().click();
     await p.waitForTimeout(300);
-    await p.screenshot({ path: "../ai-review.png" });
+    await p.screenshot({ path: "dist/test-artifacts/ai-review.png" });
     await btn("Aceitar").click();
     await btn("Planejamento editorial").waitFor();
     await p.keyboard.press("Control+z");
@@ -159,7 +150,7 @@ async function client(config) {
       el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) &&
       getComputedStyle(el).textOverflow === "ellipsis" && getComputedStyle(el).overflow === "hidden"
     ));
-    await p.locator(".ai-ready").screenshot({path:"../ai-new.png"});
+    await p.locator(".ai-ready").screenshot({path:"dist/test-artifacts/ai-new.png"});
     await btn("Rejeitar").click();
     assert.equal(await p.locator(".card").count(), 3);
     await call("start", {mode:"new"});
@@ -205,7 +196,7 @@ async function client(config) {
       el.querySelectorAll("summary,button,ul").length
     ]), ["Programação","Caminhada fotográfica","Seleção das fotos","true","0.55",0]);
     assert.equal(await p.locator('.ai-ready summary[aria-label="Seleção das fotos · Movido"]').count(),1);
-    await p.locator(".ai-ready").screenshot({path:"../ai-edit.png"});
+    await p.locator(".ai-ready").screenshot({path:"dist/test-artifacts/ai-edit.png"});
     await btn("Rejeitar").click();
     await btn("Lista de materiais").waitFor();
     assert.equal(await btn("Seleção das fotos").count(),1);
@@ -214,16 +205,17 @@ async function client(config) {
     await p.locator(".ai-busy").waitFor({ state: "detached" });
     assert.deepEqual(errors, []);
     await p.waitForTimeout(450);
-    await btn("Opções do espaço").click();
+    await btn(/Opções do espaço$/).click();
     await p.locator("dialog").getByText("Espaços",{exact:true}).click();
     await p.locator(".space-grid").waitFor();
     const reader=await client(config);
     await assert.rejects(reader("start"),/Abra um espaço/);
     reader && clients.at(-1).kill();
     await app.close();
-    app = await launch();
+    app = await launchOliva(dir);
     const next = await app.firstWindow();
     next.setDefaultTimeout(5000);
+    await next.setViewportSize({ width: 1250, height: 790 });
     await next.getByRole("heading", { name: "Importado" }).waitFor();
     const again = await client(config);
     const fresh = await again("start");
@@ -247,10 +239,40 @@ async function client(config) {
     await next.getByRole("button", { name: "Confirmar" }).click();
     await next.locator(".ai-busy").waitFor({ state: "detached" });
     await assert.rejects(third("start"));
+    // Exercise an actual Electron close request while the last edit is pending.
+    await next.keyboard.press("Escape");
+    await next.getByRole("button", { name: "Anotações", exact: true }).dblclick();
+    const editor = next.locator(".ProseMirror");
+    await editor.click();
+    await next.locator('.app[data-status="Salvo"]').waitFor();
+    await next.evaluate(() => {
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (value, key) {
+        if (String(key).startsWith("oliva-book:"))
+          throw new DOMException("Storage full", "QuotaExceededError");
+        return put.call(this, value, key);
+      };
+    });
+    await next.keyboard.insertText("Nota pendente");
+    // Electron handles beforeunload itself. A second dismissal from Playwright races it.
+    next.on("dialog", (dialog) => assert.equal(dialog.type(), "beforeunload"));
+    const closeWindow = () => app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0].close(),
+    );
+    await closeWindow();
+    const warning = next.getByRole("dialog", { name: "Alterações sem salvar" });
+    await warning.getByRole("button", { name: "Cancelar" }).click();
+    assert.match(await editor.innerText(), /Nota pendente/);
+    await closeWindow();
+    await Promise.all([
+      next.waitForEvent("close"),
+      warning.getByRole("button", { name: "Sair sem salvar" }).click(),
+    ]);
     console.log("OK desktop");
   } finally {
     clients.forEach((c) => c.kill());
-    await app.close();
+    await app?.close();
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
   }
 })().catch((e) => {
   console.error(e);
