@@ -78,6 +78,46 @@
 .ai-client + .ai-codex { margin-top: 20px }
 .ai-guide .ai-codex p { margin: 8px 0 14px }
 .ai-codex .ai-primary { width: 100%; min-height: 40px }
+.ai-codex .ai-add { margin-top: 0; margin-bottom: 12px }
+.ai-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+.ai-guide .details-scroll .ai-preset {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.ai-http-snippet {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.ai-http-snippet summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--main);
+}
+.ai-http-snippet summary svg {
+  width: 15px;
+  color: var(--sub);
+}
+.ai-http-snippet[open] summary svg {
+  transform: rotate(90deg);
+}
+.ai-http-snippet code {
+  font-family: Consolas, monospace;
+  font-size: 12px;
+}
 .ai-guide .details-scroll .ai-target {
   font-size: 13px;
   margin: 12px 0 0;
@@ -392,13 +432,14 @@
   .ai-actions button,
   .ai-primary {
     transition:
-      transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
-      background-color 140ms ease;
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 140ms ease-out;
   }
   .ai-guide button:enabled:active,
   .ai-actions button:active,
   .ai-primary:enabled:active {
-    transform: scale(0.97);
+    transform: scale(0.975);
+    transition-duration: 60ms, 0s;
   }
 }
 @keyframes ai-pulse {

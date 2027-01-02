@@ -2,12 +2,21 @@ const { contextBridge, ipcRenderer } = require("electron");
 if (process.isMainFrame)
   contextBridge.exposeInMainWorld("olivaDesktop", {
     list: () => ipcRenderer.invoke("oliva:list"),
+    diagnose: () => ipcRenderer.invoke("oliva:diagnose"),
     updates: action => ipcRenderer.invoke("oliva:updates",action),
+    onUpdateProgress: (cb) => {
+      const listener = (_e, progress) => cb(progress);
+      ipcRenderer.on("oliva:updateProgress", listener);
+      return () => ipcRenderer.removeListener("oliva:updateProgress", listener);
+    },
     create: (name) => ipcRenderer.invoke("oliva:create", name),
     createHttp: (name) => ipcRenderer.invoke("oliva:createHttp", name),
     connectCodex: () => ipcRenderer.invoke("oliva:connectCodex"),
+    connectCursor: (opts) =>
+      ipcRenderer.invoke("oliva:connectCursor", { replace: !!opts?.replace }),
     ...(process.platform === "win32" && {
-      connectChatGPT: () => ipcRenderer.invoke("oliva:connectChatGPT"),
+      connectChatGPT: (opts) =>
+        ipcRenderer.invoke("oliva:connectChatGPT", { replace: !!opts?.replace }),
     }),
     ...(process.argv.includes("--oliva-plugin-catalog") && {
       prepareChatGPT: () => ipcRenderer.invoke("oliva:prepareChatGPT"),

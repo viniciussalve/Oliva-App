@@ -40,6 +40,7 @@ import {
   TrashIcon,
   ArrowDownTrayIcon,
   ArrowUpTrayIcon,
+  ArrowUpRightIcon,
   XMarkIcon,
   CheckIcon,
   CheckCircleIcon,
@@ -63,6 +64,7 @@ import {
   outline,
   readBackup,
   visibleIds,
+  safeURL,
 } from "./model";
 import {
   mobile as media,
@@ -101,6 +103,40 @@ import "./item-panel.css";
 import "./fluid.css";
 
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
+function formatSize(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "";
+  if (bytes >= 1024 * 1024)
+    return (bytes / (1024 * 1024)).toFixed(1).replace(".", ",") + " MB";
+  return Math.max(1, Math.round(bytes / 1024)) + " KB";
+}
+function cleanNoteLine(line) {
+  return line
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/__([^_]+)__/g, "$1")
+    .trim();
+}
+function parseReleaseNotes(raw) {
+  if (typeof raw !== "string" || !raw.trim()) return [];
+  const entries = [];
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || /^\*\*Full Changelog\*\*:/i.test(trimmed)) continue;
+    if (/^#{1,4}\s+/.test(trimmed)) {
+      const text = cleanNoteLine(trimmed.replace(/^#{1,4}\s+/, ""));
+      if (text) entries.push({ kind: "heading", text });
+    } else if (/^[-*•]\s+/.test(trimmed)) {
+      const text = cleanNoteLine(trimmed.replace(/^[-*•]\s+/, ""));
+      if (text) entries.push({ kind: "item", text });
+    } else {
+      const text = cleanNoteLine(trimmed);
+      if (text) entries.push({ kind: "text", text });
+    }
+    if (entries.length >= 16) break;
+  }
+  return entries;
+}
 function applyTheme(dark) {
   document.documentElement.style.colorScheme = dark ? "dark" : "light";
   document.querySelector('meta[name="theme-color"]').content = dark
@@ -207,6 +243,8 @@ function App({ initial, showSpaces, sessionHistory }) {
     }
   }
   const [release,setRelease] = useState(null);
+  const [updateProgress,setUpdateProgress] = useState(null);
+  const [dismissedVersion,setDismissedVersion] = useState("");
   const [checking,setChecking] = useState(false);
   const running = useRef(false);
   async function checkRelease(action) {
@@ -214,7 +252,15 @@ function App({ initial, showSpaces, sessionHistory }) {
     running.current = true;
     setChecking(true);
     try {
-      setRelease(await updates(action));
+      const next = await updates(action);
+      setRelease(next);
+      if (next?.version) {
+        setUpdateProgress((prev) =>
+          prev?.phase === "downloading" || prev?.phase === "verifying"
+            ? { phase: "ready", ...next }
+            : prev,
+        );
+      }
     } catch {
       setRelease({error:"Não foi possível verificar as atualizações."});
     } finally {
@@ -224,11 +270,21 @@ function App({ initial, showSpaces, sessionHistory }) {
   }
   useEffect(()=>{
     if(!updates) return;
+    const offProgress = window.olivaDesktop?.onUpdateProgress?.((next) => {
+      setUpdateProgress(next);
+      if (next?.phase === "ready" && next.version) {
+        setRelease((prev) => ({ ...(prev || {}), ...next }));
+      }
+    });
     const refresh = ()=>checkRelease();
     refresh();
     const timer=setInterval(refresh,300000);
     window.addEventListener("focus",refresh);
-    return ()=>{clearInterval(timer);window.removeEventListener("focus",refresh)};
+    return ()=>{
+      offProgress?.();
+      clearInterval(timer);
+      window.removeEventListener("focus",refresh);
+    };
   },[updates]);
   useEffect(watchVerticalScroll, []);
   const [dark, setDark] = useState(initialTheme);
@@ -1061,22 +1117,109 @@ function App({ initial, showSpaces, sessionHistory }) {
       case "updates": {
         const reason = job ? "Conclua a tarefa de IA." : preview || editingColumn ? "Conclua a edição." :
           status!=="Salvo" ? (failed ? "Há alterações sem salvar." : "Salvando…") : "";
+        const downloading = updateProgress?.phase === "downloading";
+        const verifying = updateProgress?.phase === "verifying";
+        const busyDownload = downloading || verifying;
+        const activeVersion =
+          release?.version ||
+          (busyDownload ? updateProgress?.version : "") ||
+          release?.current;
+        const rawNotes = release?.notes || updateProgress?.notes || "";
+        const noteItems = parseReleaseNotes(rawNotes);
+        const notesUrl = safeURL(release?.url || updateProgress?.url || "");
+        const percent = Math.max(
+          0,
+          Math.min(100, Number(updateProgress?.percent) || 0),
+        );
         return <ActionMenu title="Atualizações" anchor={modal.anchor} close={()=>{if(!running.current || !installing)finish()}}>
           <div className="release-menu">
             <div role="status">
-              <strong>Oliva {release?.version || release?.current}</strong>
-              {release?.source && <small>{release.source}</small>}
-              <small>{installing ? "Atualizando…" : installError || (checking ? "Verificando atualizações…" :
-                release?.version ? reason || (release.automatic ? "Instalação automática ao abrir o Oliva novamente." : "O app vai reiniciar.") :
-                release?.error || "Nenhuma atualização disponível.")}</small>
+              <strong>Oliva {activeVersion}</strong>
+              {(release?.source || updateProgress?.source) && (
+                <small>{release?.source || updateProgress?.source}</small>
+              )}
+              <small>
+                {installing
+                  ? "Reiniciando para instalar…"
+                  : installError ||
+                    (downloading
+                      ? "Baixando versão " + updateProgress.version + "…"
+                      : verifying
+                        ? "Verificando assinatura e integridade…"
+                        : checking
+                          ? "Verificando atualizações…"
+                          : release?.version
+                            ? reason ||
+                              (release.automatic
+                                ? "Pronta para instalar agora ou na próxima abertura."
+                                : "O app vai reiniciar.")
+                            : release?.error ||
+                              "Você já está na versão mais recente.")}
+              </small>
             </div>
-            {release?.version && <button role="menuitem" className="ai-primary" disabled={!!reason || installing || checking} onClick={updateNow}>
-              <ArrowDownTrayIcon/>{installing ? "Instalando…" : "Atualizar agora"}
-            </button>}
+            {busyDownload && (
+              <div className="release-progress">
+                <div className="release-progress-meta">
+                  <span>
+                    {verifying
+                      ? "Validando arquivo…"
+                      : updateProgress.total
+                        ? formatSize(updateProgress.received) +
+                          " de " +
+                          formatSize(updateProgress.total)
+                        : "Baixando…"}
+                  </span>
+                  <strong>{percent}%</strong>
+                </div>
+                <progress
+                  className="release-progress-bar"
+                  max={100}
+                  value={percent}
+                  aria-label="Progresso do download da atualização"
+                />
+              </div>
+            )}
+            {noteItems.length > 0 && (
+              <div className="release-notes" aria-label="Notas da versão">
+                <h4>Novidades</h4>
+                <ul>
+                  {noteItems.map((entry, i) => (
+                    <li
+                      key={i}
+                      className={entry.kind === "heading" ? "note-heading" : undefined}
+                    >
+                      {entry.text}
+                    </li>
+                  ))}
+                </ul>
+                {notesUrl && (
+                  <a
+                    className="release-link"
+                    href={notesUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Ver notas completas no GitHub
+                    <ArrowUpRightIcon aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+            )}
+            {release?.version && (
+              <button
+                role="menuitem"
+                className="ai-primary"
+                disabled={!!reason || installing || checking || busyDownload}
+                onClick={updateNow}
+              >
+                <ArrowDownTrayIcon />
+                {installing ? "Instalando…" : "Reiniciar e atualizar"}
+              </button>
+            )}
             {!installing && <>
-              <Choice role="menuitem" icon={ArrowPathIcon} disabled={checking} action={()=>{setInstallError("");checkRelease("refresh")}}>Verificar agora</Choice>
-              {release?.source==="Pasta local" && <Choice role="menuitem" icon={ArrowDownTrayIcon} disabled={checking} action={()=>{setInstallError("");checkRelease("github")}}>Usar GitHub Releases</Choice>}
-              <Choice role="menuitem" icon={ViewColumnsIcon} disabled={checking} action={()=>{setInstallError("");checkRelease("choose")}}>Escolher pasta</Choice>
+              <Choice role="menuitem" icon={ArrowPathIcon} disabled={checking || busyDownload} action={()=>{setInstallError("");checkRelease("refresh")}}>Verificar agora</Choice>
+              {release?.source==="Pasta local" && <Choice role="menuitem" icon={ArrowDownTrayIcon} disabled={checking || busyDownload} action={()=>{setInstallError("");checkRelease("github")}}>Usar GitHub Releases</Choice>}
+              <Choice role="menuitem" icon={ViewColumnsIcon} disabled={checking || busyDownload} action={()=>{setInstallError("");checkRelease("choose")}}>Escolher pasta</Choice>
             </>}
           </div>
         </ActionMenu>
@@ -1676,9 +1819,48 @@ function App({ initial, showSpaces, sessionHistory }) {
                 <span>{title}</span>
                 <ChevronDownIcon />
               </button>
-              {release?.version && <button className="release-badge" aria-label="Atualização disponível" aria-haspopup="menu" aria-expanded={modal?.kind==="updates"} title={"Oliva "+release.version+" disponível"} onClick={modal?.kind==="updates"?finish:openUpdates}>
-                <ArrowDownTrayIcon/><span>Atualizar</span>
-              </button>}
+              {(release?.version ||
+                updateProgress?.phase === "downloading" ||
+                updateProgress?.phase === "verifying") && (
+                <button
+                  className="release-badge"
+                  data-downloading={
+                    updateProgress?.phase === "downloading" ||
+                    updateProgress?.phase === "verifying" ||
+                    undefined
+                  }
+                  aria-label={
+                    updateProgress?.phase === "downloading"
+                      ? "Baixando atualização " + (updateProgress.percent || 0) + "%"
+                      : updateProgress?.phase === "verifying"
+                        ? "Verificando atualização"
+                        : "Atualização disponível"
+                  }
+                  aria-haspopup="menu"
+                  aria-expanded={modal?.kind === "updates"}
+                  title={
+                    updateProgress?.phase === "downloading"
+                      ? "Baixando Oliva " +
+                        updateProgress.version +
+                        " (" +
+                        (updateProgress.percent || 0) +
+                        "%)"
+                      : updateProgress?.phase === "verifying"
+                        ? "Verificando Oliva " + updateProgress.version
+                        : "Oliva " + release.version + " disponível"
+                  }
+                  onClick={modal?.kind === "updates" ? finish : openUpdates}
+                >
+                  <ArrowDownTrayIcon />
+                  <span>
+                    {updateProgress?.phase === "downloading"
+                      ? "Baixando " + (updateProgress.percent || 0) + "%"
+                      : updateProgress?.phase === "verifying"
+                        ? "Verificando…"
+                        : "Atualizar"}
+                  </span>
+                </button>
+              )}
             </div>
             <div className="actions">
               {!mobile && (
@@ -2063,6 +2245,58 @@ function App({ initial, showSpaces, sessionHistory }) {
       {modal && (
         <React.Fragment key={modal.kind}>{renderModal()}</React.Fragment>
       )}
+      {release?.version &&
+        dismissedVersion !== release.version &&
+        !modal &&
+        !toast && (
+          <div
+            ref={smoothCorners}
+            className="update-banner"
+            role="status"
+            aria-live="polite"
+          >
+            <div className="update-banner-copy">
+              <strong>Oliva {release.version} pronto</strong>
+              <span>
+                {installing
+                  ? "Reiniciando para instalar…"
+                  : parseReleaseNotes(release.notes)[0]?.text ||
+                    "Nova versão verificada e pronta para instalar."}
+              </span>
+            </div>
+            <div className="update-banner-actions">
+              <button
+                type="button"
+                className="update-banner-secondary"
+                onClick={openUpdates}
+              >
+                Novidades
+              </button>
+              <button
+                type="button"
+                className="ai-primary"
+                disabled={
+                  installing ||
+                  !!job ||
+                  !!preview ||
+                  !!editingColumn ||
+                  status !== "Salvo"
+                }
+                onClick={updateNow}
+              >
+                {installing ? "Instalando…" : "Reiniciar e atualizar"}
+              </button>
+              <button
+                type="button"
+                className="update-banner-close"
+                aria-label="Dispensar aviso de atualização"
+                onClick={() => setDismissedVersion(release.version)}
+              >
+                <XMarkIcon aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
       {toast && !modal && (
         <div ref={smoothCorners} className="toast" role="status">
           {toast.message}

@@ -238,38 +238,74 @@ const protect = (token) => dpapi(Buffer.from(token), "Protect");
 module.exports = { lines, pipe, proof, hash, check, uuid, secretPattern, protect };
 
 const unavailable = "Abra o Oliva e confira se a conexão está autorizada.";
-let socket, reader;
+const appClosed = "O Oliva não está aberto. Abra o aplicativo e tente novamente.";
+const unauthorized =
+  "Acesso revogado ou credencial inválida. Reautorize este aplicativo em Conectar IA no Oliva.";
+let socket, reader, cachedCredential;
 async function receive() {
   const next = await reader.next();
   if (next.done) throw Error(unavailable);
   return JSON.parse(next.value);
 }
+async function loadToken() {
+  const mode = process.argv[2];
+  const chatgpt = mode === "--chatgpt";
+  const managed = chatgpt || mode === "--codex" || mode === "--cursor";
+  if (!managed) return process.env.OLIVA_TOKEN || "";
+  if (chatgpt && process.platform !== "win32") throw Error(unavailable);
+  const fsp = require("node:fs/promises");
+  const file = chatgpt
+    ? require("node:path").join(process.env.LOCALAPPDATA, "Oliva", "chatgpt.bin")
+    : process.argv[3];
+  const stat = await fsp.stat(file);
+  const stamp = stat.mtimeMs + ":" + stat.size;
+  if (cachedCredential?.file === file && cachedCredential.stamp === stamp)
+    return cachedCredential.token;
+  const encrypted = await fsp.readFile(file);
+  const token = (await dpapi(encrypted, "Unprotect")).toString("utf8");
+  cachedCredential = { file, stamp, token };
+  return token;
+}
 async function connect() {
   if (socket && !socket.destroyed && !socket.readableEnded) return;
-  let token = process.env.OLIVA_TOKEN || "";
-  const chatgpt = process.argv[2] === "--chatgpt";
-  if (chatgpt || process.argv[2] === "--codex") {
-    if (chatgpt && process.platform !== "win32") throw Error(unavailable);
-    const file = chatgpt
-      ? require("node:path").join(process.env.LOCALAPPDATA, "Oliva", "chatgpt.bin")
-      : process.argv[3];
-    const encrypted = await require("node:fs/promises").readFile(file);
-    token = (await dpapi(encrypted, "Unprotect")).toString("utf8");
+  let token;
+  try {
+    token = await loadToken();
+  } catch {
+    cachedCredential = null;
+    throw Error(unavailable);
   }
   const [endpoint, clientId, secret, ...extra] = token.split(".");
   if (!uuid.test(clientId) || !secretPattern.test(secret) || extra.length)
-    throw Error(unavailable);
+    throw Error(unauthorized);
   const conn = (socket = net.createConnection(pipe(endpoint)));
-  conn.on("error", () => conn.destroy());
+  let connectError = null;
+  conn.on("error", (err) => {
+    connectError = err;
+    conn.destroy();
+  });
   conn.setTimeout(4000, () => conn.destroy());
   reader = lines(conn, 2 ** 24);
   const nonce = crypto.randomBytes(32).toString("base64url");
   conn.write(JSON.stringify({ clientId, nonce }) + "\n");
   // Authenticate the desktop before disclosing the credential to a pipe listener.
-  if ((await receive()).proof !== proof(hash(secret), nonce))
+  let hello;
+  try {
+    hello = await receive();
+  } catch {
+    if (connectError?.code === "ENOENT" || connectError?.code === "ECONNREFUSED")
+      throw Error(appClosed);
     throw Error(unavailable);
+  }
+  if (hello.proof !== proof(hash(secret), nonce)) {
+    cachedCredential = null;
+    throw Error(unauthorized);
+  }
   conn.write(JSON.stringify({ secret }) + "\n");
-  if (!(await receive()).ready) throw Error(unavailable);
+  if (!(await receive()).ready) {
+    cachedCredential = null;
+    throw Error(unauthorized);
+  }
   conn.setTimeout(0);
 }
 async function invoke(action, args, request) {

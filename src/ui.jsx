@@ -1,6 +1,7 @@
 import React, { useRef, useLayoutEffect, useState } from "react";
 import { ActionButton } from "./oliva";
 import { smoothCorners } from "./corners";
+import { prefersMotion, sampleSpring } from "./spring";
 
 import {
   XMarkIcon,
@@ -163,11 +164,41 @@ export function ActionMenu({ title, anchor, close, children }) {
       ) +
       "px " +
       (up ? "bottom" : "top");
+    const shift = up ? 5 : -5;
+    let enterAnim = null;
+    let enterSpring = null;
+    if (prefersMotion()) {
+      enterSpring = sampleSpring(
+        0,
+        0,
+        1,
+        { response: 0.27, damping: 1 },
+        { steps: 24, precision: 0.002, velocityPrecision: 0.02, minMs: 180, maxMs: 320 },
+      );
+      enterAnim = menu.animate(
+        enterSpring.values.map((p, i) => ({
+          opacity: i === enterSpring.values.length - 1 ? 1 : Math.min(1, p * 1.45),
+          transform:
+            i === enterSpring.values.length - 1
+              ? "none"
+              : "translate3d(0," +
+                (shift * (1 - p)).toFixed(2) +
+                "px,0) scale(" +
+                (0.955 + 0.045 * p).toFixed(4) +
+                ")",
+        })),
+        { duration: enterSpring.duration, id: "menu-enter" },
+      );
+    }
     const initial =
       menu.querySelector('button:enabled[aria-checked="true"]') ??
       menu.querySelector("button:enabled");
-    initial?.focus({ preventScroll: true });
-    initial?.scrollIntoView({ block: "nearest" });
+    if (initial) {
+      initial.focus({ preventScroll: true });
+      initial.scrollIntoView({ block: "nearest" });
+    } else {
+      menu.focus({ preventScroll: true });
+    }
 
     function outside(event) {
       if (menu.contains(event.target)) return;
@@ -201,7 +232,12 @@ export function ActionMenu({ title, anchor, close, children }) {
     document.addEventListener("scroll", moved, true);
     window.addEventListener("resize", resized);
     return () => {
-      if (menu.isConnected && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      if (menu.isConnected && prefersMotion()) {
+        const [startP, startV] =
+          enterAnim && enterAnim.playState === "running" && enterSpring
+            ? enterSpring.at(enterAnim.currentTime)
+            : [1, 0];
+        enterAnim?.cancel();
         const fading = menu.cloneNode(true);
         fading.inert = true;
         fading.removeAttribute("id");
@@ -210,11 +246,28 @@ export function ActionMenu({ title, anchor, close, children }) {
         fading.style.animation = "none";
         menu.after(fading);
         fading.firstElementChild.scrollTop = menu.firstElementChild.scrollTop;
+        const exitSpring = sampleSpring(
+          startP,
+          startV,
+          0,
+          { response: 0.22, damping: 1 },
+          { steps: 20, precision: 0.004, velocityPrecision: 0.03, minMs: 140, maxMs: 240 },
+        );
         const exit = fading.animate(
-          [{ opacity: 1 }, { opacity: 0, transform: "scale(0.98)" }],
-          { duration: 100, easing: "ease-out" },
+          exitSpring.values.map((p, i) => ({
+            opacity: i === exitSpring.values.length - 1 ? 0 : Math.max(0, Math.min(1, p)),
+            transform:
+              "translate3d(0," +
+              (shift * (1 - p)).toFixed(2) +
+              "px,0) scale(" +
+              (0.955 + 0.045 * p).toFixed(4) +
+              ")",
+          })),
+          { duration: exitSpring.duration },
         );
         exit.onfinish = exit.oncancel = () => fading.remove();
+      } else {
+        enterAnim?.cancel();
       }
       stop?.();
       document.removeEventListener("pointerdown", outside, true);
@@ -280,6 +333,7 @@ export function ActionMenu({ title, anchor, close, children }) {
       id="action-menu"
       data-source={anchor.source}
       role="menu"
+      tabIndex={-1}
       className="action-menu"
       aria-label={title}
       onKeyDown={navigate}

@@ -13,6 +13,7 @@ const {
 
 const host = "127.0.0.1";
 const limit = 2 ** 21;
+const maxLegacySessionsPerClient = 8;
 const legacy = legacyVersions.filter((v) => v !== "2024-11-05");
 
 function createHttpServer({ request, changed, clients }) {
@@ -92,11 +93,13 @@ function createHttpServer({ request, changed, clients }) {
       if (body) res.setHeader("Content-Type", "application/json");
       res.end(body && JSON.stringify(body));
     };
-    if (
-      h.host !== host + ":" + port ||
-      (h.origin !== undefined && h.origin !== "http://" + h.host)
-    )
-      return finish(403);
+    const allowedHost =
+      h.host === host + ":" + port || h.host === "localhost:" + port;
+    const allowedOrigin =
+      h.origin === undefined ||
+      h.origin === "http://" + host + ":" + port ||
+      h.origin === "http://localhost:" + port;
+    if (!allowedHost || !allowedOrigin) return finish(403);
     if (req.url !== "/mcp") return finish(404);
     const client = authenticate(h.authorization);
     if (!client) {
@@ -104,8 +107,9 @@ function createHttpServer({ request, changed, clients }) {
       return finish(401);
     }
     const sid = h["mcp-session-id"];
-    const old = sessions.get(client.id + ":legacy");
-    if (sid !== undefined && sid !== old?.id) return finish(404);
+    const legacyKey = (sessionId) => client.id + ":legacy:" + sessionId;
+    const old = sid !== undefined ? sessions.get(legacyKey(sid)) : undefined;
+    if (sid !== undefined && !old) return finish(404);
     if (req.method === "DELETE" && sid) {
       old.close();
       return finish(204);
@@ -128,7 +132,7 @@ function createHttpServer({ request, changed, clients }) {
       chunks.push(chunk);
     }
     if (!clients().includes(client)) return finish(401);
-    if (sid && sessions.get(client.id + ":legacy") !== old) return finish(404);
+    if (sid && sessions.get(legacyKey(sid)) !== old) return finish(404);
     const raw = Buffer.concat(chunks).toString("utf8");
     let msg;
     const error = (code, message) =>
@@ -148,6 +152,7 @@ function createHttpServer({ request, changed, clients }) {
     const init = method === "initialize";
     const version = h["mcp-protocol-version"];
     const declared = params?._meta?.["io.modelcontextprotocol/protocolVersion"];
+    let negotiatedVersion = legacy[0];
     if (init) {
       if (
         sid ||
@@ -155,8 +160,9 @@ function createHttpServer({ request, changed, clients }) {
         typeof params?.protocolVersion !== "string"
       )
         return error(-32602, "Invalid params");
-      if (!legacy.includes(params.protocolVersion))
-        return error(-32602, "Unsupported HTTP initialization version");
+      negotiatedVersion = legacy.includes(params.protocolVersion)
+        ? params.protocolVersion
+        : legacy[0];
     } else if (sid) {
       if (declared !== undefined || (version && version !== old.version))
         return error(-32020, "Header mismatch");
@@ -196,17 +202,34 @@ function createHttpServer({ request, changed, clients }) {
     if (typeof id !== "string" && !Number.isSafeInteger(id))
       return error(-32600, "Invalid request");
     if (res.destroyed) return;
-    const key = client.id + (init || sid ? ":legacy" : ":modern");
-    if (init) sessions.get(key)?.close();
-    const entry =
-      sessions.get(key) ||
-      session(client, key, init ? params.protocolVersion : modernVersion);
+    let entry;
     if (init) {
-      entry.id = crypto.randomUUID();
-      res.setHeader("Mcp-Session-Id", entry.id);
+      const clientLegacy = [...sessions.entries()].filter(([k]) =>
+        k.startsWith(client.id + ":legacy:"),
+      );
+      while (clientLegacy.length >= maxLegacySessionsPerClient) {
+        const [, oldest] = clientLegacy.shift();
+        oldest.close();
+      }
+      const newSid = crypto.randomUUID();
+      entry = session(client, legacyKey(newSid), negotiatedVersion);
+      entry.id = newSid;
+      res.setHeader("Mcp-Session-Id", newSid);
+    } else if (sid) {
+      entry = old;
+    } else {
+      const key = client.id + ":modern";
+      entry = sessions.get(key) || session(client, key, modernVersion);
     }
+    const payload =
+      init && params.protocolVersion !== negotiatedVersion
+        ? JSON.stringify({
+            ...msg,
+            params: { ...params, protocolVersion: negotiatedVersion },
+          })
+        : raw;
     entry.responses.add(res);
-    const cancel = entry.protocol.handle(raw, (reply) => {
+    const cancel = entry.protocol.handle(payload, (reply) => {
       entry.responses.delete(res);
       if (!clients().includes(client)) return finish(401);
       if (reply.result?.supportedVersions)

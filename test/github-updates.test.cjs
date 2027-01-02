@@ -52,6 +52,8 @@ test("GitHub Releases → cache → reinício com instalador verificado", async 
   };
   const release = {
     tag_name: "v" + version,
+    body: "## Novidades\n- Animações com mola\n- Setup em 1 clique no Cursor",
+    html_url: "https://github.com/viniciussalve/Oliva-App/releases/tag/v" + version,
     assets: Object.entries(files).map(([name, body]) => ({
       name,
       size: body.length,
@@ -84,7 +86,15 @@ test("GitHub Releases → cache → reinício com instalador verificado", async 
     process.nextTick(() => child.emit("spawn"));
     return child;
   }
-  const client = () => githubUpdates(dir, "1.0.24", request, launch);
+  const events = [];
+  const client = (track = false) =>
+    githubUpdates(
+      dir,
+      "1.0.24",
+      request,
+      launch,
+      track ? (p) => events.push(p) : undefined,
+    );
   assert.equal(
     (await githubUpdates(dir, version, request).refresh()).version,
     undefined,
@@ -110,8 +120,21 @@ test("GitHub Releases → cache → reinício com instalador verificado", async 
   assert.ok((await client().refresh()).error);
   assert.equal(await client().resume(), false);
   files["Oliva-Setup.exe"] = exe;
-  const ready = await client().refresh();
+  const ready = await client(true).refresh();
   assert.equal(ready.version, version);
+  assert.match(ready.notes, /Animações com mola/);
+  assert.equal(ready.url, release.html_url);
+  assert(events.some((e) => e.phase === "checking"));
+  assert(events.some((e) => e.phase === "downloading" && e.percent === 100));
+  assert(events.some((e) => e.phase === "verifying"));
+  assert(events.some((e) => e.phase === "ready" && e.version === version));
+  // Cached release preserves release notes even if subsequent metadata lacks body
+  const originalBody = release.body;
+  release.body = "";
+  const cachedReady = await client().refresh();
+  assert.equal(cachedReady.version, version);
+  assert.match(cachedReady.notes, /Animações com mola/);
+  release.body = originalBody;
   await fs.writeFile(
     path.join(ready.folder, "Oliva-Setup.exe"),
     exe.toUpperCase(),
