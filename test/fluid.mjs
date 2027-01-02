@@ -43,6 +43,18 @@ try {
           }),
         );
       assert.deepEqual(targets, Array(5).fill(true));
+      const rowMetrics = await page.locator(".entry").first().evaluate((row) => {
+        const tools = [...row.querySelectorAll(".row-tools button")].map((b) => {
+          const r = b.getBoundingClientRect();
+          return r.width >= 44 && r.height >= 44;
+        });
+        return {
+          height: row.getBoundingClientRect().height,
+          tools,
+        };
+      });
+      assert(rowMetrics.height >= 48, JSON.stringify(rowMetrics));
+      assert(rowMetrics.tools.every(Boolean), JSON.stringify(rowMetrics));
       await button("Design").tap();
     } else {
       await page.keyboard.press("Tab");

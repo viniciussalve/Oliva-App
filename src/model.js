@@ -275,11 +275,16 @@ export function readBackup(raw) {
   return migrateTypes({
     ...(b.templates
       ? {
-          templates: b.templates.map((t) => ({
-            id: key(t.id),
-            title: string(t.title),
-            items: branch(t.items),
-          })),
+          templates: b.templates.map((t) => {
+            const emoji =
+              typeof t.emoji === "string" ? t.emoji.trim().slice(0, 16) : "";
+            return {
+              id: key(t.id),
+              title: string(t.title),
+              items: branch(t.items),
+              ...(emoji ? { emoji } : {}),
+            };
+          }),
         }
       : {}),
     name: string(b.name),

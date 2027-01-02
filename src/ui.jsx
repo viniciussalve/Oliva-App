@@ -418,6 +418,7 @@ export function Choice({
   disabled = false,
   after,
   role,
+  ...props
 }) {
   return (
     <button
@@ -428,6 +429,7 @@ export function Choice({
       disabled={disabled}
       type="button"
       onClick={action}
+      {...props}
     >
       {Icon && <Icon aria-hidden="true" />}
       <span>

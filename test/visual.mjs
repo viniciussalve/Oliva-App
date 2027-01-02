@@ -45,7 +45,7 @@ try {
       ".card": 15,
       ".entry": 6,
       ...(phone
-        ? { ".dock-add": 11 }
+        ? { ".dock-add": 999 }
         : {
             ".search": 11,
             ".search kbd": 0,
@@ -82,7 +82,7 @@ try {
         cards.map((card) => card.getBoundingClientRect().width),
       );
     console.log(name, "larguras", widths);
-    if (widths.some((w) => w !== (phone ? width : 280)))
+    if (widths.some((w) => w !== (phone ? width - (width <= 365 ? 16 : 24) : 280)))
       throw Error("Largura inesperada da coluna");
     const steps = await p
       .locator(".card")
@@ -98,7 +98,7 @@ try {
           ),
       );
     console.log(name, [...new Set(steps)]);
-    if (steps.some((step) => step !== (phone ? 46 : 34)))
+    if (steps.some((step) => step !== (phone ? 52 : 34)))
       throw Error("Espaçamento inesperado");
     if (!phone) {
       const layout = await p.evaluate(() => {
