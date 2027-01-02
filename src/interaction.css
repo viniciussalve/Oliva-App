@@ -825,15 +825,34 @@ dialog.sheet {
 }
 @media (prefers-reduced-motion: no-preference) {
   .sheet[open] {
-    animation: show 0.15s ease-out;
+    animation: show 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .mobile .sheet[open] {
+    animation: show-mobile 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .sheet[open]::backdrop {
+    animation: fade 220ms ease-out;
   }
   .toast {
-    animation: fade 0.16s ease-out;
+    animation: toast-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   @keyframes show {
     from {
       opacity: 0;
-      transform: translateY(8px);
+      transform: translate3d(0, 10px, 0) scale(0.975);
+    }
+  }
+  @keyframes show-mobile {
+    from {
+      opacity: 0.5;
+      transform: translate3d(0, 28px, 0);
+    }
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+      scale: 0.97;
     }
   }
   @keyframes fade {

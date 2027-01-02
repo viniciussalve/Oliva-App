@@ -139,6 +139,12 @@
   background: var(--surface);
   border: 1px solid var(--line);
   color: var(--sub);
+  transition:
+    background-color 180ms ease-out,
+    color 180ms ease-out,
+    border-color 180ms ease-out,
+    box-shadow 220ms ease-out,
+    scale 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .mobile .tabstrip button.current {
   background: var(--accent);
@@ -277,10 +283,10 @@
   line-height: 1;
   cursor: pointer;
   transition:
-    background-color 120ms ease-out,
-    border-color 120ms ease-out,
-    color 120ms ease-out,
-    transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    background-color 160ms ease-out,
+    border-color 160ms ease-out,
+    color 160ms ease-out,
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .card > header .col-emoji.empty {
   opacity: 0.82;
@@ -367,9 +373,9 @@
   line-height: 1;
   cursor: pointer;
   transition:
-    background-color 120ms ease-out,
-    border-color 120ms ease-out,
-    transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .emoji-option:hover {
   background: var(--soft);
@@ -404,7 +410,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .card > header .col-emoji,
-  .emoji-option {
+  .emoji-option,
+  .mobile .tabstrip button:not(.ol-action) {
     transition: none;
   }
 }
@@ -627,6 +634,13 @@
   .mobile .dock-bar {
     background: light-dark(#ffffffcc, #232523cc);
     backdrop-filter: blur(20px) saturate(1.4);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .mobile .dock-bar {
+    background: var(--surface);
+    backdrop-filter: none;
+    border-color: var(--control-edge);
   }
 }
 .mobile .dock-bar button,
