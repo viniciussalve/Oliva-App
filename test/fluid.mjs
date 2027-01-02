@@ -143,8 +143,10 @@ try {
     assert.equal(close.parentId, list.parentId);
     const checkbox = page.getByRole("checkbox", { name: "Tarefa Reunir as referências" });
     const target = mobile ? 44 : 24;
+    // Measure the actual hit area once the drawer has stopped translating.
+    await checkbox.click({ trial: true });
     const bounds = await checkbox.boundingBox();
-    assert(bounds.width >= target && bounds.height >= target);
+    assert(bounds.width >= target && bounds.height >= target, JSON.stringify(bounds));
     const checked = await checkbox.isChecked();
     await checkbox.press("Space");
     assert.equal(await checkbox.isChecked(), !checked);

@@ -57,7 +57,7 @@
 @media (max-width: 359px) {
   .space-header { gap: 8px }
   .space-header .space-guide svg { display: none }
-  .app .space-shell .space-header h1 { font-size: 22px }
+  .app.mobile .space-header h1 { font-size: 21px }
 }
 .space-header svg,
 .folder-more svg {
@@ -431,7 +431,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .space-folder:not(:hover, :focus-within, .menu-open) .folder-more {
+  .desktop .space-folder:not(:hover, :focus-within, .menu-open) .folder-more {
     opacity: 0;
   }
 }
@@ -467,7 +467,7 @@
       --tilt: 1.4deg;
       --open: 0.97;
     }
-    .space-folder:not(:hover, :focus-within, .menu-open) .folder-more {
+    .desktop .space-folder:not(:hover, :focus-within, .menu-open) .folder-more {
       transform: scale(0.9);
     }
   }
@@ -486,19 +486,101 @@
   }
 }
 
+.app.mobile.spaces-view {
+  --page-inline: 16px;
+  --floating-size: var(--tools-height);
+  flex-direction: column;
+}
+.mobile .space-scroll {
+  flex: 1;
+  padding-block: 16px;
+  scroll-padding-block: 16px;
+  container: space-list / size;
+}
+/* Fit the first row between the header and search, including safe areas. */
+@container space-list (height < 305px) {
+  .space-grid .space-folder {
+    height: max(176px, 100cqh);
+    --cover-height: clamp(104px, 100cqh - 128px, 144px);
+  }
+  .space-grid .space-folder:has(.folder-edit) { --cover-height: 144px }
+  .space-grid .space-folder:has(.folder-edit) .brand-mark { display: none }
+  .space-grid .folder-cover { top: calc(100% - var(--cover-height)) }
+  .space-grid .folder-art::before { top: calc(100% - var(--cover-height) - 16px) }
+  .space-grid .folder-cover .brand-mark { top: 8px }
+  .space-grid .folder-paper { height: calc(100% - 64px) }
+  .space-grid .folder-paper.front { padding-top: 8px }
+  .space-grid .folder-paper strong { font: var(--title); -webkit-line-clamp: 1 }
+  .space-grid .folder-paper span { -webkit-line-clamp: 1 }
+}
+@container space-list (height < 220px) {
+  .space-grid .folder-paper.front span { display: none }
+  .space-grid .folder-paper.front { top: 40px }
+}
+.mobile .space-header {
+  flex: none;
+  gap: 8px;
+  margin: 0 var(--page-inline);
+  padding-block: 16px 8px;
+}
+.mobile .space-header .space-back {
+  width: 44px;
+  height: 44px;
+  margin-left: -8px;
+  color: var(--accent);
+}
+.mobile .space-back svg { width: 24px; height: 24px; stroke-width: var(--stroke-large) }
+.mobile .space-guide svg { stroke-width: var(--stroke-regular) }
+.mobile .space-header .space-guide { background: var(--hl); border-radius: 999px; padding: 0 12px }
+.mobile .space-controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px var(--mobile-inset) calc(16px + var(--safe));
+}
+.mobile .space-search {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  max-width: 368px;
+  height: var(--tools-height);
+  padding-inline: 16px 4px;
+  border-radius: 999px;
+  box-shadow: var(--lift);
+}
+.mobile .space-search input { min-width: 0; font-size: 16px }
+.mobile .space-search button { width: 44px; height: 44px; border-radius: 50% }
+.mobile .space-empty button,
+.mobile .folder-edit button { min-height: 44px }
+.mobile .folder-edit input { font-size: 16px; min-height: 44px }
+.mobile .folder-open { padding-right: 64px }
+.mobile .folder-more {
+  width: 44px;
+  height: 44px;
+  bottom: 16px;
+  right: 12px;
+  background: color-mix(in srgb, var(--ink) 75%, transparent);
+  color: var(--paper);
+}
+.mobile .folder-more svg { width: 20px; height: 20px; stroke-width: var(--stroke-medium) }
+.mobile.spaces-view .return-models {
+  position: static;
+  flex: none;
+  color: var(--on-accent);
+}
+.mobile.spaces-view .return-models svg { width: 28px; height: 28px }
+.mobile .space-header button:enabled:active { background-color: var(--oliva-active) }
+.mobile .folder-more:active { background-color: var(--ink) }
+@media (max-width: 319px) {
+  .mobile .space-header .space-guide { padding-inline: 8px; font-size: 13px }
+}
+@media (max-height: 500px) {
+  .mobile .space-header { padding-block: 0 }
+  .mobile .space-controls { padding-block: 0 calc(4px + var(--safe)) }
+}
 @media (max-width: 760px) {
-  .app.spaces-view {
-    --page-inline: 16px;
-  }
-  .space-scroll {
-    padding-top: 24px;
-  }
-  .space-header {
-    margin-bottom: 24px;
-  }
-  .space-search {
-    width: 100%;
-  }
   .space-grid {
     justify-content: center;
     gap: 20px 16px;
@@ -507,11 +589,6 @@
     .space-grid {
       grid-template-columns: repeat(auto-fill, minmax(min(204px, 100%), 1fr));
     }
-  }
-  .folder-more {
-    bottom: 18px;
-    min-width: 36px;
-    min-height: 36px;
   }
 }
 @media (max-width: 455px) {
@@ -535,9 +612,6 @@
   }
 }
 
-.app.spaces-view {
-  --vh: 100dvh;
-}
 .space-folder .folder-open:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 4px;

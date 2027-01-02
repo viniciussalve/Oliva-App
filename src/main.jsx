@@ -5,6 +5,7 @@ import { watchVerticalScroll } from "./vertical-scroll";
 import {useAgent,AgentColumn,AgentButton,AgentGuide} from './agent';
 import {attachBoardScroll, leading, position as boardPosition} from "./board-scroll";
 import { ItemTabs } from "./item-tabs";
+import { MobileColumns, useColumnSwipe, useMobileLayout } from "./mobile";
 import { ColumnTemplates } from "./templates";
 import { uid, structure, materialize, editNote, suggestEmoji } from "./model";
 import { RectangleStackIcon, FunnelIcon } from "@heroicons/react/24/outline";
@@ -20,11 +21,11 @@ import {
   PlusIcon,
   ArrowsPointingOutIcon,
   ArrowsPointingInIcon,
+  BookmarkIcon,
   ClipboardIcon,
   ClipboardDocumentIcon,
   ArrowUturnLeftIcon,
   ArrowUturnRightIcon,
-  ArrowLeftIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   ChevronLeftIcon,
@@ -68,7 +69,6 @@ import {
   safeURL,
 } from "./model";
 import {
-  mobile as media,
   start,
   persist,
   loadPosition,
@@ -102,6 +102,7 @@ import "./corners.css";
 import "./feedback.css";
 import "./item-panel.css";
 import "./fluid.css";
+import "./mobile.css";
 import "./onboarding.css";
 import { BoardGuide, EditorHint, Onboarding } from "./onboarding";
 
@@ -155,7 +156,6 @@ function initialTheme() {
   return applyTheme(saved ? saved === "dark" : systemTheme.matches);
 }
 initialTheme();
-const mq = matchMedia(media);
 const nextPaint = (fn) =>
   requestAnimationFrame(() => requestAnimationFrame(fn));
 const emptyRoute = () => history.replaceState({ oliva: null }, "");
@@ -206,8 +206,9 @@ function BoardNavigation({ canvas, count }) {
     </nav>
   );
 }
-function App({ initial, setScreen, sessionHistory, guided }) {
+function App({ initial, setScreen, sessionHistory, guided, mobile }) {
   const session=useRef({...initial});
+  const [leaving, setLeaving] = useState(false);
   const [retrySave,retry]=useState(0);
   const boardKey="board-"+initial.id;
   function rememberBoard() {
@@ -218,16 +219,23 @@ function App({ initial, setScreen, sessionHistory, guided }) {
     if (history.state?.oliva) emptyRoute();
   }
   async function leaveBoard(){
+    if (leaving) return;
     if(agent.busy()){finish();notify("Conclua ou cancele a tarefa de IA antes de trocar de espaço.");return}
     try{
+      setLeaving(true);
       await flush();
       const spaces=await listSpaces();
-      if(agent.busy())return;
+      if (agent.busy()) {
+        finish();
+        return notify("Conclua ou cancele a tarefa de IA antes de trocar de espaço.");
+      }
       rememberBoard();
       setScreen({ spaces, back: initial.id });
     }catch{
       finish();notify("Não foi possível salvar. Tente novamente antes de sair.");
       retry(n=>n+1);
+    } finally {
+      setLeaving(false);
     }
   }
   const updates = window.olivaDesktop?.updates;
@@ -310,7 +318,6 @@ function App({ initial, setScreen, sessionHistory, guided }) {
     } catch {}
     finish();
   }
-  const [mobile, resize] = useState(mq.matches);
   const [savedBook, setBook] = useState(initial.book);
   const [preview, setPreview] = useState(null);
   const book = preview?.book ?? savedBook;
@@ -493,7 +500,7 @@ function App({ initial, setScreen, sessionHistory, guided }) {
   const agentTarget=mobile?activeCol.id:spot;
   const agent=useAgent({
     book,catalog,target:agentTarget,notify,
-    blocked:!!(preview||editingColumn||modal||initial.blocked||status==='Não salvo'),
+    blocked:!!(leaving||preview||editingColumn||modal||initial.blocked||status==='Não salvo'),
     prepare(id,fresh){
       batch.clear();
       if(entry?.col.id===id)closePanel();
@@ -512,6 +519,14 @@ function App({ initial, setScreen, sessionHistory, guided }) {
   const job=agent.job;
   const visibleCols=job?.fresh?[...book.cols,job.base]:book.cols;
   const visibleActive=job?.fresh&&active===job.base.id?job.base:activeCol;
+  function selectColumn(id) {
+    batch.clear();
+    setGallery(false);
+    focusColumn(id);
+    setActive(id);
+  }
+  const { marker, gestureProps } = useColumnSwipe(visibleCols, visibleActive, selectColumn,
+    mobile && !leaving && !modal && !panelOpen && !editingColumn && !batch.list.length);
   function menuButton(kind, id, source) {
     const expanded =
       modal?.id === id &&
@@ -617,7 +632,7 @@ function App({ initial, setScreen, sessionHistory, guided }) {
       if (!wasPinned) scroller.scrollTop = 0;
       else row.scrollIntoView({ block: "nearest", inline: "nearest" });
       if (!pointer)
-        row.querySelector("[data-pin]")?.focus({ preventScroll: true });
+        row.querySelector(".row-tools button")?.focus({ preventScroll: true });
     });
     change((map) => {
       const n = map.get(id).item;
@@ -684,43 +699,23 @@ function App({ initial, setScreen, sessionHistory, guided }) {
     returnFocus.current = null;
   }, [isPanel, selected]);
   useEffect(() => {
-    const handler = () => resize(mq.matches);
     const back = () => {
       setGallery(false);
       setPreview(null);
       setModal(null);
       pick(null);
     };
-    mq.addEventListener("change", handler);
     window.addEventListener("popstate", back);
-    if (mq.matches && initial.selected && !history.state?.oliva)
+    if (mobile && initial.selected && !history.state?.oliva)
       history.pushState({ oliva: initial.selected }, "");
     if (!initial.selected && history.state?.oliva) emptyRoute();
-    function adjust() {
-      document.documentElement.style.setProperty(
-        "--vh",
-        Math.round(window.visualViewport?.height || window.innerHeight) + "px",
-      );
-    }
-    adjust();
-    window.visualViewport?.addEventListener("resize", adjust);
-    return () => {
-      mq.removeEventListener("change", handler);
-      window.removeEventListener("popstate", back);
-      window.visualViewport?.removeEventListener("resize", adjust);
-    };
+    return () => window.removeEventListener("popstate", back);
   }, []);
   useLayoutEffect(() => {
     const board = canvas.current;
     if (mobile || !board) return;
     return attachBoardScroll(board, loadPosition(boardKey), focusColumn, didDrag);
   }, [mobile]);
-  useLayoutEffect(() => {
-    if (mobile && !isPanel)
-      document
-        .querySelector(".tabstrip .current")
-        ?.scrollIntoView({ inline: "nearest", block: "nearest" });
-  }, [mobile, active, isPanel, gallery]);
   useLayoutEffect(() => {
     let live = true;
     document.title = (item?.title || book.name) + " · Oliva";
@@ -1183,7 +1178,7 @@ function App({ initial, setScreen, sessionHistory, guided }) {
         );
       case "welcome":
         return (
-          <Onboarding firstRun={modal.firstRun}
+          <Onboarding firstRun={modal.firstRun} mobile={mobile}
             close={exitGuide} restore={file => readImport(file, true)}
             showBoard={() => dialog({ kind: "boardGuide" })}
             create={startGuidedSpace} />
@@ -1319,7 +1314,15 @@ function App({ initial, setScreen, sessionHistory, guided }) {
       case "space":
         return (
           <Sheet title={book.name} close={finish}>
-            {initial.id && <Choice icon={RectangleStackIcon} action={leaveBoard}>Espaços</Choice>}
+            {initial.id && <Choice icon={RectangleStackIcon} action={leaveBoard} disabled={leaving}>
+              {leaving ? "Abrindo espaços…" : "Espaços"}
+            </Choice>}
+            {mobile && (canUndo || canRedo) && (
+              <div className="space-history">
+                <Choice icon={ArrowUturnLeftIcon} disabled={!canUndo} action={() => historyStep()}>Desfazer</Choice>
+                <Choice icon={ArrowUturnRightIcon} disabled={!canRedo} action={() => historyStep(true)}>Refazer</Choice>
+              </div>
+            )}
             <Choice
               icon={PencilSquareIcon}
               action={() => dialog({ kind: "workspaceName" })}
@@ -1448,6 +1451,7 @@ function App({ initial, setScreen, sessionHistory, guided }) {
               <ColumnRow key={c.id} col={c} api={api}>
                 <Choice
                   data-emoji={c.emoji || undefined}
+                  aria-current={c.id === activeCol.id ? "true" : undefined}
                   action={() => {
                     finish();
                     showCol(c.id);
@@ -1501,6 +1505,22 @@ function App({ initial, setScreen, sessionHistory, guided }) {
               <button ref={smoothCorners} className="confirm red"
                 onClick={()=>columns.run("replace",id,true)}>Substituir conteúdo</button>
             </div>
+          </Sheet>
+        );
+      case "noteActions":
+        return (
+          <Sheet title={target.title} close={finish}>
+            <Choice icon={ChevronLeftIcon} disabled={!destination(-1)} action={() => navigate(-1)}>
+              Item anterior
+            </Choice>
+            <Choice icon={ChevronRightIcon} disabled={!destination(1)} action={() => navigate(1)}>
+              Próximo item
+            </Choice>
+            <hr />
+            <Choice icon={DocumentDuplicateIcon} action={() => duplicate(id)}>Duplicar item</Choice>
+            <Choice icon={TrashIcon} danger action={() => dialog({ kind: "delete", id })}>
+              Excluir item
+            </Choice>
           </Sheet>
         );
       case "col":
@@ -1557,6 +1577,14 @@ function App({ initial, setScreen, sessionHistory, guided }) {
             <Choice role={role} icon={PlusIcon} action={() => add(id)}>
               {colMode ? "Adicionar item" : "Adicionar subitem"}
             </Choice>
+            {mobile && !colMode && (
+              <Choice icon={BookmarkIcon} action={(ev) => {
+                finish();
+                pin(id, ev.detail);
+              }}>
+                {target.pinned ? "Desafixar" : "Fixar"}
+              </Choice>
+            )}
             <Choice
               role={role}
               icon={PencilSquareIcon}
@@ -1816,33 +1844,33 @@ function App({ initial, setScreen, sessionHistory, guided }) {
       <span>{status === "Salvando" && !slowSave ? "" : status}</span>
     </span>
   );
-  const boardActions = !panelOpen && (!modal || modal.kind === "boardGuide") && (
-    <>
-      <AgentButton
-        mobile={mobile}
-        buttonRef={aiButton}
-        agent={agent}
-        onClick={() => {
-          batch.clear();
-          setGallery("ai");
-        }}
-      />
-      <button
-        type="button"
-        className="return-models"
-        ref={launchButton}
-        title="Nova coluna"
-        aria-label="Nova coluna"
-        aria-haspopup="dialog"
-        onClick={() => {
-          batch.clear();
-          setGallery(true);
-        }}
-      >
-        <PlusIcon />
-        <span>{mobile ? "Nova" : "Nova coluna"}</span>
-      </button>
-    </>
+  const aiAction = (
+    <AgentButton
+      mobile={mobile}
+      buttonRef={aiButton}
+      agent={agent}
+      onClick={() => {
+        batch.clear();
+        setGallery("ai");
+      }}
+    />
+  );
+  const newColumn = (
+    <button
+      type="button"
+      className={mobile ? "add-column" : "return-models"}
+      ref={launchButton}
+      title="Nova coluna"
+      aria-label="Nova coluna"
+      aria-haspopup="dialog"
+      onClick={() => {
+        batch.clear();
+        setGallery(true);
+      }}
+    >
+      <PlusIcon aria-hidden="true" />
+      <span>{mobile ? "Coluna" : "Nova coluna"}</span>
+    </button>
   );
   return (
     <div
@@ -1859,7 +1887,7 @@ function App({ initial, setScreen, sessionHistory, guided }) {
     >
       <div
         className="workspace"
-        inert={installing || (mobile && panelOpen)}
+        inert={leaving || installing || (mobile && panelOpen)}
         onPointerDownCapture={(e) => {
           didDrag.current = false;
           if (panelOpen && e.pointerType === "mouse") e.preventDefault();
@@ -1911,9 +1939,7 @@ function App({ initial, setScreen, sessionHistory, guided }) {
         ) : (
           <header className="topbar">
             <div className="identity">
-              <Mark />
-              <strong>Oliva</strong>
-              <i />
+              {!mobile && <><Mark /><strong>Oliva</strong><i /></>}
               <button
                 ref={smoothCorners}
                 className="workspace-name"
@@ -1921,8 +1947,9 @@ function App({ initial, setScreen, sessionHistory, guided }) {
                 aria-label={title + " · Opções do espaço"}
                 aria-haspopup="dialog"
               >
+                {mobile && <Mark />}
                 <span>{title}</span>
-                <ChevronDownIcon />
+                <ChevronDownIcon aria-hidden="true" />
               </button>
               {(release?.version || busyDownload) && (
                 <button
@@ -1961,8 +1988,8 @@ function App({ initial, setScreen, sessionHistory, guided }) {
                 </button>
               )}
             </div>
-            <div className="actions">
-              {!mobile && (
+            {mobile ? newColumn : (
+              <div className="actions">
                 <button
                   ref={smoothCorners}
                   className="search"
@@ -1973,49 +2000,24 @@ function App({ initial, setScreen, sessionHistory, guided }) {
                   <span>Buscar</span>
                   <kbd>Ctrl K</kbd>
                 </button>
-              )}
-              <IconButton
-                label="Filtrar por tipo"
-                icon={FunnelIcon}
-                onClick={() => dialog({ kind: "search", filtering: true })}
-              />
-              {undoButtons}
-              {mobile && (
                 <IconButton
-                  label="Menu"
-                  icon={EllipsisHorizontalIcon}
-                  onClick={manage}
+                  label="Filtrar por tipo"
+                  icon={FunnelIcon}
+                  onClick={() => dialog({ kind: "search", filtering: true })}
                 />
-              )}
-            </div>
+                {undoButtons}
+              </div>
+            )}
           </header>
         )}
         {!panelOpen && saveAlert}
         {!mobile && message}
         {mobile && (
-          <nav className="tabstrip" aria-label="Colunas">
-            {visibleCols.map((c) => (
-              <button
-                ref={smoothCorners}
-                key={c.id}
-                data-tab-col={c.id}
-                data-emoji={c.emoji || undefined}
-                className={visibleActive === c ? "current" : ""}
-                aria-current={visibleActive === c ? "true" : undefined}
-                onClick={() => {
-                  batch.clear();
-                  setGallery(false);
-                  focusColumn(c.id);
-                  setActive(c.id);
-                }}
-              >
-                {c.title}
-              </button>
-            ))}
-          </nav>
+          <MobileColumns columns={visibleCols} active={visibleActive} select={selectColumn} canvas={canvas} marker={marker} />
         )}
         <div
           className="board"
+          {...(mobile && gestureProps)}
           onClick={(e) => {
             if (didDrag.current && e.detail) return;
             if (e.target === e.currentTarget) focusColumn(null);
@@ -2035,36 +2037,44 @@ function App({ initial, setScreen, sessionHistory, guided }) {
         {!mobile && (
           <input type="range" className="board-slider" aria-label="Rolagem horizontal do quadro" min="0" defaultValue="0" />
         )}
-        {mobile ? (
+        {mobile && (
           <nav className="dock" aria-label="Ações do quadro">
+            <div className="dock-bar">
+              <button type="button" onClick={leaveBoard} disabled={leaving}
+                aria-busy={leaving || undefined} aria-label="Todos os espaços">
+                <RectangleStackIcon aria-hidden="true" />
+                {leaving ? "Abrindo…" : "Espaços"}
+              </button>
+              <button type="button" aria-haspopup="dialog" onClick={() => dialog({ kind: "columns" })}>
+                <ViewColumnsIcon aria-hidden="true" />
+                Colunas
+              </button>
+              <button type="button" aria-haspopup="dialog" onClick={search}>
+                <MagnifyingGlassIcon aria-hidden="true" />
+                Buscar
+              </button>
+              {aiAction}
+            </div>
             <button
               type="button"
               className="dock-add"
               aria-label="Novo item"
+              title="Novo item"
+              data-guide-add={modal?.kind === "boardGuide" || undefined}
               disabled={agent.locked(visibleActive.id)}
               onClick={() => add()}
             >
               <PlusIcon aria-hidden="true" />
-              Novo
             </button>
-            <div className="dock-bar">
-              <button type="button" onClick={() => dialog({ kind: "columns" })}>
-                <ViewColumnsIcon aria-hidden="true" />
-                Colunas
-              </button>
-              <button type="button" onClick={search}>
-                <MagnifyingGlassIcon aria-hidden="true" />
-                Buscar
-              </button>
-              {boardActions}
-            </div>
           </nav>
-        ) : null}
+        )}
       </div>
       {!mobile && !panelOpen && !modal && visibleCols.length > 1 && (
         <BoardNavigation canvas={canvas} count={visibleCols.length} />
       )}
-      {!mobile && boardActions}
+      {!mobile && !panelOpen && (!modal || modal.kind === "boardGuide") && (
+        <>{aiAction}{newColumn}</>
+      )}
       <Drawer close={dismiss}>
         {gallery==='ai'? <AgentGuide panel={panel} close={closeTemplates} agent={agent} saveAlert={saveAlert}/>:gallery ? (
           <aside
@@ -2121,12 +2131,12 @@ function App({ initial, setScreen, sessionHistory, guided }) {
               <header className="path">
                 {mobile && (
                   <IconButton
-                    icon={ArrowLeftIcon}
+                    icon={ChevronLeftIcon}
                     label="Voltar"
                     onClick={closePanel}
                   />
                 )}
-                {!preview && (
+                {!preview && !mobile && (
                   <nav aria-label="Navegação de itens" className="item-nav">
                     <IconButton
                       icon={ChevronLeftIcon}
@@ -2158,12 +2168,19 @@ function App({ initial, setScreen, sessionHistory, guided }) {
                     </React.Fragment>
                   ))}
                 </div>
-                {(!mobile || writing) && writingButton}
+                {writingButton}
                 {preview ? (
                   <IconButton
                     icon={DocumentDuplicateIcon}
                     label="Copiar existente"
                     onClick={() => dialog({ kind: "copy" })}
+                  />
+                ) : mobile ? (
+                  <IconButton
+                    icon={EllipsisHorizontalIcon}
+                    label="Opções do item"
+                    aria-haspopup="dialog"
+                    onClick={() => dialog({ kind: "noteActions", id: item.id })}
                   />
                 ) : (
                   <>
@@ -2326,7 +2343,6 @@ function App({ initial, setScreen, sessionHistory, guided }) {
                     <PlusIcon />
                     Novo
                   </button>
-                  {!writing && writingButton}
                   {undoButtons}
                   <button
                     ref={smoothCorners}
@@ -2425,9 +2441,21 @@ function App({ initial, setScreen, sessionHistory, guided }) {
   );
 }
 function Oliva({data}){
+  const mobile = useMobileLayout();
+  useLayoutEffect(() => {
+    function adjust() {
+      document.documentElement.style.setProperty(
+        "--vh",
+        Math.round(window.visualViewport?.height || window.innerHeight) + "px",
+      );
+    }
+    adjust();
+    window.visualViewport?.addEventListener("resize", adjust);
+    return () => window.visualViewport?.removeEventListener("resize", adjust);
+  }, []);
   const [screen,setScreen]=useState(data);
   const histories=useRef(new Map()).current;
-  if(screen.spaces)return <SpacesPage initial={screen.spaces} back={screen.back}
+  if(screen.spaces)return <SpacesPage mobile={mobile} initial={screen.spaces} back={screen.back}
     onGuided={async (name, col) => setScreen({ guided: await createSpace(name, col) })}
     forget={id=>histories.delete(id)}
     onOpen={state=>{
@@ -2435,7 +2463,7 @@ function Oliva({data}){
       setScreen(state);
     }}/>;
   const initial = screen.guided ?? screen;
-  return <App key={initial.version} initial={initial} guided={!!screen.guided}
+  return <App mobile={mobile} key={initial.version} initial={initial} guided={!!screen.guided}
     sessionHistory={histories} setScreen={setScreen}/>;
 }
 const root=createRoot(document.getElementById("root"));

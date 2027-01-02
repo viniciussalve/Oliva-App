@@ -40,7 +40,7 @@ The result should be `True`. If it is `False` or either command fails, stop and 
 
 Once a column has items, open its **…** menu and choose **Salvar como modelo**. The template keeps item names, types and nesting. Notes and attachments stay in the original column. To reuse the template in the same space, choose **Nova coluna** → **Meus modelos**.
 
-To switch boards, select the space name at the top and choose **Espaços**. Reopen **Guia do Oliva** there or from the space menu. On an existing board, choose **Conhecer o quadro** for a quick tour or **Criar novo espaço** to set up a separate board. Closing the guide before **Criar espaço** discards only the setup choices.
+To switch boards, choose **Espaços** in the space menu or the bottom bar on a phone. Reopen **Guia do Oliva** there or from the space menu. On an existing board, choose **Conhecer o quadro** for a quick tour or **Criar novo espaço** to set up a separate board. Closing the guide before **Criar espaço** discards only the setup choices.
 
 ## Try the sample board
 
@@ -50,6 +50,13 @@ To switch boards, select the space name at the top and choose **Espaços**. Reop
 - To start your own project, choose **Nova coluna** (+) and select a template or **Começar em branco**. Use **Adicionar item** (+) in the column header. Drag an item onto the middle of another to nest it.
 - New columns and custom item types suggest an emoji based on the name. Select the emoji to change it.
 - Click the space name, initially **Meu espaço**, to switch spaces, create an item type, change the theme or manage backups.
+
+## Navigate on a phone
+
+- Tap a column name at the top or swipe across the list to switch columns. **Colunas** opens the full list. Drag an item's icon to move it.
+- Tap **+** at the bottom to add an item to the current column. Use **+ Coluna** at the top for a new column or template.
+- Tap an item to edit it. Use **…** beside the item to pin it or see more actions. In the editor, **Novo** adds a subitem and **Concluir** returns to the board.
+- Use **Buscar** to find items. In **Espaços**, use the search field to find a board or **+** to create a space.
 
 ## Back up and restore
 

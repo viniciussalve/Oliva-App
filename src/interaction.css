@@ -432,22 +432,6 @@ dialog.sheet {
   padding-right: env(safe-area-inset-right, 0px);
   background: light-dark(#f6f7f3, #30332c);
 }
-.mobile .topbar {
-  height: 58px;
-  padding: 0 8px 0 16px;
-  gap: 0;
-}
-.mobile .identity {
-  flex: 1;
-  gap: 6px;
-  overflow: hidden;
-}
-.mobile .identity i {
-  margin: 0 1px 0 5px;
-}
-.mobile .identity strong {
-  font-size: 19px;
-}
 .mobile .brand-mark {
   flex: none;
   width: 28px;
@@ -458,22 +442,6 @@ dialog.sheet {
   width: 25px;
   height: 25px;
 }
-.mobile .workspace-name {
-  min-width: 0;
-  max-width: 100%;
-  min-height: 44px;
-  flex: 1;
-  font-size: 15px;
-  padding: 0;
-  gap: 3px;
-}
-.mobile .workspace-name span {
-  max-width: 100%;
-}
-.mobile .workspace-name svg {
-  flex: none;
-}
-.mobile .actions,
 .mobile .undo {
   gap: 0;
 }
@@ -489,63 +457,6 @@ dialog.sheet {
   width: 20px;
   height: 20px;
   stroke-width: var(--stroke-medium);
-}
-.mobile .row-tools .ol-action svg {
-  color: light-dark(#818674, #b9bdb0);
-}
-.tabstrip {
-  flex: none;
-  gap: 7px;
-  padding: 2px 14px 9px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  scroll-padding: 14px;
-}
-.tabstrip button:not(.ol-action) {
-  font-size: 15px;
-  color: light-dark(#555942, #b9bdb0);
-  flex: none;
-  min-height: 44px;
-  padding: 0 14px;
-  max-width: 72vw;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  border-radius: var(--radius-control);
-  font-weight: 600;
-}
-.tabstrip button.current {
-  background: var(--accent);
-  color: light-dark(white, #242622);
-}
-.mobile .board {
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-}
-.mobile .card {
-  flex: 1 1 100%;
-  box-shadow: none;
-  border: 0;
-  border-top: 1px solid var(--line);
-  border-radius: var(--radius-surface) var(--radius-surface) 0 0;
-}
-.mobile .card > header {
-  padding: 0 0 0 8px;
-  margin: var(--space-inset) var(--space-inset) 5px;
-  gap: 8px;
-}
-.mobile .card > header .ol-action + .ol-action {
-  margin-left: -8px;
-}
-.mobile .card > header h2 {
-  font-size: 16px;
-}
-.mobile .card > header .count {
-  font-size: 12px;
-}
-.mobile .scroll-tree {
-  padding: 0 var(--space-inset) var(--space-page);
 }
 .mobile .tree {
   --tree-indent: 24px;
@@ -576,50 +487,6 @@ dialog.sheet {
 .mobile .row-tools {
   margin: 0;
   gap: 0;
-}
-@media (pointer: fine) {
-  .mobile .row-tools .ol-action {
-    display: none;
-  }
-}
-.dock,
-.mobile-detail {
-  background: light-dark(#fff, #242622);
-  justify-content: space-around;
-  border-top: 1px solid var(--line);
-  flex: none;
-  padding: 8px 12px calc(var(--safe) + 8px);
-  box-shadow: 0 -3px 12px #26311104;
-  gap: 8px;
-}
-.dock button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  min-width: 62px;
-  font-weight: 500;
-  font-size: 12px;
-  line-height: 18px;
-  gap: 3px;
-  color: var(--accent);
-}
-.dock button svg {
-  width: 22px;
-  height: 22px;
-  stroke-width: var(--stroke-large);
-}
-.dock .dock-add {
-  flex-direction: row;
-  gap: 6px;
-  flex: 1;
-  max-width: 215px;
-  background: var(--accent);
-  color: light-dark(#fff, #242622);
-  border-radius: var(--radius-control);
-  font-size: 16px;
-  font-weight: 600;
 }
 .mobile .detail {
   width: 100%;
@@ -709,20 +576,6 @@ dialog.sheet {
   min-height: 46px;
   font-size: 16px;
 }
-.mobile-detail {
-  justify-content: space-between;
-  padding: 6px 14px calc(6px + var(--safe));
-}
-.mobile-detail button {
-  font-size: 15px;
-  min-height: 44px;
-  padding: 0 4px;
-}
-.mobile-detail .done {
-  font-weight: 600;
-  min-width: 70px;
-  text-align: right;
-}
 .mobile dialog.sheet.search-sheet {
   height: min(78dvh, calc(var(--vh, 100dvh) - 16px));
 }
@@ -790,39 +643,16 @@ dialog.sheet {
   min-height: 44px;
 }
 .mobile .toast {
-  bottom: calc(76px + var(--safe));
+  bottom: calc(var(--dock-height) + 8px);
   min-height: 48px;
 }
 .mobile .toast button {
   min-height: 44px;
   margin: -10px 0;
 }
-@media (max-width: 429px) {
-  .mobile .identity strong,
-  .mobile .identity i {
-    display: none;
-  }
-  .mobile .identity {
-    gap: 9px;
-  }
-}
-@media (max-width: 365px) {
-  .mobile .tree {
-    --tree-indent: 20px;
-  }
-  .mobile .dock .dock-add {
-    font-size: 14px;
-  }
-  .mobile .actions .undo button:nth-child(2):disabled {
-    display: none;
-  }
-}
 @media (max-height: 500px) {
   .mobile .details-scroll {
     padding-top: 5px;
-  }
-  .mobile-detail {
-    padding-block: 0;
   }
   .mobile .path {
     height: 44px;
@@ -832,15 +662,6 @@ dialog.sheet {
   }
   .mobile .sheet .text-input {
     height: 48px;
-  }
-  .mobile .topbar {
-    height: 44px;
-  }
-  .mobile .tabstrip {
-    padding-block: 0;
-  }
-  .mobile .dock {
-    padding-block: 2px;
   }
   .mobile .sheet .tabs {
     margin: 0 0 4px;
@@ -885,12 +706,6 @@ dialog.sheet {
   }
 }
 
-.mobile .card > header h2 {
-  margin-right: auto;
-  font-size: 14px;
-  color: var(--sub);
-  font-weight: 500;
-}
 .desktop .ol-toolbar button[aria-expanded] {
   display: none;
 }

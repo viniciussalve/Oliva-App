@@ -9,6 +9,15 @@ export function prefersMotion() {
   return motionQuery.matches;
 }
 
+// Use the same duration (in ms) and curve as the surrounding CSS controls.
+export function motionTiming(element, tier) {
+  const style = getComputedStyle(element);
+  return {
+    duration: parseFloat(style.getPropertyValue("--motion-" + tier)),
+    easing: style.getPropertyValue("--ease-tight").trim(),
+  };
+}
+
 // Three harmonized tiers shared across the whole interface:
 // - tactile: menus, presses, chevrons, micro exits (crisp & immediate)
 // - spatial: branches, row shifts, column moves (tight & locked together)

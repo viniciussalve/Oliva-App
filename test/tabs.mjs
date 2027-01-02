@@ -64,7 +64,9 @@ try {
     await p.getByLabel("Busca", { exact: true }).fill("Ana Martins");
     await p.keyboard.press("Enter");
     await tab("Ana Martins").waitFor();
-    assert((await p.locator(".item-tabs").boundingBox()).height <= 35);
+    const stripHeight = (await p.locator(".item-tabs").boundingBox()).height;
+    if (mobile) assert.equal(stripHeight, 44);
+    else assert(stripHeight <= 35);
     const list = p.getByRole("tablist", { name: "Itens abertos" });
     assert.equal(await list.getByRole("tab").count(), 2);
     assert.equal(await list.locator("button:not([role=tab])").count(), 0);
@@ -73,7 +75,8 @@ try {
       const close = await b("Fechar aba " + name).boundingBox();
       assert(Math.abs(close.x - label.x - label.width) < 1);
       assert(Math.abs(close.y + close.height / 2 - label.y - label.height / 2) < 1);
-      assert(close.width >= (mobile ? 32 : 24));
+      assert(close.width >= (mobile ? 44 : 24));
+      if (mobile) assert(close.height >= 44 && label.height >= 44);
     }
     await tab("Design").click();
     assert.match(await p.locator(".ProseMirror").innerText(), /Teste de abas/);

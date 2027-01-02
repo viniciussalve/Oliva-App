@@ -70,7 +70,16 @@ async function run(mobile) {
     assert.notEqual(state.path, "none", selector + " sem suavização");
     assert.equal(state.path, expected, selector + " geometria Lisse");
   }
-  await check(".card", 15, 0, mobile);
+  if (mobile) {
+    const card = p.locator(".card");
+    const { x, width } = await card.boundingBox();
+    assert.equal(x, 0);
+    assert.equal(width, p.viewportSize().width);
+    assert.deepEqual(await card.evaluate((el) => {
+      const css = getComputedStyle(el);
+      return [css.borderRadius, css.boxShadow, css.clipPath];
+    }), ["0px", "none", "none"]);
+  } else await check(".card", 15);
   assert.equal(
     await p
       .locator(

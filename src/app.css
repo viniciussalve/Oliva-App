@@ -444,9 +444,9 @@ select {
   height: 16px;
 }
 .mobile .update-banner {
-  left: 12px;
-  right: 12px;
-  bottom: calc(136px + var(--safe, 0px));
+  left: calc(var(--mobile-inset) + env(safe-area-inset-left, 0px));
+  right: calc(var(--mobile-inset) + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--dock-height) + 8px);
   max-width: none;
   flex-direction: column;
   align-items: stretch;
@@ -1767,14 +1767,6 @@ kbd {
   line-height: 18px;
   color: var(--sub);
 }
-.app.mobile .return-models {
-  bottom: calc(90px + var(--safe, 0px));
-  right: 22px;
-}
-.app.mobile .scroll-tree {
-  padding-bottom: 76px;
-  scroll-padding-bottom: 76px;
-}
 .app .template-drawer .path {
   padding-inline: 22px 14px;
 }
@@ -2100,13 +2092,6 @@ kbd {
     scale: 0.95;
   }
 }
-.mobile .tab-track { --tab-close-size: 32px }
-.mobile .item-tabs > button {
-  width: 32px;
-  height: 32px;
-}
-.mobile .item-tab [role="tab"] { padding-block: 8px; }
-
 .app .panning, .app .panning * {
   cursor: grabbing !important;
   user-select: none;
@@ -2186,7 +2171,7 @@ kbd {
       &::-webkit-scrollbar-thumb:active { background: var(--sub); }
     }
   }
-  .app :is(.ol-toolbar, .tabstrip) {
+  .app .ol-toolbar {
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
     transition: scrollbar-color 120ms ease-out;

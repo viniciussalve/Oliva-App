@@ -101,7 +101,7 @@ export function FolderArt({ leaves: [first, second] }) {
 
 export function Sheet({
   title, close, children, extra, controls, footer, kind = "",
-  busy = false, closeLabel = "Fechar janela", describedBy,
+  busy = false, closeLabel = "Fechar janela", describedBy, scrollLabel,
 }) {
   const ref = useRef();
   useLayoutEffect(() => {
@@ -141,7 +141,10 @@ export function Sheet({
           <IconButton icon={XMarkIcon} label={closeLabel} disabled={busy} onClick={close} />
         </header>
         {controls}
-        <div className="sheet-scroll">{children}</div>
+        <div className="sheet-scroll" role={scrollLabel ? "region" : undefined}
+          aria-label={scrollLabel} tabIndex={scrollLabel ? 0 : undefined}>
+          {children}
+        </div>
         {footer}
       </div>
     </dialog>

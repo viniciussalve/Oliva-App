@@ -42,7 +42,7 @@ try {
           throw Error(selector + " fora do padrão: " + measured[selector]);
     }
     await checkCorners({
-      ".card": 15,
+      ".card": phone ? 0 : 15,
       ".entry": 6,
       ...(phone
         ? { ".dock-add": 999 }
@@ -82,7 +82,7 @@ try {
         cards.map((card) => card.getBoundingClientRect().width),
       );
     console.log(name, "larguras", widths);
-    if (widths.some((w) => w !== (phone ? width - (width <= 365 ? 16 : 24) : 280)))
+    if (widths.some((w) => w !== (phone ? width : 280)))
       throw Error("Largura inesperada da coluna");
     const steps = await p
       .locator(".card")

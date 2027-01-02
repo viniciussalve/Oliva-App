@@ -155,7 +155,7 @@ export function AgentButton({ agent, onClick, buttonRef, mobile }) {
     <button
       ref={buttonRef}
       type="button"
-      className="return-models ai-trigger"
+      className={mobile ? "ai-trigger" : "return-models ai-trigger"}
       title={connected ? "IA conectada" : "Conectar IA"}
       aria-label="Conectar IA"
       aria-haspopup="dialog"

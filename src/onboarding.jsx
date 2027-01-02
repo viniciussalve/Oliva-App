@@ -6,7 +6,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { column, materialize, suggestEmoji } from "./model";
 import { ActionButton } from "./oliva";
-import { mobile as compactLayout } from "./storage";
+import { motionTiming, prefersMotion } from "./spring";
 import { builtInTemplates } from "./templates";
 import { FolderArt, IconButton, Mark, Sheet } from "./ui";
 
@@ -17,6 +17,7 @@ function GuideSheet({ step, children, ...props }) {
       kind={"onboarding" + (step === 4 ? " board-guide" : "")}
       closeLabel="Fechar guia"
       describedBy="guide-intro"
+      scrollLabel={step === 4 ? "Dicas do quadro" : undefined}
       extra={
         <>
           <Mark />
@@ -47,22 +48,14 @@ function Illustration({ spaces }) {
   return (
     <div className="guide-scene" aria-hidden="true">
       <div className={spaces ? "guide-folders" : "guide-project"}>
-        {spaces ? (
-          <>
-            <GuideFolder title="Pessoal" subtitle="Próxima viagem" />
-            <GuideFolder title="Trabalho" subtitle="Projetos" />
-          </>
-        ) : (
-          <>
-            <GuideFolder title="Pessoal" subtitle="Meu jardim" />
-            <div className="guide-paper">
-              <strong><span>🌿</span> Meu jardim</strong>
-              <span><CheckCircleIcon /> Escolher plantas</span>
-              <span><CheckCircleIcon /> Comprar vasos</span>
-              <span><DocumentTextIcon /> Cuidados</span>
-            </div>
-          </>
-        )}
+        <GuideFolder title="Pessoal" subtitle="Meu jardim" />
+        <GuideFolder title="Trabalho" subtitle="Projetos" />
+        <div className="guide-paper">
+          <strong><span>🌿</span> Meu jardim</strong>
+          <span><CheckCircleIcon /> Escolher plantas</span>
+          <span><CheckCircleIcon /> Comprar vasos</span>
+          <span><DocumentTextIcon /> Cuidados</span>
+        </div>
       </div>
     </div>
   );
@@ -145,7 +138,7 @@ function ColumnPicker({ model, choose, title, disabled }) {
   );
 }
 
-export function Onboarding({ firstRun, close, showBoard, restore, create }) {
+export function Onboarding({ mobile, firstRun, close, showBoard, restore, create }) {
   const [step, go] = useState(1);
   const [name, setName] = useState(firstRun ? "Meu espaço" : "Novo espaço");
   const [model, choose] = useState(null);
@@ -154,18 +147,47 @@ export function Onboarding({ firstRun, close, showBoard, restore, create }) {
   const [error, fail] = useState("");
   const form = useRef(null);
   const upload = useRef(null);
+  const previous = useRef(null);
   const title = customTitle ?? model?.title ?? "Minha coluna";
+
+  function changeStep(next) {
+    // Read the visible height before React replaces the page, including a
+    // partially finished transition if the user immediately goes back.
+    previous.current = {
+      height: form.current.closest(".sheet-body").offsetHeight,
+      direction: Math.sign(next - step),
+      sameScene: step < 3 && next < 3,
+    };
+    fail("");
+    go(next);
+  }
 
   useLayoutEffect(() => {
     const el = form.current;
     el.parentElement.scrollTop = 0;
-    if (step === 1) {
-      el.querySelector("[data-focus]").focus({ preventScroll: true });
-      return;
-    }
-    const input = step === 2 && !matchMedia(compactLayout).matches && el.elements.space;
-    (input || el.querySelector("h3")).focus({ preventScroll: true });
-    if (input) input.select();
+    const input = step === 2 && !mobile ? el.elements.space : null;
+    const target = step === 1 ? el.querySelector("[data-focus]") : input || el.querySelector("h3");
+    target.focus({ preventScroll: true });
+    input?.select();
+
+    const from = previous.current;
+    previous.current = null;
+    if (!from || !prefersMotion()) return;
+    const body = el.closest(".sheet-body");
+    const timing = motionTiming(body, "surface");
+    const height = body.animate(
+      [{ height: from.height + "px" }, { height: body.offsetHeight + "px" }],
+      { ...timing, id: "guide-size" },
+    );
+    const content = from.sameScene ? el.querySelector(".guide-content") : el;
+    const page = content.animate(
+      [{ translate: from.direction * 16 + "px 0", opacity: 0.25 }, { translate: "0 0", opacity: 1 }],
+      { ...timing, id: "guide-page" },
+    );
+    return () => {
+      height.cancel();
+      page.cancel();
+    };
   }, [step]);
 
   useLayoutEffect(() => {
@@ -189,11 +211,7 @@ export function Onboarding({ firstRun, close, showBoard, restore, create }) {
   async function submit(event) {
     event.preventDefault();
     if (busy || (step > 1 && !name.trim()) || (step === 3 && !title.trim())) return;
-    if (step < 3) {
-      fail("");
-      go(step + 1);
-      return;
-    }
+    if (step < 3) return changeStep(step + 1);
     setBusy(true);
     fail("");
     try {
@@ -210,7 +228,7 @@ export function Onboarding({ firstRun, close, showBoard, restore, create }) {
   const actions = step > 1 && (
     <div className="guide-actions">
       <ActionButton icon={ArrowLeftIcon} variant="quiet" disabled={busy}
-        onClick={() => { fail(""); go(step - 1); }}>
+        onClick={() => changeStep(step - 1)}>
         Voltar
       </ActionButton>
       <ActionButton variant="primary" type="submit" form="guide-setup"
@@ -223,66 +241,71 @@ export function Onboarding({ firstRun, close, showBoard, restore, create }) {
   return (
     <GuideSheet step={step} close={close} busy={busy} footer={actions}>
       <form id="guide-setup" ref={form} onSubmit={submit} className="guide-form" data-step={step}>
-        {step === 1 && (
-          <>
-            <Illustration />
-            <div className="guide-copy" id="guide-intro">
-              <h3>Um lugar para suas ideias</h3>
-              <p>Use o Oliva para organizar projetos em colunas, escrever notas e dividir tarefas em passos menores.</p>
-            </div>
-            <div className="guide-actions">
-              <ActionButton data-focus variant="primary" type="submit" disabled={busy}>
-                {firstRun ? "Começar" : "Criar novo espaço"} <ArrowRightIcon aria-hidden="true" />
-              </ActionButton>
-              {(firstRun || showBoard) && (
-                <ActionButton variant="secondary" icon={ViewColumnsIcon} disabled={busy}
-                  onClick={firstRun ? close : showBoard}>
-                  {firstRun ? "Usar exemplos" : "Conhecer o quadro"}
+        {step < 3 && <Illustration spaces={step === 2} />}
+        <div className="guide-content">
+          {step === 1 && (
+            <>
+              <div className="guide-copy" id="guide-intro">
+                <h3>Um lugar para suas ideias</h3>
+                <p>Use o Oliva para organizar projetos em colunas, escrever notas e dividir tarefas em passos menores.</p>
+              </div>
+              <div className="guide-actions">
+                <ActionButton data-focus variant="primary" type="submit" disabled={busy}>
+                  {firstRun ? "Começar" : "Criar novo espaço"} <ArrowRightIcon aria-hidden="true" />
                 </ActionButton>
+                {(firstRun || showBoard) && (
+                  <ActionButton variant="secondary" icon={ViewColumnsIcon} disabled={busy}
+                    onClick={firstRun ? close : showBoard}>
+                    {firstRun ? "Usar exemplos" : "Conhecer o quadro"}
+                  </ActionButton>
+                )}
+              </div>
+              {firstRun && (
+                <>
+                  <input type="file" ref={upload} hidden accept=".json,application/json" onChange={importFile} />
+                  <ActionButton icon={ArrowUpTrayIcon} variant="quiet"
+                    disabled={busy} onClick={() => upload.current.click()}>
+                    {busy ? "Lendo backup…" : "Importar backup"}
+                  </ActionButton>
+                </>
               )}
-            </div>
-            {firstRun && (
-              <>
-                <input type="file" ref={upload} hidden accept=".json,application/json" onChange={importFile} />
-                <ActionButton icon={ArrowUpTrayIcon} variant="quiet"
-                  disabled={busy} onClick={() => upload.current.click()}>
-                  {busy ? "Lendo backup…" : "Importar backup"}
-                </ActionButton>
-              </>
-            )}
-          </>
-        )}
-        {step === 2 && (
-          <>
-            <Illustration spaces />
-            <div className="guide-copy" id="guide-intro">
-              <h3 tabIndex={-1}>Um espaço para cada projeto</h3>
-              <p>Cada espaço tem seu próprio quadro. Para alternar entre eles, selecione o nome no topo e escolha <strong>Espaços</strong>.</p>
-            </div>
-            <GuideField space value={name} change={setName} />
-            <p id="guide-hint" className="guide-hint">
-              {!showBoard || firstRun
-                ? "O Oliva salva tudo " + (window.olivaDesktop ? "neste computador." : "neste navegador.")
-                : "Você vai criar um novo espaço. O atual ficará como está."}
+            </>
+          )}
+          {step === 2 && (
+            <>
+              <div className="guide-copy" id="guide-intro">
+                <h3 tabIndex={-1}>Um espaço para cada projeto</h3>
+                <p>Cada espaço tem seu próprio quadro. Para trocar de espaço,{" "}
+                  {mobile
+                    ? <>toque em <strong>Espaços</strong> na barra inferior.</>
+                    : <>selecione o nome no topo e escolha <strong>Espaços</strong>.</>}
+                </p>
+              </div>
+              <GuideField space value={name} change={setName} />
+              <p id="guide-hint" className="guide-hint">
+                {!showBoard || firstRun
+                  ? "O Oliva salva tudo " + (window.olivaDesktop ? "neste computador." : "neste navegador.")
+                  : "Você vai criar um novo espaço. O atual ficará como está."}
+              </p>
+            </>
+          )}
+          {step === 3 && (
+            <>
+              <div className="guide-copy" id="guide-intro">
+                <h3 tabIndex={-1}>Sua primeira coluna</h3>
+                <p>Agrupe itens por assunto. Comece em branco ou escolha um modelo e adapte os itens depois.</p>
+              </div>
+              <ColumnPicker model={model} choose={choose} title={title.trim()} disabled={busy} />
+              <GuideField value={title} change={rename} disabled={busy} />
+            </>
+          )}
+          {error && (
+            <p className="guide-error" role="alert" tabIndex={-1}>
+              <ExclamationCircleIcon aria-hidden="true" />
+              {error}
             </p>
-          </>
-        )}
-        {step === 3 && (
-          <>
-            <div className="guide-copy" id="guide-intro">
-              <h3 tabIndex={-1}>Sua primeira coluna</h3>
-              <p>Agrupe itens por assunto. Comece em branco ou escolha um modelo e adapte os itens depois.</p>
-            </div>
-            <ColumnPicker model={model} choose={choose} title={title.trim()} disabled={busy} />
-            <GuideField value={title} change={rename} disabled={busy} />
-          </>
-        )}
-        {error && (
-          <p className="guide-error" role="alert" tabIndex={-1}>
-            <ExclamationCircleIcon aria-hidden="true" />
-            {error}
-          </p>
-        )}
+          )}
+        </div>
       </form>
     </GuideSheet>
   );
@@ -313,11 +336,12 @@ export function BoardGuide({ col, mobile, close, start }) {
         </p>
       </div>
       <ul className="guide-tips">
-        <li><PlusIcon aria-hidden="true" /><span>Use o <strong>+</strong> no topo da coluna para criar um item.</span></li>
+        <li><PlusIcon aria-hidden="true" /><span>Crie um item com o <strong>+</strong> {mobile ? "na barra inferior" : "no topo da coluna"}.</span></li>
         <li><DocumentTextIcon aria-hidden="true" /><span>
           {mobile ? "Toque em um item" : "Clique duas vezes em um item ou pressione Enter"} para escrever notas e adicionar subitens.
         </span></li>
-        <li><SquaresPlusIcon aria-hidden="true" /><span>Em <strong>{mobile ? "Nova" : "Nova coluna"}</strong>, adicione outra coluna ou escolha um modelo.</span></li>
+        <li><SquaresPlusIcon aria-hidden="true" /><span>Use <strong>{mobile ? "+ Coluna" : "Nova coluna"}</strong> para começar em branco ou com um modelo.</span></li>
+        {mobile && <li><ViewColumnsIcon aria-hidden="true" /><span>Deslize a lista para os lados para trocar de coluna.</span></li>}
       </ul>
     </GuideSheet>
   );

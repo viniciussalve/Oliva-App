@@ -54,9 +54,58 @@ async function visibleAction(page, name) {
   assert(await guide(page).locator(".sheet-scroll").evaluate(el => el.scrollWidth <= el.clientWidth));
 }
 
+// Freeze the real animations together and reverse them before they finish.
+async function transition(page, action) {
+  return button(guide(page), action).evaluate(async button => {
+    button.click();
+    await new Promise(requestAnimationFrame);
+    const dialog = document.querySelector("dialog.onboarding");
+    const flights = dialog.getAnimations({ subtree: true });
+    const size = flights.find(a => a.id === "guide-size");
+    const page = flights.find(a => a.id === "guide-page");
+    if (!size || !page) throw Error("Transição do guia ausente");
+    const duration = size.effect.getTiming().duration;
+    for (const a of [size, page]) {
+      a.pause();
+      a.currentTime = duration * 0.2;
+    }
+    return {
+      count: flights.filter(a => a.id.startsWith("guide-")).length,
+      sync: duration === page.effect.getTiming().duration &&
+        size.effect.getTiming().easing === page.effect.getTiming().easing,
+      direction: Math.sign(parseFloat(page.effect.getKeyframes()[0].translate)),
+      start: parseFloat(size.effect.getKeyframes()[0].height),
+      midway: dialog.querySelector(".sheet-body").offsetHeight,
+    };
+  });
+}
+
 try {
   {
+    const p = await fresh(390, 844, true);
+    await p.emulateMedia({ reducedMotion: "no-preference" });
+    const headingSize = () => guide(p).locator("h3").first().evaluate(el => getComputedStyle(el).fontSize);
+    assert.equal(await headingSize(), "21px");
+    const folder = await p.locator(".guide-scene .space-folder").first().elementHandle();
+    const next = await transition(p, "Começar");
+    assert.equal(await folder.evaluate(node => node.isConnected), true);
+    assert.equal(next.direction, 1);
+    assert(next.sync);
+    await field(p, "Nome do espaço").fill("Ideias");
+    const template = await transition(p, "Continuar");
+    assert.equal(template.start, next.midway);
+    assert(template.sync && template.midway > template.start);
+    const back = await transition(p, "Voltar");
+    assert.equal(back.count, 2);
+    assert.equal(back.direction, -1);
+    assert.equal(back.start, template.midway);
+    assert.equal(await field(p, "Nome do espaço").inputValue(), "Ideias");
+    await p.context().close();
+    console.log("OK continuidade visual do guia e reversão entre etapas");
+  }
+  {
     const p = await fresh();
+    assert.equal(await guide(p).locator("h3").first().evaluate(el => getComputedStyle(el).fontSize), "24px");
     const initial = await state(p);
     const key = name => p.keyboard.press(name);
     assert.equal(await p.evaluate(() => document.activeElement.innerText), "Começar");
@@ -144,6 +193,19 @@ try {
     await tap("Criar espaço");
     await button(guide(p), "Criar primeiro item").waitFor();
     await visibleAction(p, "Criar primeiro item");
+    const tip = await guide(p).boundingBox();
+    const plus = await p.locator(".dock-add[data-guide-add]").boundingBox();
+    assert(tip.y + tip.height < plus.y);
+    await p.setViewportSize({ width: 812, height: 320 });
+    await visibleAction(p, "Criar primeiro item");
+    const tips = guide(p).getByRole("region", { name: "Dicas do quadro" });
+    await tips.focus();
+    await p.keyboard.press("End");
+    await p.waitForFunction(() => {
+      const el = document.querySelector(".board-guide .sheet-scroll");
+      return el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+    });
+    await p.setViewportSize({ width: 320, height: 568 });
     await tap("Criar primeiro item");
     await p.locator(".editor-hint").waitFor();
     assert(await field(p, "Nome do item").evaluate(el => el === document.activeElement));

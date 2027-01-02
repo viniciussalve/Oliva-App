@@ -4,6 +4,7 @@ import { smoothCorners } from "./corners";
 import React, { useRef, useLayoutEffect } from "react";
 import {
   PlusIcon,
+  FunnelIcon,
   FolderPlusIcon,
   BookmarkIcon,
   ChevronRightIcon,
@@ -177,18 +178,21 @@ function Row({ n, api, depth, guide, last }) {
           <span>{n.title}</span>
         </button>
         <span className="row-tools">
-          <IconButton
-            icon={BookmarkIcon}
-            data-pin=""
-            aria-pressed={!!n.pinned}
-            label={(n.pinned ? "Desafixar " : "Fixar ") + n.title}
-            onClick={(e) => api.pin(n.id, e.detail)}
-          />
-          {mobile && (
+          {mobile ? (
             <IconButton
               label={"Ações de " + n.title}
-              icon={EllipsisHorizontalIcon}
+              icon={n.pinned ? BookmarkIcon : EllipsisHorizontalIcon}
+              data-pinned={n.pinned || undefined}
+              aria-description={n.pinned ? "Item fixado" : undefined}
               {...menuButton("item", n.id, "more")}
+            />
+          ) : (
+            <IconButton
+              icon={BookmarkIcon}
+              data-pin=""
+              aria-pressed={!!n.pinned}
+              label={(n.pinned ? "Desafixar " : "Fixar ") + n.title}
+              onClick={(e) => api.pin(n.id, e.detail)}
             />
           )}
         </span>
@@ -255,7 +259,7 @@ export function BoardColumn({ col, api }) {
   const drag = useDrag(col, api, true);
   return (
     <section
-      ref={smoothCorners}
+      ref={api.mobile ? undefined : smoothCorners}
       className="card"
       tabIndex={0}
       aria-keyshortcuts="Control+D Control+C Control+V Control+X Control+R"
@@ -320,12 +324,21 @@ export function BoardColumn({ col, api }) {
           </h2>
         )}
         {!api.mobile && <small className="count">{count}</small>}
-        <IconButton
-          icon={PlusIcon}
-          label="Adicionar item"
-          data-guide-add={api.guideCol === col.id || undefined}
-          onClick={() => add(col.id)}
-        />
+        {api.mobile ? (
+          <IconButton
+            icon={FunnelIcon}
+            label="Filtrar por tipo"
+            aria-haspopup="dialog"
+            onClick={() => api.dialog({ kind: "search", filtering: true })}
+          />
+        ) : (
+          <IconButton
+            icon={PlusIcon}
+            label="Adicionar item"
+            data-guide-add={api.guideCol === col.id || undefined}
+            onClick={() => add(col.id)}
+          />
+        )}
         {!!branches.length && (
           <IconButton
             label={
@@ -356,7 +369,7 @@ export function BoardColumn({ col, api }) {
             <h3>Coluna vazia</h3>
             <p>
               {api.mobile
-                ? "Toque no + acima para criar seu primeiro item."
+                ? "Toque no + no canto inferior direito para criar seu primeiro item."
                 : "Use o + acima para criar um item ou arraste um para cá."}
             </p>
           </div>

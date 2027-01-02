@@ -69,11 +69,12 @@ export function ColumnTemplates({ api }) {
   function row(t) {
     const Icon = t.Icon || RectangleStackIcon;
     const total = countItems(t.items);
+    const count = total + (total === 1 ? " item" : " itens");
     return (
       <div key={t.id || t.title} className="model-box">
         <button
           className="model-option"
-          aria-label={"Modelo " + t.title}
+          aria-label={"Modelo " + t.title + ", " + count}
           onClick={() => api.applyTemplate(t)}
         >
           {t.emoji ? (
@@ -83,9 +84,9 @@ export function ColumnTemplates({ api }) {
           ) : (
             <Icon aria-hidden="true" />
           )}
-          <span className="ellipsis">{t.title}</span>
+          {" "}<span className="ellipsis">{t.title}</span>{" "}
           <small className="model-count" aria-hidden="true">
-            {total} {total === 1 ? "item" : "itens"}
+            {count}
           </small>
         </button>
         {t.id && (
