@@ -1,4 +1,4 @@
-import { launchChromium } from "./chromium.mjs";
+import { openSampleBoard, launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
 const browser = await launchChromium();
 try {
@@ -17,7 +17,7 @@ try {
       hasTouch: mobile,
     });
     p.setDefaultTimeout(3500);
-    await p.goto(new URL("../dist/index.html", import.meta.url).href);
+    await openSampleBoard(p);
     const btn = (name) => p.getByRole("button", { name, exact: true });
     await btn("Design").waitFor();
     if (!mobile) await btn("Expandir Pesquisa").click();

@@ -19,6 +19,12 @@ The [preview](http://127.0.0.1:4173) serves `dist/index.html` from memory. Stop 
 
 The root lockfile covers the React editor, browser tests and bundler. The lockfile under `pack/` pins Electron and the Windows packaging tools. Install from both lockfiles after dependency changes.
 
+## Interface conventions
+
+- Show the result in the interface before explaining it. Prefer a live preview or a highlighted control to a paragraph. Keep a short cue only when the gesture is not obvious.
+- Reuse [Sheet](../src/ui.jsx) for modal flows. Keep the header, progress, scroll area, footer and placement consistent from start to finish. Change the content, not the frame. The [Oliva guide](../src/onboarding.jsx) uses `GuideSheet` on both the board and the spaces page.
+- Use [ActionButton](../src/oliva.jsx) and `IconButton` with a Portuguese accessible name for familiar actions such as **←** (**Voltar**) and **→** (**Continuar**). Keep consequential choices, errors and recovery actions explicit. Check keyboard focus, 44 px touch targets, both themes and reduced motion.
+
 ## Verification
 
 ```sh
@@ -37,6 +43,8 @@ npm audit --prefix pack
 - Review both audit reports and the output of `npm ls --all --prefix pack`. Upstream packaging dependencies can emit deprecation warnings independently of audit findings. Review the `tar`, `minimatch` and `semver` overrides when updating Electron Builder. Remove an override once its parent accepts a fixed version and the full package test passes.
 
 For targeted reruns, use `npm test`, `npm run test:browser`, `npm run test:extended`, `npm run test:columns`, `npm run test:fluid`, `npm run test:mcp`, `npm run test:codex` or `npm run test:plugin`. Build the UI first. Screenshots go to `dist/test-artifacts/`. Test-only plugin archives are temporary. `npm run build:plugin` writes the standalone plugin, manual kit and their checksums to `pack/release/chatgpt/`.
+
+Use `npm run test:onboarding` to check first launch, keyboard and touch navigation, template previews, backup import and changes from another window. Board tests use `openSampleBoard` from `test/chromium.mjs` to choose **Usar exemplos** in a fresh profile.
 
 ## Inspect a local package
 

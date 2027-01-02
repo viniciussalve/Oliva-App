@@ -1,4 +1,4 @@
-import { launchChromium, selectNote } from "./chromium.mjs";
+import { openSampleBoard, launchChromium, selectNote } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { checkVisibleIcons } from "./icons.mjs";
 const b = await launchChromium();
@@ -21,7 +21,7 @@ try {
       if (m.type() === "error" || m.type() === "warning")
         console.log(m.text().slice(0, 350));
     });
-    await p.goto(new URL("../dist/index.html", import.meta.url).href);
+    await openSampleBoard(p);
     await p.waitForSelector(".node-name", { timeout: 4000 });
     await p.evaluate(() => document.fonts.ready);
     await checkVisibleIcons(p);
@@ -42,7 +42,7 @@ try {
           throw Error(selector + " fora do padrão: " + measured[selector]);
     }
     await checkCorners({
-      ".card": 15,
+      ".card": phone ? 0 : 15,
       ".entry": 6,
       ...(phone
         ? { ".dock-add": 999 }
@@ -82,7 +82,7 @@ try {
         cards.map((card) => card.getBoundingClientRect().width),
       );
     console.log(name, "larguras", widths);
-    if (widths.some((w) => w !== (phone ? width - (width <= 365 ? 16 : 24) : 280)))
+    if (widths.some((w) => w !== (phone ? width : 280)))
       throw Error("Largura inesperada da coluna");
     const steps = await p
       .locator(".card")

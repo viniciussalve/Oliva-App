@@ -1,3 +1,4 @@
+import { openSampleBoard } from "./chromium.mjs";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
@@ -24,7 +25,7 @@ try {
       key = (k) => p.keyboard.press(k),
       shot = (name) => p.screenshot({ path: "dist/test-artifacts/" + name + ".png" }),
       rows = () => p.locator(".tree .node-name").allTextContents();
-    await p.goto(new URL("../dist/index.html", import.meta.url).href);
+    await openSampleBoard(p);
     await row("Organização").first().waitFor();
     if (phone) {
       const c = await p.context().newCDPSession(p),
@@ -109,14 +110,14 @@ try {
       await shot("models");
       await checkVisibleIcons(p);
       await b("Nova coluna").click();
-      await b("Modelo Estudo").click();
+      await b(/^Modelo Estudo, [0-9]+ itens$/).click();
       assert.equal(await row("Briefing").count(), 2);
       await key("Control+z");
       await b("Nova coluna").click();
-      await b("Modelo Estudo").click();
+      await b(/^Modelo Estudo, [0-9]+ itens$/).click();
       await column("B");
       await b("Nova coluna").click();
-      await b("Modelo Estudo").click();
+      await b(/^Modelo Estudo, [0-9]+ itens$/).click();
       assert.equal(await row("Briefing").count(), 3);
       await column("C");
       await b("Nova coluna").click();
@@ -129,7 +130,7 @@ try {
       await b("Nova coluna").click();
       await b("Excluir modelo Mapa").click();
       await p.locator(".confirm").click();
-      await b("Modelo Projeto").click();
+      await b("Modelo Projeto, 7 itens").click();
       await row("Objetivo").waitFor();
       console.log("OK modelos");
       await row("Objetivo").dblclick();
@@ -205,7 +206,7 @@ try {
       await p.locator(".column-title").fill("Teste");
       await key("Enter");
       await b("Nova coluna").click();
-      await b("Modelo Restaurado").waitFor();
+      await b("Modelo Restaurado, 8 itens").waitFor();
       console.log("OK cartões e backup");
     }
     assert.deepEqual(errors, []);

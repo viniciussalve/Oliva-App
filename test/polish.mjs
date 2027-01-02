@@ -1,4 +1,4 @@
-import { launchChromium } from "./chromium.mjs";
+import { openSampleBoard, launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { checkVisibleIcons } from "./icons.mjs";
 const browser = await launchChromium();
@@ -13,7 +13,7 @@ try {
     const b = (name) => p.getByRole("button", { name, exact: true }),
       shot = (n) =>
         p.screenshot({ path: "dist/test-artifacts/" + n + ".png", animations: "disabled" });
-    await p.goto(new URL("../dist/index.html", import.meta.url).href);
+    await openSampleBoard(p);
     await b("Filtrar por tipo").click();
     const dialog = p.locator(".search-sheet");
     await dialog.waitFor();
@@ -39,9 +39,12 @@ try {
     }
     assert.equal(await p.locator(".gallery").count(), 0);
     if (width === 320) {
-      const plus = await b("Nova coluna").boundingBox(),
-        dock = await p.locator(".dock").boundingBox();
-      assert.ok(plus.y >= dock.y && plus.y + plus.height <= dock.y + dock.height);
+      for (const [label, region] of [["Novo item", ".dock"], ["Nova coluna", ".topbar"]]) {
+        const plus = await b(label).boundingBox();
+        const area = await p.locator(region).boundingBox();
+        assert.ok(plus.y >= area.y && plus.y + plus.height <= area.y + area.height);
+        assert.ok(plus.width >= 44 && plus.height >= 44);
+      }
       await shot("dock-320");
     }
     await b("Nova coluna").click();
@@ -52,7 +55,7 @@ try {
     await shot("templates-" + width);
     await p.keyboard.press("Escape");
     await b("Nova coluna").click();
-    await b("Modelo Pesquisa").click();
+    await b("Modelo Pesquisa, 5 itens").click();
     await p.waitForTimeout(300);
     const current = p.locator(".card[data-focus-col]");
     assert.equal(await current.locator("h2").getAttribute("title"), "Pesquisa");

@@ -1,4 +1,4 @@
-import { launchChromium } from "./chromium.mjs";
+import { openSampleBoard, launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { checkVisibleIcons } from "./icons.mjs";
 const browser = await launchChromium();
@@ -21,7 +21,7 @@ try {
       assert.deepEqual(await icons.evaluateAll(nodes => [...new Set(nodes.map(node => getComputedStyle(node).color))]), [value]);
     }
     const darkIcon = "rgb(173, 173, 173)";
-    await p.goto(new URL("../dist/index.html", import.meta.url).href);
+    await openSampleBoard(p);
     await btn(/Opções do espaço$/).waitFor();
     if (width === 1158) {
       assert.equal(await scheme(), "light");
@@ -110,7 +110,15 @@ try {
     await panel.evaluate(el => el.scrollTop = el.scrollHeight);
     assert.equal((await footer.boundingBox()).y,top);
     assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth));
-    assert.equal(await footer.getByRole("button",{name:"Novo",exact:true}).count(),1);
+    for (const name of width === 390 ? ["Novo", "Concluir"] : ["Novo"]) {
+      const action = footer.getByRole("button", { name, exact: true });
+      assert.equal(await action.innerText(), "");
+      assert(await action.locator('svg[aria-hidden="true"]').isVisible());
+      if (width === 390) {
+        const box = await action.boundingBox();
+        assert(box.width >= 44 && box.height >= 44);
+      }
+    }
     await btn(width === 390 ? "Concluir" : "Fechar painel").click();
     await p.locator(".detail").waitFor({state:"detached"});
     if (width === 1158) {

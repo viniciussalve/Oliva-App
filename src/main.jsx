@@ -1,10 +1,11 @@
 import {SpacesPage} from "./spaces-page";
-import { downloadBackup, listSpaces, flush } from "./spaces";
+import { createSpace, downloadBackup, listSpaces, flush } from "./spaces";
 import "./spaces.css";
 import { watchVerticalScroll } from "./vertical-scroll";
 import {useAgent,AgentColumn,AgentButton,AgentGuide} from './agent';
 import {attachBoardScroll, leading, position as boardPosition} from "./board-scroll";
 import { ItemTabs } from "./item-tabs";
+import { MobileColumns, useColumnSwipe, useMobileLayout } from "./mobile";
 import { ColumnTemplates } from "./templates";
 import { uid, structure, materialize, editNote, suggestEmoji } from "./model";
 import { RectangleStackIcon, FunnelIcon } from "@heroicons/react/24/outline";
@@ -20,11 +21,11 @@ import {
   PlusIcon,
   ArrowsPointingOutIcon,
   ArrowsPointingInIcon,
+  BookmarkIcon,
   ClipboardIcon,
   ClipboardDocumentIcon,
   ArrowUturnLeftIcon,
   ArrowUturnRightIcon,
-  ArrowLeftIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   ChevronLeftIcon,
@@ -51,6 +52,7 @@ import {
   ArrowPathIcon,
   DocumentPlusIcon,
   InformationCircleIcon,
+  AcademicCapIcon,
 } from "@heroicons/react/24/outline";
 import { ActionButton, Structure } from "./oliva";
 import {
@@ -67,7 +69,6 @@ import {
   safeURL,
 } from "./model";
 import {
-  mobile as media,
   start,
   persist,
   loadPosition,
@@ -101,6 +102,9 @@ import "./corners.css";
 import "./feedback.css";
 import "./item-panel.css";
 import "./fluid.css";
+import "./mobile.css";
+import "./onboarding.css";
+import { BoardGuide, EditorHint, GuideSheet, Onboarding } from "./onboarding";
 
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
 function formatSize(bytes) {
@@ -152,7 +156,6 @@ function initialTheme() {
   return applyTheme(saved ? saved === "dark" : systemTheme.matches);
 }
 initialTheme();
-const mq = matchMedia(media);
 const nextPaint = (fn) =>
   requestAnimationFrame(() => requestAnimationFrame(fn));
 const emptyRoute = () => history.replaceState({ oliva: null }, "");
@@ -203,22 +206,36 @@ function BoardNavigation({ canvas, count }) {
     </nav>
   );
 }
-function App({ initial, showSpaces, sessionHistory }) {
+function App({ initial, setScreen, sessionHistory, guideFrom, mobile }) {
   const session=useRef({...initial});
+  const [leaving, setLeaving] = useState(false);
   const [retrySave,retry]=useState(0);
   const boardKey="board-"+initial.id;
+  function rememberBoard() {
+    sessionHistory.set(initial.id, {
+      past: past.current, future: future.current,
+      version: session.current.version, recent: recentSearches.current,
+    });
+    if (history.state?.oliva) emptyRoute();
+  }
   async function leaveBoard(){
+    if (leaving) return;
     if(agent.busy()){finish();notify("Conclua ou cancele a tarefa de IA antes de trocar de espaço.");return}
     try{
+      setLeaving(true);
       await flush();
       const spaces=await listSpaces();
-      if(agent.busy())return;
-      sessionHistory.set(initial.id,{past:past.current,future:future.current,version:session.current.version,recent:recentSearches.current});
-      if(history.state?.oliva) emptyRoute();
-      showSpaces({spaces,back:initial.id});
+      if (agent.busy()) {
+        finish();
+        return notify("Conclua ou cancele a tarefa de IA antes de trocar de espaço.");
+      }
+      rememberBoard();
+      setScreen({ spaces, back: initial.id });
     }catch{
       finish();notify("Não foi possível salvar. Tente novamente antes de sair.");
       retry(n=>n+1);
+    } finally {
+      setLeaving(false);
     }
   }
   const updates = window.olivaDesktop?.updates;
@@ -301,7 +318,6 @@ function App({ initial, showSpaces, sessionHistory }) {
     } catch {}
     finish();
   }
-  const [mobile, resize] = useState(mq.matches);
   const [savedBook, setBook] = useState(initial.book);
   const [preview, setPreview] = useState(null);
   const book = preview?.book ?? savedBook;
@@ -327,7 +343,15 @@ function App({ initial, showSpaces, sessionHistory }) {
     [selected],
   );
   const [active, setActive] = useState(initial.active);
-  const [modal, setModal] = useState(()=>window.olivaDesktop&&initial.fresh?{kind:'welcome'}:null);
+  const [modal, setModal] = useState(() => {
+    if (guideFrom) return { kind: "boardGuide", from: guideFrom };
+    if (initial.fresh) return { kind: "welcome", firstRun: true };
+    return null;
+  });
+  const [hintId, setHintId] = useState(null);
+  useEffect(() => {
+    if (hintId && hintId !== selected) setHintId(null);
+  }, [hintId, selected]);
   const [toast, say] = useState(null);
   const [status, setStatus] = useState(
     initial.blocked ? "Sem armazenamento" : "Salvo",
@@ -476,7 +500,7 @@ function App({ initial, showSpaces, sessionHistory }) {
   const agentTarget=mobile?activeCol.id:spot;
   const agent=useAgent({
     book,catalog,target:agentTarget,notify,
-    blocked:!!(preview||editingColumn||modal||initial.blocked||status==='Não salvo'),
+    blocked:!!(leaving||preview||editingColumn||modal||initial.blocked||status==='Não salvo'),
     prepare(id,fresh){
       batch.clear();
       if(entry?.col.id===id)closePanel();
@@ -495,6 +519,14 @@ function App({ initial, showSpaces, sessionHistory }) {
   const job=agent.job;
   const visibleCols=job?.fresh?[...book.cols,job.base]:book.cols;
   const visibleActive=job?.fresh&&active===job.base.id?job.base:activeCol;
+  function selectColumn(id) {
+    batch.clear();
+    setGallery(false);
+    focusColumn(id);
+    setActive(id);
+  }
+  const { marker, gestureProps } = useColumnSwipe(visibleCols, visibleActive, selectColumn,
+    mobile && !leaving && !modal && !panelOpen && !editingColumn && !batch.list.length);
   function menuButton(kind, id, source) {
     const expanded =
       modal?.id === id &&
@@ -531,6 +563,7 @@ function App({ initial, showSpaces, sessionHistory }) {
     itemMotion([placeholder]);
     setPreview({ book: b, before: snapshot() });
     open(placeholder.id, walk(b.cols));
+    return placeholder.id;
   }
   function replacePlaceholder(items) {
     if (!items.length) return;
@@ -599,7 +632,7 @@ function App({ initial, showSpaces, sessionHistory }) {
       if (!wasPinned) scroller.scrollTop = 0;
       else row.scrollIntoView({ block: "nearest", inline: "nearest" });
       if (!pointer)
-        row.querySelector("[data-pin]")?.focus({ preventScroll: true });
+        row.querySelector(".row-tools button")?.focus({ preventScroll: true });
     });
     change((map) => {
       const n = map.get(id).item;
@@ -666,43 +699,23 @@ function App({ initial, showSpaces, sessionHistory }) {
     returnFocus.current = null;
   }, [isPanel, selected]);
   useEffect(() => {
-    const handler = () => resize(mq.matches);
     const back = () => {
       setGallery(false);
       setPreview(null);
       setModal(null);
       pick(null);
     };
-    mq.addEventListener("change", handler);
     window.addEventListener("popstate", back);
-    if (mq.matches && initial.selected && !history.state?.oliva)
+    if (mobile && initial.selected && !history.state?.oliva)
       history.pushState({ oliva: initial.selected }, "");
     if (!initial.selected && history.state?.oliva) emptyRoute();
-    function adjust() {
-      document.documentElement.style.setProperty(
-        "--vh",
-        Math.round(window.visualViewport?.height || window.innerHeight) + "px",
-      );
-    }
-    adjust();
-    window.visualViewport?.addEventListener("resize", adjust);
-    return () => {
-      mq.removeEventListener("change", handler);
-      window.removeEventListener("popstate", back);
-      window.visualViewport?.removeEventListener("resize", adjust);
-    };
+    return () => window.removeEventListener("popstate", back);
   }, []);
   useLayoutEffect(() => {
     const board = canvas.current;
     if (mobile || !board) return;
     return attachBoardScroll(board, loadPosition(boardKey), focusColumn, didDrag);
   }, [mobile]);
-  useLayoutEffect(() => {
-    if (mobile && !isPanel)
-      document
-        .querySelector(".tabstrip .current")
-        ?.scrollIntoView({ inline: "nearest", block: "nearest" });
-  }, [mobile, active, isPanel, gallery]);
   useLayoutEffect(() => {
     let live = true;
     document.title = (item?.title || book.name) + " · Oliva";
@@ -992,17 +1005,39 @@ function App({ initial, showSpaces, sessionHistory }) {
     downloadBackup(book);
     if (!["import", "reset", "unsaved"].includes(modal?.kind)) finish();
   }
+  async function readImport(file, fromGuide = false) {
+    const b = readBackup(await file.text());
+    for (let { item } of walk(b.cols).values()) validateNote(item.note);
+    offer(b);
+    dialog({ kind: "import", fromGuide });
+  }
   async function importSpace(file) {
     if (!file) return;
     try {
-      const b = readBackup(await file.text());
-      for (let { item } of walk(b.cols).values()) validateNote(item.note);
-      offer(b);
-      dialog({ kind: "import" });
+      await readImport(file);
     } catch {
       finish();
       notify("Não foi possível ler este backup do Oliva.");
     }
+  }
+  function exitGuide() {
+    finish();
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body)
+        document.querySelector(".workspace-name")?.focus({ preventScroll: true });
+    });
+  }
+  async function startGuidedSpace(name, col, guideFrom) {
+    if (agent.busy()) throw Error("Conclua a tarefa de IA antes de criar um espaço.");
+    try {
+      await flush();
+    } catch {
+      throw Error("Salve as alterações do espaço atual antes de continuar.");
+    }
+    const sample = modal.firstRun ? initial : undefined;
+    const state = await createSpace(name, col, sample);
+    if (!sample) rememberBoard();
+    setScreen({ guided: state, guideFrom });
   }
   function replace(b) {
     if(agent.busy()){finish();return notify('Conclua a tarefa antes de substituir o espaço.')}
@@ -1142,20 +1177,26 @@ function App({ initial, showSpaces, sessionHistory }) {
         );
       case "welcome":
         return (
-          <Sheet kind="welcome" title="Boas-vindas ao Oliva" close={finish}>
-            <p>Organize projetos e notas em colunas. Tudo fica salvo neste dispositivo.</p>
-            <button className="confirm" onClick={finish}>
-              <ViewColumnsIcon />Usar exemplos
-            </button>
-            <button className="bare" onClick={() => replace({...book, cols: [column("Minha coluna")]})}>
-              <PlusIcon />Começar em branco
-            </button>
-            <p className="muted">Já usa o Oliva no navegador? Em Meu espaço, escolha Exportar backup e importe o arquivo aqui.</p>
-            <button className="bare" onClick={() => upload.current.click()}>
-              <ArrowUpTrayIcon />Importar backup
-            </button>
-          </Sheet>
+          <Onboarding firstRun={modal.firstRun} mobile={mobile}
+            close={exitGuide} restore={file => readImport(file, true)}
+            showBoard={from => dialog({ kind: "boardGuide", from })}
+            create={startGuidedSpace} />
         );
+      case "boardGuide": {
+        const first = activeCol.items[0];
+        return (
+          <BoardGuide col={activeCol} mobile={mobile} close={exitGuide} from={modal.from}
+            start={() => {
+              if (first) {
+                open(first.id);
+                setHintId(first.id);
+              } else {
+                finish();
+                setHintId(add(activeCol.id));
+              }
+            }} />
+        );
+      }
       case "updates": {
         const reason = job ? "Conclua a tarefa de IA." : preview || editingColumn ? "Conclua a edição." :
           status!=="Salvo" ? (failed ? "Há alterações sem salvar." : "Salvando…") : "";
@@ -1272,7 +1313,15 @@ function App({ initial, showSpaces, sessionHistory }) {
       case "space":
         return (
           <Sheet title={book.name} close={finish}>
-            {initial.id && <Choice icon={RectangleStackIcon} action={leaveBoard}>Espaços</Choice>}
+            {initial.id && <Choice icon={RectangleStackIcon} action={leaveBoard} disabled={leaving}>
+              {leaving ? "Abrindo espaços…" : "Espaços"}
+            </Choice>}
+            {mobile && (canUndo || canRedo) && (
+              <div className="space-history">
+                <Choice icon={ArrowUturnLeftIcon} disabled={!canUndo} action={() => historyStep()}>Desfazer</Choice>
+                <Choice icon={ArrowUturnRightIcon} disabled={!canRedo} action={() => historyStep(true)}>Refazer</Choice>
+              </div>
+            )}
             <Choice
               icon={PencilSquareIcon}
               action={() => dialog({ kind: "workspaceName" })}
@@ -1290,6 +1339,9 @@ function App({ initial, showSpaces, sessionHistory }) {
             </Choice>
             <Choice icon={dark ? SunIcon : MoonIcon} action={toggleTheme}>
               {dark ? "Tema claro" : "Tema escuro"}
+            </Choice>
+            <Choice icon={AcademicCapIcon} action={() => dialog({ kind: "welcome" })}>
+              Guia do Oliva
             </Choice>
             {updates && <Choice icon={ArrowDownTrayIcon} action={()=>openUpdates()}
               caption={release?.version ? "Versão "+release.version+" disponível" : release?.current && "Oliva "+release.current}>Atualizações</Choice>}
@@ -1398,6 +1450,7 @@ function App({ initial, showSpaces, sessionHistory }) {
               <ColumnRow key={c.id} col={c} api={api}>
                 <Choice
                   data-emoji={c.emoji || undefined}
+                  aria-current={c.id === activeCol.id ? "true" : undefined}
                   action={() => {
                     finish();
                     showCol(c.id);
@@ -1451,6 +1504,22 @@ function App({ initial, showSpaces, sessionHistory }) {
               <button ref={smoothCorners} className="confirm red"
                 onClick={()=>columns.run("replace",id,true)}>Substituir conteúdo</button>
             </div>
+          </Sheet>
+        );
+      case "noteActions":
+        return (
+          <Sheet title={target.title} close={finish}>
+            <Choice icon={ChevronLeftIcon} disabled={!destination(-1)} action={() => navigate(-1)}>
+              Item anterior
+            </Choice>
+            <Choice icon={ChevronRightIcon} disabled={!destination(1)} action={() => navigate(1)}>
+              Próximo item
+            </Choice>
+            <hr />
+            <Choice icon={DocumentDuplicateIcon} action={() => duplicate(id)}>Duplicar item</Choice>
+            <Choice icon={TrashIcon} danger action={() => dialog({ kind: "delete", id })}>
+              Excluir item
+            </Choice>
           </Sheet>
         );
       case "col":
@@ -1507,6 +1576,14 @@ function App({ initial, showSpaces, sessionHistory }) {
             <Choice role={role} icon={PlusIcon} action={() => add(id)}>
               {colMode ? "Adicionar item" : "Adicionar subitem"}
             </Choice>
+            {mobile && !colMode && (
+              <Choice icon={BookmarkIcon} action={(ev) => {
+                finish();
+                pin(id, ev.detail);
+              }}>
+                {target.pinned ? "Desafixar" : "Fixar"}
+              </Choice>
+            )}
             <Choice
               role={role}
               icon={PencilSquareIcon}
@@ -1609,18 +1686,13 @@ function App({ initial, showSpaces, sessionHistory }) {
           q = del ? stats(target).count : 0;
         const columns = imp ? pending.cols.length : 0;
         const items = imp ? walk(pending.cols).size - columns : 0;
-        return (
-          <Sheet
-            title={
-              del
-                ? "Confirmar exclusão"
-                : imp
-                  ? "Importar backup?"
-                  : "Começar em branco?"
-            }
-            close={finish}
-          >
-            <p>
+        const cancel = modal.fromGuide
+          ? () => { offer(null); dialog({ kind: "welcome", firstRun: true }); }
+          : finish;
+        const title = del ? "Confirmar exclusão" : imp ? "Importar backup?" : "Começar em branco?";
+        const content = (
+          <>
+            <p id="confirmation-warning">
               {del
                 ? "Excluir “" +
                   target.title +
@@ -1628,39 +1700,39 @@ function App({ initial, showSpaces, sessionHistory }) {
                   (q ? " e " + q + (q === 1 ? " subitem" : " subitens") : "") +
                   "?"
                 : imp
-                  ? `O backup “${pending.name}” substituirá o conteúdo de “${book.name}”. ` +
-                    `O backup contém ${columns} ${columns === 1 ? "coluna" : "colunas"} e ${items} ${items === 1 ? "item" : "itens"}.`
+                  ? `O backup “${pending.name}” substituirá o conteúdo de “${book.name}”.`
                   : "Todos os itens e colunas deste espaço serão removidos. Os tipos serão mantidos."}
             </p>
+            {imp && <p className="muted">{columns} {columns === 1 ? "coluna" : "colunas"} · {items} {items === 1 ? "item" : "itens"}</p>}
             {!del && (
-              <button
-                ref={smoothCorners}
-                type="button"
-                className="bare"
-                onClick={exportSpace}
-              >
-                <ArrowDownTrayIcon />
+              <button ref={smoothCorners} type="button" className="bare" onClick={exportSpace}>
+                <ArrowDownTrayIcon aria-hidden="true" />
                 Exportar antes de continuar
               </button>
             )}
-            <div className="inline">
-              <ActionButton onClick={finish}>Cancelar</ActionButton>
-              <button
-                ref={smoothCorners}
-                className={"confirm" + (!imp ? " red" : "")}
-                onClick={() =>
-                  del
-                    ? remove(id)
-                    : replace(
-                        imp
-                          ? pending
-                          : { ...book, cols: [column("Minha coluna")] },
-                      )
-                }
-              >
-                {del ? "Excluir" : imp ? "Importar" : "Limpar espaço"}
-              </button>
-            </div>
+          </>
+        );
+        const actions = (
+          <>
+            <ActionButton onClick={cancel}>Cancelar</ActionButton>
+            <button
+              ref={smoothCorners}
+              className={"confirm" + (!imp ? " red" : "")}
+              onClick={() => del ? remove(id) : replace(imp ? pending : { ...book, cols: [column("Minha coluna")] })}
+            >
+              {del ? "Excluir" : imp ? "Importar" : "Limpar espaço"}
+            </button>
+          </>
+        );
+        return modal.fromGuide ? (
+          <GuideSheet step={1} title={title} close={cancel} actions={actions}
+            closeLabel="Cancelar importação" describedBy="confirmation-warning">
+            {content}
+          </GuideSheet>
+        ) : (
+          <Sheet title={title} close={cancel} describedBy="confirmation-warning">
+            {content}
+            <div className="inline">{actions}</div>
           </Sheet>
         );
       }
@@ -1763,33 +1835,33 @@ function App({ initial, showSpaces, sessionHistory }) {
       <span>{status === "Salvando" && !slowSave ? "" : status}</span>
     </span>
   );
-  const boardActions = !panelOpen && !modal && (
-    <>
-      <AgentButton
-        mobile={mobile}
-        buttonRef={aiButton}
-        agent={agent}
-        onClick={() => {
-          batch.clear();
-          setGallery("ai");
-        }}
-      />
-      <button
-        type="button"
-        className="return-models"
-        ref={launchButton}
-        title="Nova coluna"
-        aria-label="Nova coluna"
-        aria-haspopup="dialog"
-        onClick={() => {
-          batch.clear();
-          setGallery(true);
-        }}
-      >
-        <PlusIcon />
-        <span>{mobile ? "Nova" : "Nova coluna"}</span>
-      </button>
-    </>
+  const aiAction = (
+    <AgentButton
+      mobile={mobile}
+      buttonRef={aiButton}
+      agent={agent}
+      onClick={() => {
+        batch.clear();
+        setGallery("ai");
+      }}
+    />
+  );
+  const newColumn = (
+    <button
+      type="button"
+      className={mobile ? "add-column" : "return-models"}
+      ref={launchButton}
+      title="Nova coluna"
+      aria-label="Nova coluna"
+      aria-haspopup="dialog"
+      onClick={() => {
+        batch.clear();
+        setGallery(true);
+      }}
+    >
+      <PlusIcon aria-hidden="true" />
+      <span>{mobile ? "Coluna" : "Nova coluna"}</span>
+    </button>
   );
   return (
     <div
@@ -1806,7 +1878,7 @@ function App({ initial, showSpaces, sessionHistory }) {
     >
       <div
         className="workspace"
-        inert={installing || (mobile && panelOpen)}
+        inert={leaving || installing || (mobile && panelOpen)}
         onPointerDownCapture={(e) => {
           didDrag.current = false;
           if (panelOpen && e.pointerType === "mouse") e.preventDefault();
@@ -1858,9 +1930,7 @@ function App({ initial, showSpaces, sessionHistory }) {
         ) : (
           <header className="topbar">
             <div className="identity">
-              <Mark />
-              <strong>Oliva</strong>
-              <i />
+              {!mobile && <><Mark /><strong>Oliva</strong><i /></>}
               <button
                 ref={smoothCorners}
                 className="workspace-name"
@@ -1868,8 +1938,9 @@ function App({ initial, showSpaces, sessionHistory }) {
                 aria-label={title + " · Opções do espaço"}
                 aria-haspopup="dialog"
               >
+                {mobile && <Mark />}
                 <span>{title}</span>
-                <ChevronDownIcon />
+                <ChevronDownIcon aria-hidden="true" />
               </button>
               {(release?.version || busyDownload) && (
                 <button
@@ -1908,8 +1979,8 @@ function App({ initial, showSpaces, sessionHistory }) {
                 </button>
               )}
             </div>
-            <div className="actions">
-              {!mobile && (
+            {mobile ? newColumn : (
+              <div className="actions">
                 <button
                   ref={smoothCorners}
                   className="search"
@@ -1920,49 +1991,24 @@ function App({ initial, showSpaces, sessionHistory }) {
                   <span>Buscar</span>
                   <kbd>Ctrl K</kbd>
                 </button>
-              )}
-              <IconButton
-                label="Filtrar por tipo"
-                icon={FunnelIcon}
-                onClick={() => dialog({ kind: "search", filtering: true })}
-              />
-              {undoButtons}
-              {mobile && (
                 <IconButton
-                  label="Menu"
-                  icon={EllipsisHorizontalIcon}
-                  onClick={manage}
+                  label="Filtrar por tipo"
+                  icon={FunnelIcon}
+                  onClick={() => dialog({ kind: "search", filtering: true })}
                 />
-              )}
-            </div>
+                {undoButtons}
+              </div>
+            )}
           </header>
         )}
         {!panelOpen && saveAlert}
         {!mobile && message}
         {mobile && (
-          <nav className="tabstrip" aria-label="Colunas">
-            {visibleCols.map((c) => (
-              <button
-                ref={smoothCorners}
-                key={c.id}
-                data-tab-col={c.id}
-                data-emoji={c.emoji || undefined}
-                className={visibleActive === c ? "current" : ""}
-                aria-current={visibleActive === c ? "true" : undefined}
-                onClick={() => {
-                  batch.clear();
-                  setGallery(false);
-                  focusColumn(c.id);
-                  setActive(c.id);
-                }}
-              >
-                {c.title}
-              </button>
-            ))}
-          </nav>
+          <MobileColumns columns={visibleCols} active={visibleActive} select={selectColumn} canvas={canvas} marker={marker} />
         )}
         <div
           className="board"
+          {...(mobile && gestureProps)}
           onClick={(e) => {
             if (didDrag.current && e.detail) return;
             if (e.target === e.currentTarget) focusColumn(null);
@@ -1982,36 +2028,43 @@ function App({ initial, showSpaces, sessionHistory }) {
         {!mobile && (
           <input type="range" className="board-slider" aria-label="Rolagem horizontal do quadro" min="0" defaultValue="0" />
         )}
-        {mobile ? (
+        {mobile && (
           <nav className="dock" aria-label="Ações do quadro">
+            <div className="dock-bar">
+              <button type="button" onClick={leaveBoard} disabled={leaving}
+                aria-busy={leaving || undefined} aria-label="Todos os espaços">
+                <RectangleStackIcon aria-hidden="true" />
+                {leaving ? "Abrindo…" : "Espaços"}
+              </button>
+              <button type="button" aria-haspopup="dialog" onClick={() => dialog({ kind: "columns" })}>
+                <ViewColumnsIcon aria-hidden="true" />
+                Colunas
+              </button>
+              <button type="button" aria-haspopup="dialog" onClick={search}>
+                <MagnifyingGlassIcon aria-hidden="true" />
+                Buscar
+              </button>
+              {aiAction}
+            </div>
             <button
               type="button"
               className="dock-add"
               aria-label="Novo item"
+              title="Novo item"
               disabled={agent.locked(visibleActive.id)}
               onClick={() => add()}
             >
               <PlusIcon aria-hidden="true" />
-              Novo
             </button>
-            <div className="dock-bar">
-              <button type="button" onClick={() => dialog({ kind: "columns" })}>
-                <ViewColumnsIcon aria-hidden="true" />
-                Colunas
-              </button>
-              <button type="button" onClick={search}>
-                <MagnifyingGlassIcon aria-hidden="true" />
-                Buscar
-              </button>
-              {boardActions}
-            </div>
           </nav>
-        ) : null}
+        )}
       </div>
       {!mobile && !panelOpen && !modal && visibleCols.length > 1 && (
         <BoardNavigation canvas={canvas} count={visibleCols.length} />
       )}
-      {!mobile && boardActions}
+      {!mobile && !panelOpen && !modal && (
+        <>{aiAction}{newColumn}</>
+      )}
       <Drawer close={dismiss}>
         {gallery==='ai'? <AgentGuide panel={panel} close={closeTemplates} agent={agent} saveAlert={saveAlert}/>:gallery ? (
           <aside
@@ -2068,12 +2121,12 @@ function App({ initial, showSpaces, sessionHistory }) {
               <header className="path">
                 {mobile && (
                   <IconButton
-                    icon={ArrowLeftIcon}
+                    icon={ChevronLeftIcon}
                     label="Voltar"
                     onClick={closePanel}
                   />
                 )}
-                {!preview && (
+                {!preview && !mobile && (
                   <nav aria-label="Navegação de itens" className="item-nav">
                     <IconButton
                       icon={ChevronLeftIcon}
@@ -2105,12 +2158,19 @@ function App({ initial, showSpaces, sessionHistory }) {
                     </React.Fragment>
                   ))}
                 </div>
-                {(!mobile || writing) && writingButton}
+                {writingButton}
                 {preview ? (
                   <IconButton
                     icon={DocumentDuplicateIcon}
                     label="Copiar existente"
                     onClick={() => dialog({ kind: "copy" })}
+                  />
+                ) : mobile ? (
+                  <IconButton
+                    icon={EllipsisHorizontalIcon}
+                    label="Opções do item"
+                    aria-haspopup="dialog"
+                    onClick={() => dialog({ kind: "noteActions", id: item.id })}
                   />
                 ) : (
                   <>
@@ -2208,6 +2268,12 @@ function App({ initial, showSpaces, sessionHistory }) {
                     />
                   </h1>
                 </section>
+                {hintId === item.id && (
+                  <EditorHint close={() => {
+                    setHintId(null);
+                    panel.current?.querySelector(".ProseMirror")?.focus();
+                  }} />
+                )}
                 <NoteEditor
                   key={item.id + ":" + epoch}
                   cursors={cursors.current}
@@ -2245,39 +2311,13 @@ function App({ initial, showSpaces, sessionHistory }) {
                   </div>
                 )}
               </div>
-              {!mobile && (
-                <footer className="item-footer">
-                  <button
-                    ref={smoothCorners}
-                    className="add-child"
-                    onClick={() => add(item.id)}
-                  >
-                    <PlusIcon />
-                    Novo
-                  </button>
-                </footer>
-              )}
-              {mobile && (
-                <footer className="mobile-detail">
-                  <button
-                    ref={smoothCorners}
-                    className="bare"
-                    onClick={() => add(item.id)}
-                  >
-                    <PlusIcon />
-                    Novo
-                  </button>
-                  {!writing && writingButton}
-                  {undoButtons}
-                  <button
-                    ref={smoothCorners}
-                    className="done"
-                    onClick={closePanel}
-                  >
-                    Concluir
-                  </button>
-                </footer>
-              )}
+              <footer className={mobile ? "mobile-detail" : "item-footer"}>
+                <IconButton label="Novo" title="Novo subitem" icon={PlusIcon} onClick={() => add(item.id)} />
+                {mobile && undoButtons}
+                {mobile && (
+                  <ActionButton variant="primary" label="Concluir" icon={CheckIcon} onClick={closePanel} />
+                )}
+              </footer>
             </aside>
           )
         )}
@@ -2366,15 +2406,30 @@ function App({ initial, showSpaces, sessionHistory }) {
   );
 }
 function Oliva({data}){
+  const mobile = useMobileLayout();
+  useLayoutEffect(() => {
+    function adjust() {
+      document.documentElement.style.setProperty(
+        "--vh",
+        Math.round(window.visualViewport?.height || window.innerHeight) + "px",
+      );
+    }
+    adjust();
+    window.visualViewport?.addEventListener("resize", adjust);
+    return () => window.visualViewport?.removeEventListener("resize", adjust);
+  }, []);
   const [screen,setScreen]=useState(data);
   const histories=useRef(new Map()).current;
-  if(screen.spaces)return <SpacesPage initial={screen.spaces} back={screen.back}
+  if(screen.spaces)return <SpacesPage mobile={mobile} initial={screen.spaces} back={screen.back}
+    onGuided={async (name, col, guideFrom) => setScreen({ guided: await createSpace(name, col), guideFrom })}
     forget={id=>histories.delete(id)}
     onOpen={state=>{
       if(histories.get(state.id)?.version!==state.version)histories.delete(state.id);
       setScreen(state);
     }}/>;
-  return <App key={screen.id} initial={screen} sessionHistory={histories} showSpaces={setScreen}/>;
+  const initial = screen.guided ?? screen;
+  return <App mobile={mobile} key={initial.version} initial={initial} guideFrom={screen.guideFrom}
+    sessionHistory={histories} setScreen={setScreen}/>;
 }
 const root=createRoot(document.getElementById("root"));
 start().then(data=>root.render(<Oliva data={data}/>)).catch(()=>root.render(

@@ -1,6 +1,3 @@
-.app.mobile .return-models.ai-trigger {
-  right: calc(34px + var(--floating-size, 44px));
-}
 .desktop .board-nav {
   right: calc(var(--page-inline) + 112px);
 }

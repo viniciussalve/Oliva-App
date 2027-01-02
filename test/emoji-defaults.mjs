@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { launchChromium } from "./chromium.mjs";
+import { openSampleBoard, launchChromium } from "./chromium.mjs";
 
 const browser = await launchChromium();
 try {
@@ -11,7 +11,7 @@ try {
       isMobile: width < 700,
     });
     page.setDefaultTimeout(4000);
-    await page.goto(new URL("../dist/index.html", import.meta.url).href);
+    await openSampleBoard(page);
     const button = (name) => page.getByRole("button", { name, exact: true });
     const dialog = page.locator("dialog[open]");
     const save = () => page.locator('.app[data-status="Salvo"]').waitFor();

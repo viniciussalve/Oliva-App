@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { launchChromium } from "./chromium.mjs";
+import { openSampleBoard, launchChromium } from "./chromium.mjs";
 import { checkVisibleIcons } from "./icons.mjs";
 
 const browser = await launchChromium();
@@ -39,7 +39,7 @@ const geometry = () =>
 const waitMotion = () =>
   p.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
 try {
-  await p.goto(new URL("../dist/index.html", import.meta.url).href);
+  await openSampleBoard(p);
   await p.locator(".entry").first().waitFor();
   await p.evaluate(() => document.fonts.ready);
   assert.equal(await p.locator(".card > footer").count(), 0);

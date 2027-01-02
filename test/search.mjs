@@ -1,3 +1,4 @@
+import { openSampleBoard } from "./chromium.mjs";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { checkVisibleIcons } from "./icons.mjs";
@@ -9,7 +10,7 @@ try {
       offline: true,
     });
     page.setDefaultTimeout(4500);
-    await page.goto(new URL("../dist/index.html", import.meta.url).href);
+    await openSampleBoard(page);
     const btn = (name) => page.getByRole("button", { name, exact: true });
     await btn(/^Buscar(?: Ctrl K)?$/).click();
     const input = page.getByLabel("Busca", { exact: true });

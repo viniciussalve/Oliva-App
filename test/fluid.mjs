@@ -1,3 +1,4 @@
+import { openSampleBoard } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 
@@ -22,7 +23,7 @@ try {
     const errors = [];
     page.on("pageerror", (error) => errors.push(error));
     const button = (name) => page.getByRole("button", { name, exact: true });
-    await page.goto(new URL("../dist/index.html", import.meta.url).href);
+    await openSampleBoard(page);
     await button("Design").waitFor();
     if (mobile) {
       const targets = await page
@@ -142,8 +143,10 @@ try {
     assert.equal(close.parentId, list.parentId);
     const checkbox = page.getByRole("checkbox", { name: "Tarefa Reunir as referências" });
     const target = mobile ? 44 : 24;
+    // Measure the actual hit area once the drawer has stopped translating.
+    await checkbox.click({ trial: true });
     const bounds = await checkbox.boundingBox();
-    assert(bounds.width >= target && bounds.height >= target);
+    assert(bounds.width >= target && bounds.height >= target, JSON.stringify(bounds));
     const checked = await checkbox.isChecked();
     await checkbox.press("Space");
     assert.equal(await checkbox.isChecked(), !checked);

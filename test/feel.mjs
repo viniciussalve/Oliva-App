@@ -1,4 +1,4 @@
-import { launchChromium } from "./chromium.mjs";
+import { openSampleBoard, launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { checkVisibleIcons } from "./icons.mjs";
 const b = await launchChromium();
@@ -20,7 +20,7 @@ try {
     );
   const shot = (name) =>
     p.screenshot({ path: "dist/test-artifacts/" + name + ".png", animations: "disabled" });
-  await p.goto(new URL("../dist/index.html", import.meta.url).href);
+  await openSampleBoard(p);
   await btn("Briefing").hover();
   const fix = btn("Fixar Briefing");
   await fix.hover();

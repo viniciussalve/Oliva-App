@@ -1,4 +1,4 @@
-import { launchChromium } from "./chromium.mjs";
+import { openSampleBoard, launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
 const browser = await launchChromium();
 try {
@@ -13,7 +13,7 @@ try {
     });
     p.setDefaultTimeout(3000);
     const b = (name) => p.getByRole("button", { name, exact: true });
-    await p.goto(new URL("../dist/index.html", import.meta.url).href);
+    await openSampleBoard(p);
     if (!mobile && await b("Expandir Produto").count()) {
       await b("Expandir Produto").click();
       await p.mouse.move(4, 4);

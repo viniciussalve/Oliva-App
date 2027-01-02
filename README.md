@@ -15,7 +15,7 @@ The app is in **Brazilian Portuguese**. This guide uses the labels you will see 
 
 1. Download `Oliva-Setup.exe` from the [latest release](https://github.com/viniciussalve/Oliva-App/releases/latest). Choose the installer under **Assets**. The source archives are for developers.
 2. Verify the download, then run the installer under your Windows account. The installer includes the runtime for local AI connections. You can skip AI setup entirely.
-3. On first launch, choose **Usar exemplos** to explore the sample board, **Começar em branco** for an empty board, or **Importar backup** to restore a space.
+3. On first launch, choose **Começar** to [set up a space](#set-up-a-space), **Usar exemplos** to explore the sample board, or **Importar backup** to restore a space from a JSON file.
 
 <details>
 <summary>Verify the download in PowerShell</summary>
@@ -32,6 +32,16 @@ The result should be `True`. If it is `False` or either command fails, stop and 
 
 </details>
 
+## Set up a space
+
+1. In **Guia do Oliva**, choose **Começar**. Name your space and check the folder preview. Select **→** (**Continuar**).
+2. Choose **Em branco** or preview a template. Edit the name at the top of the column preview. Use **←** (**Voltar**) to change the space name.
+3. Select **Criar espaço**. In the preview, use **+** to create an item or double-click the highlighted item to edit it (tap once on a phone). You can also use the main button or choose **Concluir** to explore on your own.
+
+Once a column has items, open its **…** menu and choose **Salvar como modelo**. The template keeps item names, types and nesting. Notes and attachments stay in the original column. To reuse the template in the same space, choose **Nova coluna** → **Meus modelos**.
+
+To switch boards, choose **Espaços** in the space menu or the bottom bar on a phone. Reopen **Guia do Oliva** there or from the space menu. On an existing board, choose **Conhecer o quadro** for a quick tour or **Criar novo espaço** to set up a separate board. Closing the guide before **Criar espaço** discards only the setup choices.
+
 ## Try the sample board
 
 - Double-click **Design** in **Estúdio** or focus it and press Enter to open the note shown above. In the compact layout, tap once. Check a task or select text to see formatting tools.
@@ -40,6 +50,13 @@ The result should be `True`. If it is `False` or either command fails, stop and 
 - To start your own project, choose **Nova coluna** (+) and select a template or **Começar em branco**. Use **Adicionar item** (+) in the column header. Drag an item onto the middle of another to nest it.
 - New columns and custom item types suggest an emoji based on the name. Select the emoji to change it.
 - Click the space name, initially **Meu espaço**, to switch spaces, create an item type, change the theme or manage backups.
+
+## Navigate on a phone
+
+- Tap a column name at the top or swipe across the list to switch columns. **Colunas** opens the full list. Drag an item's icon to move it.
+- Tap **+** at the bottom to add an item to the current column. Use **+ Coluna** at the top for a new column or template.
+- Tap an item to edit it. Use **…** beside the item to pin it or see more actions. In the editor footer, **+** adds a subitem and **✓** returns to the board.
+- Use **Buscar** to find items. In **Espaços**, use the search field to find a board or **+** to create a space.
 
 ## Back up and restore
 

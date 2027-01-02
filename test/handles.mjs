@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { launchChromium } from "./chromium.mjs";
+import { openSampleBoard, launchChromium } from "./chromium.mjs";
 const browser = await launchChromium();
 const errors = [];
 async function setup(touch = false) {
@@ -12,7 +12,7 @@ async function setup(touch = false) {
   });
   page.on("pageerror", (error) => errors.push(error.message));
   page.setDefaultTimeout(3000);
-  await page.goto(new URL("../dist/index.html", import.meta.url).href);
+  await openSampleBoard(page);
   await page.waitForSelector(".entry .node-name");
   const btn = (name) => page.getByRole("button", { name, exact: true });
   const hint = (name) => row(name).locator(".row-type");

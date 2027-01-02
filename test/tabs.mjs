@@ -1,3 +1,4 @@
+import { openSampleBoard } from "./chromium.mjs";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { checkVisibleIcons } from "./icons.mjs";
@@ -14,7 +15,7 @@ try {
     p.setDefaultTimeout(3000);
     const b = (name) => p.getByRole("button", { name, exact: true }),
       tab = (name) => p.getByRole("tab", { name, exact: true });
-    await p.goto(new URL("../dist/index.html", import.meta.url).href);
+    await openSampleBoard(p);
     if (mobile) await b("Design").click();
     else await b("Design").dblclick();
     await tab("Design").waitFor();
@@ -63,7 +64,9 @@ try {
     await p.getByLabel("Busca", { exact: true }).fill("Ana Martins");
     await p.keyboard.press("Enter");
     await tab("Ana Martins").waitFor();
-    assert((await p.locator(".item-tabs").boundingBox()).height <= 35);
+    const stripHeight = (await p.locator(".item-tabs").boundingBox()).height;
+    if (mobile) assert.equal(stripHeight, 44);
+    else assert(stripHeight <= 35);
     const list = p.getByRole("tablist", { name: "Itens abertos" });
     assert.equal(await list.getByRole("tab").count(), 2);
     assert.equal(await list.locator("button:not([role=tab])").count(), 0);
@@ -72,11 +75,18 @@ try {
       const close = await b("Fechar aba " + name).boundingBox();
       assert(Math.abs(close.x - label.x - label.width) < 1);
       assert(Math.abs(close.y + close.height / 2 - label.y - label.height / 2) < 1);
-      assert(close.width >= (mobile ? 32 : 24));
+      assert(close.width >= (mobile ? 44 : 24));
+      if (mobile) assert(close.height >= 44 && label.height >= 44);
     }
     await tab("Design").click();
     assert.match(await p.locator(".ProseMirror").innerText(), /Teste de abas/);
     await p.locator(".ProseMirror").focus();
+    // Chromium can focus the editor before ProseMirror restores its DOM caret.
+    await p.waitForFunction(() => {
+      const selection = document.getSelection();
+      return selection?.isCollapsed && selection.anchorOffset === 2 &&
+        document.querySelector(".ProseMirror p")?.contains(selection.anchorNode);
+    });
     await p.keyboard.insertText("!");
     assert.equal(await p.locator(".ProseMirror p").first().innerText(), firstLine.slice(0,2)+"!"+firstLine.slice(2));
     await tab("Design").press("ArrowRight");

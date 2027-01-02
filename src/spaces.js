@@ -212,10 +212,9 @@ export async function openSpace(row) {
   });
   return state;
 }
-export async function createSpace(name) {
-  const col = column("Minha coluna");
+export async function createSpace(name, col = column("Minha coluna"), sample) {
   const state = {
-    id: uid(),
+    id: sample?.id ?? uid(),
     version: uid(),
     book: { name, format: "oliva-1", types: [...types], cols: [col] },
     active: col.id,
@@ -227,6 +226,12 @@ export async function createSpace(name) {
     edited: Date.now(),
   };
   await transaction((c, s) => {
+    // Only the first launch may reuse the untouched example board. Another
+    // window may already have edited it while the welcome dialog was open.
+    if (sample) {
+      if (!sample.fresh) throw Error("Abra o guia novamente para criar outro espaço.");
+      check(c, sample);
+    }
     put(c, s, state);
     c.last = state.id;
   });

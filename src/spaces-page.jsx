@@ -9,9 +9,12 @@ import {
   TrashIcon,
   XMarkIcon,
   ArrowLeftIcon,
+  ChevronLeftIcon,
+  AcademicCapIcon,
 } from "@heroicons/react/24/outline";
 import { fold } from "./model";
-import { ActionMenu, Choice, Mark, Sheet } from "./ui";
+import { Onboarding } from "./onboarding";
+import { ActionMenu, Choice, FolderArt, Sheet } from "./ui";
 import { createSpace, openSpace, listSpaces, manage } from "./spaces";
 import "./spaces.css";
 
@@ -33,7 +36,7 @@ function ago(time) {
   return "Editado " + fmt.format(-Math.floor(minutes / size), unit);
 }
 
-function Folder({ row, editing, onSave, cancel, showMenu, open, active }) {
+function Folder({ row, mobile, editing, onSave, cancel, showMenu, open, active }) {
   const input = useRef(null);
   useLayoutEffect(() => {
     if (editing) {
@@ -42,29 +45,9 @@ function Folder({ row, editing, onSave, cancel, showMenu, open, active }) {
       input.current.scrollIntoView({ block: "nearest" });
     }
   }, [editing]);
-  const [first, second] = row.leaves;
   return (
     <article className={"space-folder" + (active ? " menu-open" : "")}>
-      <div className="folder-art" aria-hidden="true">
-        <div className="folder-back" />
-        {first && (
-          <>
-            {second && (
-              <div className="folder-paper rear">
-                <span>{second.title}</span>
-              </div>
-            )}
-            <div className="folder-paper front">
-              <strong>{first.title}</strong>
-              {first.image && <img alt="" width="160" height="55" src={first.image} />}
-              <span>{first.text}</span>
-            </div>
-          </>
-        )}
-        <div className="folder-cover">
-          <Mark />
-        </div>
-      </div>
+      <FolderArt leaves={row.leaves} />
       {editing ? (
         <form
           className="folder-edit"
@@ -96,27 +79,22 @@ function Folder({ row, editing, onSave, cancel, showMenu, open, active }) {
         <>
           <button
             className="folder-open"
-            aria-label={row.name}
             aria-describedby={row.edited ? "edited-" + row.id : undefined}
-            title={row.name}
+            title={row.edited ? row.name + "\n" + new Date(row.edited).toLocaleString("pt-BR") : row.name}
             onClick={open}
           >
-            <strong>{row.name}</strong>
-            {row.edited && (
-              <time
-                id={"edited-" + row.id}
-                dateTime={new Date(row.edited).toISOString()}
-                title={new Date(row.edited).toLocaleString("pt-BR")}
-              >
-                {ago(row.edited)}
-              </time>
-            )}
+            <strong title={row.name}>{row.name}</strong>
           </button>
+          {row.edited && (
+            <time id={"edited-" + row.id} dateTime={new Date(row.edited).toISOString()}>
+              {ago(row.edited)}
+            </time>
+          )}
           <button
             className="folder-more"
             aria-label={"Opções de " + row.name}
-            aria-haspopup="menu"
-            aria-expanded={active}
+            aria-haspopup={mobile ? "dialog" : "menu"}
+            aria-expanded={mobile ? undefined : active}
             onClick={showMenu}
           >
             <EllipsisHorizontalIcon />
@@ -127,9 +105,11 @@ function Folder({ row, editing, onSave, cancel, showMenu, open, active }) {
   );
 }
 
-export function SpacesPage({ initial, onOpen, back, forget }) {
+export function SpacesPage({ initial, onOpen, back, forget, onGuided, mobile }) {
+  const menuRole = mobile ? undefined : "menuitem";
   const [rows, setRows] = useState(initial),
     [query, search] = useState(""),
+    [guide, setGuide] = useState(false),
     [edit, setEdit] = useState(null),
     [menu, setMenu] = useState(null),
     [remove, setRemove] = useState(null),
@@ -157,6 +137,7 @@ export function SpacesPage({ initial, onOpen, back, forget }) {
   }, []);
   useEffect(() => {
     function key(e) {
+      if (guide) return;
       if (
         (e.ctrlKey || e.metaKey) &&
         e.key.toLowerCase() === "k" &&
@@ -173,7 +154,7 @@ export function SpacesPage({ initial, onOpen, back, forget }) {
     return () => {
       document.removeEventListener("keydown", key);
     };
-  }, [edit, remove, menu, query]);
+  }, [edit, remove, menu, query, guide]);
   async function run(fn) {
     if (running.current) return;
     running.current = true;
@@ -215,49 +196,80 @@ export function SpacesPage({ initial, onOpen, back, forget }) {
   if (edit && !edit.id) results.unshift(edit);
   const previous = rows.find((r) => r.id === back);
   const open = (row) => run(async () => onOpen(await openSpace(row)));
+  const lookup = (
+    <div className="space-search" role="search">
+      <MagnifyingGlassIcon />
+      <input
+        ref={input}
+        placeholder="Buscar espaços"
+        aria-label="Buscar espaços"
+        disabled={!!edit || busy}
+        value={query}
+        onChange={(e) => search(e.target.value)}
+      />
+      {query ? (
+        <button
+          aria-label="Limpar busca"
+          onClick={() => {
+            search("");
+            input.current.focus();
+          }}
+        >
+          <XMarkIcon />
+        </button>
+      ) : (
+        !mobile && <kbd>Ctrl K</kbd>
+      )}
+    </div>
+  );
+  const header = (
+    <header className="space-header" inert={busy}>
+      {previous && (
+        <button
+          className="space-back"
+          aria-label={"Voltar para " + previous.name}
+          title={previous.name}
+          disabled={!!edit}
+          onClick={() => open(previous)}
+        >
+          {mobile ? <ChevronLeftIcon /> : <ArrowLeftIcon />}
+        </button>
+      )}
+      <h1>Espaços</h1>
+      <button
+        className="space-guide"
+        aria-haspopup="dialog"
+        disabled={!!edit}
+        onClick={() => setGuide(true)}
+      >
+        <AcademicCapIcon aria-hidden="true" />
+        Guia do Oliva
+      </button>
+      {!mobile && lookup}
+    </header>
+  );
+  const create = !edit && (
+    <button
+      className="return-models"
+      aria-label="Novo espaço"
+      title="Novo espaço"
+      disabled={busy}
+      onClick={() => {
+        search("");
+        fail("");
+        setEdit({ id: "", name: "Novo espaço", leaves: [] });
+      }}
+    >
+      <PlusIcon />
+    </button>
+  );
   return (
-    <div className="oliva app desktop spaces-view" data-status={busy ? "Salvando" : "Salvo"}>
+    <div className={"oliva app spaces-view " + (mobile ? "mobile" : "desktop")} data-status={busy ? "Salvando" : "Salvo"}>
       {busy && <div className="space-loading" role="status">Atualizando espaços…</div>}
+      {mobile && header}
       <div className="space-scroll" inert={busy}>
         <div className="space-shell">
-          <header className="space-header">
-          {previous && (
-            <button
-              className="space-back"
-              aria-label={"Voltar para " + previous.name}
-              title={previous.name}
-              disabled={!!edit}
-              onClick={() => open(previous)}
-            >
-              <ArrowLeftIcon />
-            </button>
-          )}
-          <h1>Espaços</h1>
-          <div className="space-search">
-            <MagnifyingGlassIcon />
-            <input
-              ref={input}
-              placeholder="Buscar espaços"
-              aria-label="Buscar espaços"
-              disabled={!!edit}
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-            {query ? (
-              <button
-                aria-label="Limpar busca"
-                onClick={() => {
-                  search("");
-                  input.current.focus();
-                }}
-              >
-                <XMarkIcon />
-              </button>
-            ) : (
-              <kbd>Ctrl K</kbd>
-            )}
-          </div>
-        </header>
+          {!mobile && header}
         {error && <p role="alert">{error}</p>}
         <div className="space-grid">
           {results.map((row) => (
@@ -267,6 +279,7 @@ export function SpacesPage({ initial, onOpen, back, forget }) {
               inert={!!edit && edit.id !== row.id}
             >
               <Folder
+                mobile={mobile}
                 row={row}
                 active={menu?.row.id === row.id}
                 editing={edit?.id === row.id}
@@ -312,29 +325,20 @@ export function SpacesPage({ initial, onOpen, back, forget }) {
         )}
         </div>
       </div>
-      {!edit && (
-        <button
-          className="return-models"
-          aria-label="Novo espaço"
-          title="Novo espaço"
-          disabled={busy}
-          onClick={() => {
-            search("");
-            fail("");
-            setEdit({ id: "", name: "Novo espaço", leaves: [] });
-          }}
-        >
-          <PlusIcon />
-        </button>
+      {mobile ? (
+        !edit && <div className="space-controls" inert={busy}>{lookup}{create}</div>
+      ) : create}
+      {guide && (
+        <Onboarding mobile={mobile} close={() => setGuide(false)} create={onGuided} />
       )}
       {menu && (
         <ActionMenu
           title={menu.row.name}
-          anchor={menu.anchor}
+          anchor={mobile ? undefined : menu.anchor}
           close={() => setMenu(null)}
         >
           <Choice
-            role="menuitem"
+            role={menuRole}
             icon={PencilSquareIcon}
             action={() => {
               setEdit(menu.row);
@@ -344,14 +348,14 @@ export function SpacesPage({ initial, onOpen, back, forget }) {
             Renomear
           </Choice>
           <Choice
-            role="menuitem"
+            role={menuRole}
             icon={DocumentDuplicateIcon}
             action={() => change(menu.row, "duplicate")}
           >
             Duplicar
           </Choice>
           <Choice
-            role="menuitem"
+            role={menuRole}
             icon={ArrowDownTrayIcon}
             action={() => change(menu.row, "export")}
           >
@@ -359,7 +363,7 @@ export function SpacesPage({ initial, onOpen, back, forget }) {
           </Choice>
           <hr />
           <Choice
-            role="menuitem"
+            role={menuRole}
             danger
             icon={TrashIcon}
             action={() => {

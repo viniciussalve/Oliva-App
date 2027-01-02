@@ -1,4 +1,4 @@
-import { launchChromium } from "./chromium.mjs";
+import { openSampleBoard, launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { checkVisibleIcons } from "./icons.mjs";
 const browser = await launchChromium();
@@ -11,7 +11,7 @@ try {
       reducedMotion: width === 800 ? "reduce" : "no-preference",
     });
     p.setDefaultTimeout(3500);
-    await p.goto(new URL("../dist/index.html", import.meta.url).href);
+    await openSampleBoard(p);
     const b = (name) => p.getByRole("button", { name, exact: true });
     const saved = p.locator(".workspace > .save");
     await saved.waitFor();

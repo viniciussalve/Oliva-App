@@ -74,7 +74,35 @@ export function Mark() {
     </span>
   );
 }
-export function Sheet({ title, close, children, extra, controls, kind = "" }) {
+export function FolderArt({ leaves: [first, second] }) {
+  return (
+    <div className="folder-art" aria-hidden="true">
+      <div className="folder-back" />
+      {first && (
+        <>
+          {second && (
+            <div className="folder-paper rear">
+              <span>{second.title}</span>
+            </div>
+          )}
+          <div className="folder-paper front">
+            <strong>{first.title}</strong>
+            {first.image && <img alt="" width="160" height="55" src={first.image} />}
+            <span>{first.text}</span>
+          </div>
+        </>
+      )}
+      <div className="folder-cover">
+        <Mark />
+      </div>
+    </div>
+  );
+}
+
+export function Sheet({
+  title, heading = title, close, children, extra, controls, footer, kind = "",
+  busy = false, closeLabel = "Fechar janela", describedBy, scrollLabel,
+}) {
   const ref = useRef();
   useLayoutEffect(() => {
     const n = ref.current;
@@ -95,23 +123,29 @@ export function Sheet({ title, close, children, extra, controls, kind = "" }) {
       className={"sheet " + kind}
       ref={ref}
       aria-label={title}
+      aria-describedby={describedBy}
+      aria-busy={busy || undefined}
       tabIndex={-1}
       onCancel={(e) => {
         e.preventDefault();
-        close();
+        if (!busy) close();
       }}
       onClick={(e) => {
-        if (e.target === ref.current) close();
+        if (e.target === ref.current && !busy) close();
       }}
     >
       <div className="sheet-body">
         <header>
-          <h2>{title}</h2>
+          <h2>{heading}</h2>
           {extra}
-          <IconButton icon={XMarkIcon} label="Fechar janela" onClick={close} />
+          <IconButton icon={XMarkIcon} label={closeLabel} disabled={busy} onClick={close} />
         </header>
         {controls}
-        <div className="sheet-scroll">{children}</div>
+        <div className="sheet-scroll" role={scrollLabel ? "region" : undefined}
+          aria-label={scrollLabel} tabIndex={scrollLabel ? 0 : undefined}>
+          {children}
+        </div>
+        {footer}
       </div>
     </dialog>
   );
