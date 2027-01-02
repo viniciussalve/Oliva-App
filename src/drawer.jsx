@@ -1,5 +1,11 @@
 import React, { useRef, useState, useLayoutEffect } from "react";
-import { prefersMotion, sampleSpring, project, rubberband } from "./spring";
+import {
+  SPRINGS,
+  prefersMotion,
+  sampleSpring,
+  project,
+  rubberband,
+} from "./spring";
 
 export function Drawer({ children, close }) {
   const shown = !!children;
@@ -11,6 +17,13 @@ export function Drawer({ children, close }) {
   useLayoutEffect(() => {
     if (shown) last.current = children;
   });
+  useLayoutEffect(() => {
+    const app = layer.current?.closest(".app");
+    if (!app) return;
+    if (shown) app.setAttribute("data-panel-open", "");
+    else app.removeAttribute("data-panel-open");
+    return () => app.removeAttribute("data-panel-open");
+  }, [shown]);
   function interrupt() {
     const anim = flight.current;
     if (!anim) return [0, 0];
@@ -19,20 +32,23 @@ export function Drawer({ children, close }) {
     flight.current = null;
     return state;
   }
-  function glide(target, from, velocity, { flick = false } = {}) {
+  function glide(target, from, velocity, { flick = false, fromDrag = false } = {}) {
     const el = layer.current;
     const pane = el.lastElementChild,
-      shade = el.firstElementChild;
+      shade = el.firstElementChild,
+      body = !fromDrag && target === 0 ? pane.querySelector(".details-scroll") : null;
     const config =
       flick && target === 0
-        ? { response: 0.34, damping: 0.82 }
-        : { response: target ? 0.26 : 0.36, damping: 1 };
+        ? SPRINGS.flick
+        : target
+          ? SPRINGS.surfaceExit
+          : SPRINGS.surface;
     const spring = sampleSpring(from, velocity, target, config, {
       steps: 40,
-      precision: target ? 0.008 : 0.002,
-      velocityPrecision: target ? 0.06 : 0.02,
-      minMs: target ? 210 : 260,
-      maxMs: target ? 300 : 480,
+      precision: target ? 0.008 : 0.0025,
+      velocityPrecision: target ? 0.06 : 0.025,
+      minMs: target ? 175 : 220,
+      maxMs: target ? 265 : 340,
     });
     const options = { duration: spring.duration, fill: "both" };
     const slide = pane.animate(
@@ -45,10 +61,26 @@ export function Drawer({ children, close }) {
       spring.values.map((x) => ({ opacity: Math.min(1, Math.max(0, 1 - x)) })),
       options,
     );
+    // Choreograph the interior content on the exact same spring clock so header,
+    // scrim, and body settle together as one cohesive surface.
+    const settle = body?.animate(
+      spring.values.map((x, i) => ({
+        opacity:
+          i === spring.values.length - 1
+            ? 1
+            : +(0.72 + 0.28 * Math.min(1, Math.max(0, 1 - x))).toFixed(3),
+        transform:
+          i === spring.values.length - 1
+            ? "none"
+            : "translate3d(" + (10 * Math.max(0, x)).toFixed(2) + "px,0,0)",
+      })),
+      { duration: spring.duration },
+    );
     const cancel = () => {
       slide.onfinish = null;
       slide.cancel();
       dim.cancel();
+      settle?.cancel();
     };
     flight.current = {
       cancel,
@@ -72,7 +104,9 @@ export function Drawer({ children, close }) {
       return;
     }
     if (shown) retain(true);
-    glide(shown ? 0 : 1, hand?.x ?? state[0], hand?.v ?? state[1]);
+    glide(shown ? 0 : 1, hand?.x ?? state[0], hand?.v ?? state[1], {
+      fromDrag: !!hand,
+    });
   }, [shown]);
   useLayoutEffect(
     () => () => {
@@ -140,7 +174,7 @@ export function Drawer({ children, close }) {
       close();
     } else {
       gesture.current = null;
-      glide(0, g.x, g.v, { flick: Math.abs(g.v) > 0.45 });
+      glide(0, g.x, g.v, { flick: Math.abs(g.v) > 0.45, fromDrag: true });
     }
   }
   if (!shown && !leaving) return null;

@@ -1,12 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  SPRINGS,
+  scaleResponse,
   springAt,
   springDuration,
   sampleSpring,
   project,
   rubberband,
 } from "../src/spring.js";
+
+test("unified spring tiers stay ordered and tight", () => {
+  assert(SPRINGS.tactile.response < SPRINGS.spatial.response);
+  assert(SPRINGS.spatial.response < SPRINGS.surface.response);
+  assert(scaleResponse(0.21, 34) < scaleResponse(0.21, 480));
+});
 
 test("critically damped spring never overshoots and settles cleanly on target", () => {
   const spring = sampleSpring(0, 0, 100, { response: 0.36, damping: 1 }, {

@@ -1,5 +1,5 @@
-// Analytical Apple-style spring physics (WWDC Designing Fluid Interfaces).
-// Parameters: response (natural period in seconds) and damping (ratio: 1 = critically damped, < 1 = underdamped).
+// Unified Apple-style spring physics for Oliva (single clock, tight choreography).
+// Parameters: response (natural period in seconds) and damping (1 = critically damped, < 1 = underdamped).
 const motionQuery =
   typeof matchMedia === "function"
     ? matchMedia("(prefers-reduced-motion: no-preference)")
@@ -9,12 +9,28 @@ export function prefersMotion() {
   return motionQuery.matches;
 }
 
+// Three harmonized tiers shared across the whole interface:
+// - tactile: menus, presses, chevrons, micro exits (crisp & immediate)
+// - spatial: branches, row shifts, column moves (tight & locked together)
+// - surface: drawers, sheets, large overlays (grounded, zero mushy tail)
+export const SPRINGS = {
+  tactile: { response: 0.19, damping: 1 },
+  spatial: { response: 0.23, damping: 1 },
+  surface: { response: 0.28, damping: 1 },
+  surfaceExit: { response: 0.22, damping: 1 },
+  flick: { response: 0.28, damping: 0.85 },
+};
+
+export function scaleResponse(base, distance, reference = 340, span = 0.06) {
+  return base + span * Math.min(1, Math.sqrt(Math.max(0, distance) / reference));
+}
+
 export function springAt(
   from,
   velocity,
   to,
   t,
-  { response = 0.36, damping = 1 } = {},
+  { response = SPRINGS.surface.response, damping = 1 } = {},
 ) {
   const w = (2 * Math.PI) / response;
   const x0 = from - to;
@@ -44,7 +60,7 @@ export function springDuration(
   velocity,
   to,
   config = {},
-  { precision = 0.001, velocityPrecision = 0.005, minMs = 180, maxMs = 620 } = {},
+  { precision = 0.002, velocityPrecision = 0.015, minMs = 130, maxMs = 420 } = {},
 ) {
   const step = 0.008;
   const maxS = maxMs / 1000;
@@ -53,7 +69,7 @@ export function springDuration(
     const [x, v] = springAt(from, velocity, to, t, config);
     if (Math.abs(x - to) <= precision && Math.abs(v) <= velocityPrecision) {
       settled += step;
-      if (settled >= 0.024) return Math.round(t * 1000);
+      if (settled >= 0.016) return Math.round(t * 1000);
     } else {
       settled = 0;
     }
@@ -68,10 +84,10 @@ export function sampleSpring(
   config = {},
   {
     steps = 40,
-    precision = 0.001,
-    velocityPrecision = 0.005,
-    minMs = 180,
-    maxMs = 620,
+    precision = 0.002,
+    velocityPrecision = 0.015,
+    minMs = 130,
+    maxMs = 420,
   } = {},
 ) {
   const duration = springDuration(from, velocity, to, config, {

@@ -16,6 +16,12 @@
   --title: 550 16px/22px var(--ui-font);
   --caption: 400 12px/16px var(--ui-font);
   --display: 700 28px/34px var(--ui-font);
+  --ease-tight: cubic-bezier(0.18, 0.94, 0.28, 1);
+  --ease-out: cubic-bezier(0.2, 0.9, 0.28, 1);
+  --motion-press: 45ms;
+  --motion-fast: 150ms;
+  --motion-base: 210ms;
+  --motion-surface: 250ms;
 }
 .app
   :is(
@@ -83,7 +89,10 @@
     opacity: 0.56;
   }
   .desktop .card > header .ol-action {
-    transition: opacity 150ms ease-out, background-color 110ms ease-out, color 110ms ease-out;
+    transition:
+      opacity var(--motion-fast) var(--ease-out),
+      background-color var(--motion-fast) var(--ease-out),
+      color var(--motion-fast) var(--ease-out);
   }
   .desktop .card > header .ol-action:focus-visible {
     opacity: 1;
@@ -140,11 +149,11 @@
   border: 1px solid var(--line);
   color: var(--sub);
   transition:
-    background-color 180ms ease-out,
-    color 180ms ease-out,
-    border-color 180ms ease-out,
-    box-shadow 220ms ease-out,
-    scale 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-base) var(--ease-tight),
+    scale var(--motion-fast) var(--ease-tight);
 }
 .mobile .tabstrip button.current {
   background: var(--accent);
@@ -283,10 +292,10 @@
   line-height: 1;
   cursor: pointer;
   transition:
-    background-color 160ms ease-out,
-    border-color 160ms ease-out,
-    color 160ms ease-out,
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out),
+    transform var(--motion-fast) var(--ease-tight);
 }
 .card > header .col-emoji.empty {
   opacity: 0.82;
@@ -373,9 +382,9 @@
   line-height: 1;
   cursor: pointer;
   transition:
-    background-color 150ms ease-out,
-    border-color 150ms ease-out,
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    transform var(--motion-fast) var(--ease-tight);
 }
 .emoji-option:hover {
   background: var(--soft);
@@ -444,6 +453,19 @@
 .app .board-nav,
 .app .return-models.ai-trigger {
   background: var(--surface);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desktop .board-nav,
+  .desktop .return-models {
+    transition:
+      opacity var(--motion-surface) var(--ease-tight),
+      transform var(--motion-surface) var(--ease-tight);
+  }
+  .desktop[data-panel-open] .board-nav,
+  .desktop[data-panel-open] .return-models {
+    opacity: 0.48;
+    transform: scale(0.96);
+  }
 }
 .desktop:not(.spaces-view) .return-models:not(.ai-trigger) {
   display: flex;

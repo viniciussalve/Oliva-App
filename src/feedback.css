@@ -132,9 +132,9 @@
       .bare
     ) {
     transition:
-      scale 240ms cubic-bezier(0.22, 1, 0.36, 1),
-      background-color 140ms ease-out,
-      color 140ms ease-out;
+      scale var(--motion-fast) var(--ease-tight),
+      background-color var(--motion-fast) var(--ease-out),
+      color var(--motion-fast) var(--ease-out);
   }
   .app
     :is(
@@ -151,7 +151,7 @@
       .bare
     ):active:enabled {
     scale: 0.975;
-    transition-duration: 60ms, 0s, 0s;
+    transition-duration: var(--motion-press), 0s, 0s;
   }
   .app
     :is(.ol-action.quiet, .expand, .row-type, .type-trigger):active:enabled {
@@ -159,87 +159,86 @@
   }
   .expand svg {
     transition:
-      transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
-      color 160ms ease-out;
+      transform var(--motion-base) var(--ease-tight),
+      color var(--motion-fast) var(--ease-out);
   }
   .row-tools {
-    transition: opacity 150ms ease-out;
+    transition: opacity var(--motion-fast) var(--ease-out);
   }
   .note-commands {
-    animation: pop-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: pop-in var(--motion-fast) var(--ease-tight);
   }
   .rich li[data-checked] > div > p {
-    transition: color 200ms ease-out, text-decoration-color 200ms ease-out;
+    transition:
+      color var(--motion-fast) var(--ease-out),
+      text-decoration-color var(--motion-fast) var(--ease-out);
     text-decoration-line: line-through;
     text-decoration-color: transparent;
   }
   .rich li[data-checked=true] > div > p { text-decoration-color: currentColor }
   .note-commands [role=option], .code-snippet button {
     transition:
-      background-color 140ms ease-out,
-      scale 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      background-color var(--motion-fast) var(--ease-out),
+      scale var(--motion-fast) var(--ease-tight);
   }
   .note-commands [role=option]:active, .code-snippet button:active {
     scale: 0.975;
     background-color: var(--oliva-active);
-    transition-duration: 0s, 60ms;
+    transition-duration: 0s, var(--motion-press);
   }
 
   .move-preview {
-    animation: lift 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: lift var(--motion-fast) var(--ease-tight);
     box-shadow:
       0 8px 24px #282f2024,
       0 2px 6px #282f2018;
   }
 
   .details-scroll[data-direction="1"] {
-    animation: next-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: next-in var(--motion-base) var(--ease-tight);
   }
   .details-scroll[data-direction="-1"] {
-    animation: previous-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: previous-in var(--motion-base) var(--ease-tight);
   }
   .rich input:checked + .ol-checkbox,
   .rich label:has(input:checked):after {
-    animation: check-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .panel-shade {
-    transition: opacity 220ms ease-out;
+    animation: check-in var(--motion-fast) var(--ease-tight);
   }
   @keyframes pop-in {
     from {
       opacity: 0;
-      transform: translate3d(0, -4px, 0) scale(0.96);
+      transform: translate3d(0, -4px, 0) scale(0.965);
     }
   }
   @keyframes lift {
     from {
-      opacity: 0.55;
-      scale: 0.97;
+      opacity: 0.65;
+      scale: 0.975;
     }
   }
   @keyframes anchor-in {
     from {
-      opacity: 0.3;
-      transform: translate3d(0, 6px, 0);
+      opacity: 0.35;
+      transform: translate3d(0, 5px, 0);
     }
   }
 
   @keyframes next-in {
     from {
-      opacity: 0.4;
-      translate: 16px 0;
+      opacity: 0.5;
+      translate: 11px 0;
     }
   }
   @keyframes previous-in {
     from {
-      opacity: 0.4;
-      translate: -16px 0;
+      opacity: 0.5;
+      translate: -11px 0;
     }
   }
   @keyframes check-in {
     from {
-      scale: 0.72;
-      opacity: 0.5;
+      scale: 0.78;
+      opacity: 0.55;
     }
   }
 }
