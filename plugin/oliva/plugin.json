@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "oliva",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Find notes in the selected Oliva column and propose changes for review in Oliva for Windows.",
   "repository": "https://github.com/viniciussalve/Oliva-App",
   "extensions": {

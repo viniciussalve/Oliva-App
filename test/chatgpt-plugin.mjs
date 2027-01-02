@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import {
+  mkdirSync,
   mkdtempSync,
   existsSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { createBroker } from "../desktop/broker.cjs";
 import { lines } from "../desktop/mcp.cjs";
@@ -67,22 +69,57 @@ export async function exercise(root) {
     const catalog = join(dir, ".agents", "plugins", "marketplace.json");
     const options = {
       home: dir,
-      command: process.execPath,
+      bridge: dir,
       bundle: join(root, "..", "chatgpt-package.json"),
     };
-    const register = () => registerPlugin(options);
-    assert.equal(register().label, "Oliva local");
+    writeFileSync(join(dir, "node.exe"), "test runtime");
+    writeFileSync(join(dir, "LICENSE-node.txt"), "test license");
+    const register = (repairOnly = false) => registerPlugin({ ...options, repairOnly });
+    await register(true);
+    assert(!existsSync(catalog));
+    assert.equal((await register()).label, "Oliva local");
     const load = () => JSON.parse(readFileSync(catalog));
     const firstEntry = load().plugins[0];
     const folder = join(dir, firstEntry.source.path);
     const localMcp = JSON.parse(readFileSync(join(folder, "mcp.json")))
       .mcpServers.oliva;
-    assert.equal(localMcp.command, process.execPath);
+    assert.equal(localMcp.command, "./runtime/node.exe");
+    assert.equal(readFileSync(join(folder, localMcp.command), "utf8"), "test runtime");
+    assert.equal(readFileSync(join(folder, "runtime/LICENSE-node.txt"), "utf8"), "test license");
     assert.deepEqual(localMcp.args, args);
     assert.deepEqual(
       readFileSync(join(folder, "server/mcp.cjs")),
       readFileSync(join(root, "server/mcp.cjs")),
     );
+    // Reproduce a catalog written by Oliva 1.0.29, including its content hash.
+    const legacy = JSON.parse(readFileSync(options.bundle)).files;
+    const hash = createHash("sha256");
+    for (const name of Object.keys(legacy).sort()) {
+      const data = name === "mcp.json"
+        ? Buffer.from(JSON.stringify({ mcpServers: { oliva: {
+            ...localMcp,
+            command: "C:\\Users\\Nome Teste\\OlivaMCP\\0123456789abcdef\\node.exe",
+          } } }))
+        : Buffer.from(legacy[name], "base64");
+      legacy[name] = data;
+      hash.update(name + "\0" + data.length + "\0").update(data);
+    }
+    const prior = load();
+    const oldPath = "./.codex/plugins/oliva-local/" + hash.digest("hex") + "/oliva";
+    prior.plugins[0].source.path = oldPath;
+    for (const [name, data] of Object.entries(legacy)) {
+      const target = join(dir, oldPath, name);
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, data);
+    }
+    writeFileSync(catalog, JSON.stringify(prior));
+    assert.equal((await register(true)).label, "Oliva local");
+    assert.deepEqual(load().plugins[0], firstEntry);
+    assert.deepEqual(await register(true), {});
+    writeFileSync(catalog, JSON.stringify(prior));
+    writeFileSync(join(dir, oldPath, "plugin.json"), "custom");
+    assert.equal((await register(true)).error, "conflict");
+    assert.deepEqual(load(), prior);
     const other = {
       name: "other",
       source: { source: "local", path: "./other" },
@@ -93,18 +130,18 @@ export async function exercise(root) {
       plugins: [other],
     };
     writeFileSync(catalog, JSON.stringify(personal));
-    assert.equal(register().label, "Meus plugins");
-    register();
+    assert.equal((await register()).label, "Meus plugins");
+    await register();
     assert.deepEqual(load(), { ...personal, plugins: [other, firstEntry] });
     writeFileSync(join(folder, "mcp.json"), "custom");
-    assert.equal(register().error, "conflict");
+    assert.equal((await register()).error, "conflict");
     assert.equal(readFileSync(join(folder, "mcp.json"), "utf8"), "custom");
     for (const body of [
       "{",
       JSON.stringify({ ...personal, plugins: [{ ...other, name: "oliva" }] }),
     ]) {
       writeFileSync(catalog, body);
-      assert.ok(register().error);
+      assert.ok((await register()).error);
       assert.equal(readFileSync(catalog, "utf8"), body);
     }
     const cold = open(launch);

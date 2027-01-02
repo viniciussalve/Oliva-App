@@ -186,14 +186,19 @@ async function start() {
     bind("connectChatGPT", (opts) =>
       chatgpt.install({ replace: !!opts?.replace }),
     );
-  if (installed) bind("prepareChatGPT", async () => {
+  if (installed) {
     const { registerPlugin } = require("./plugin-catalog.cjs");
-    return registerPlugin({
+    const options = {
       home: app.getPath("home"),
-      command: await runtime(),
-      bundle: path.join(__dirname,"chatgpt-package.json"),
+      bridge,
+      bundle: path.join(__dirname, "chatgpt-package.json"),
+    };
+    const repair = registerPlugin({ ...options, repairOnly: true });
+    bind("prepareChatGPT", async () => {
+      await repair;
+      return registerPlugin(options);
     });
-  });
+  }
   bind("createHttp", (name) => {
     if (typeof name !== "string" || !name.trim() || name.length > 48)
       throw Error("Nome inválido");
