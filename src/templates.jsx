@@ -18,6 +18,7 @@ const native = [
   [
     "Projeto",
     ViewColumnsIcon,
+    "🚀",
     [
       "Objetivo",
       "Escopo",
@@ -28,35 +29,46 @@ const native = [
   [
     "Pesquisa",
     MagnifyingGlassIcon,
+    "🔍",
     ["Pergunta", "Hipóteses", "Fontes", "Evidências", "Síntese"],
   ],
   [
     "Conceito",
     LightBulbIcon,
+    "💡",
     ["Definição", "Características", "Exemplos", "Relações"],
   ],
-  ["Organização", FolderIcon, ["Propósito", "Áreas", "Pessoas", "Processos"]],
+  ["Organização", FolderIcon, "📁", ["Propósito", "Áreas", "Pessoas", "Processos"]],
   [
     "Evento",
     CalendarDaysIcon,
+    "🗓️",
     ["Proposta", "Participantes", "Programação", "Logística", "Registro"],
   ],
   [
     "Planejamento",
     QueueListIcon,
+    "📋",
     ["Cenário atual", "Objetivos", "Prioridades", "Próximos passos", "Revisão"],
   ],
-].map(([title, Icon, rows]) => ({
+].map(([title, Icon, emoji, rows]) => ({
   title,
   Icon,
+  emoji,
   items: rows.map(function make(row) {
     const [title, ...kids] = Array.isArray(row) ? row : [row];
     return { title, type: "item", items: kids.map(make) };
   }),
 }));
+function countItems(items) {
+  let n = 0;
+  for (const item of items) n += 1 + countItems(item.items || []);
+  return n;
+}
 export function ColumnTemplates({ api }) {
   function row(t) {
     const Icon = t.Icon || RectangleStackIcon;
+    const total = countItems(t.items);
     return (
       <div key={t.id || t.title} className="model-box">
         <button
@@ -64,8 +76,17 @@ export function ColumnTemplates({ api }) {
           aria-label={"Modelo " + t.title}
           onClick={() => api.applyTemplate(t)}
         >
-          <Icon />
+          {t.emoji ? (
+            <span className="model-emoji" aria-hidden="true">
+              {t.emoji}
+            </span>
+          ) : (
+            <Icon aria-hidden="true" />
+          )}
           <span className="ellipsis">{t.title}</span>
+          <small className="model-count" aria-hidden="true">
+            {total} {total === 1 ? "item" : "itens"}
+          </small>
         </button>
         {t.id && (
           <>

@@ -86,7 +86,6 @@ async function run(mobile) {
       .evaluate((el) => getComputedStyle(el, "::before").backgroundColor);
   const idleEdge = await edge();
   if (mobile) {
-    await check(".dock-add", 11);
     await check(".tabstrip button.current", 11);
     await button("Design").tap();
   } else {

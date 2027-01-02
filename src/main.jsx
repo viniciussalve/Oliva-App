@@ -724,9 +724,9 @@ function App({ initial, showSpaces, sessionHistory }) {
     for (const n of list) expand ? next.delete(n.id) : next.add(n.id);
     setClosed(animate ? disclosureState(next) : next);
   }
-  function createCol(title, items = [], edit = false) {
+  function createCol(title, items = [], edit = false, emoji = "") {
     batch.clear();
-    const c = column(title, items);
+    const c = column(title, items, emoji);
     change((_, b) => b.cols.push(c), "column-" + c.id);
     editColumn(edit ? c.id : null);
     showCol(c.id);
@@ -985,7 +985,7 @@ function App({ initial, showSpaces, sessionHistory }) {
     batch,
     templates: book.templates || [],
     applyTemplate(t) {
-      createCol(t.title, materialize(t.items));
+      createCol(t.title, materialize(t.items), false, t.emoji || "");
     },
     pin,
     didDrag,
@@ -1153,7 +1153,12 @@ function App({ initial, showSpaces, sessionHistory }) {
             change((m, b) => {
               b.templates = [
                 ...(b.templates || []),
-                { id: uid(), title, items: structure(target.items) },
+                {
+                  id: uid(),
+                  title,
+                  items: structure(target.items),
+                  ...(target.emoji ? { emoji: target.emoji } : {}),
+                },
               ];
             });
             notify("Modelo salvo", true);
@@ -1204,6 +1209,7 @@ function App({ initial, showSpaces, sessionHistory }) {
             {book.cols.map((c) => (
               <ColumnRow key={c.id} col={c} api={api}>
                 <Choice
+                  data-emoji={c.emoji || undefined}
                   action={() => {
                     finish();
                     showCol(c.id);
@@ -1212,6 +1218,9 @@ function App({ initial, showSpaces, sessionHistory }) {
                 >
                   {c.title}
                 </Choice>
+                <span className="col-meta" aria-hidden="true">
+                  {stats(c).count}
+                </span>
                 <IconButton
                   icon={EllipsisHorizontalIcon}
                   label={"Gerenciar " + c.title}
@@ -1708,6 +1717,7 @@ function App({ initial, showSpaces, sessionHistory }) {
                 ref={smoothCorners}
                 key={c.id}
                 data-tab-col={c.id}
+                data-emoji={c.emoji || undefined}
                 className={visibleActive === c ? "current" : ""}
                 aria-current={visibleActive === c ? "true" : undefined}
                 onClick={() => {
@@ -1745,24 +1755,27 @@ function App({ initial, showSpaces, sessionHistory }) {
         )}
         {mobile ? (
           <nav className="dock" aria-label="Ações do quadro">
-            <button onClick={() => dialog({ kind: "columns" })}>
-              <ViewColumnsIcon />
-              Colunas
-            </button>
             <button
-              ref={smoothCorners}
+              type="button"
               className="dock-add"
+              aria-label="Novo item"
               disabled={agent.locked(visibleActive.id)}
               onClick={() => add()}
             >
-              <PlusIcon />
-              Novo item
+              <PlusIcon aria-hidden="true" />
+              Novo
             </button>
-            <button onClick={search}>
-              <MagnifyingGlassIcon />
-              Buscar
-            </button>
-            {boardActions}
+            <div className="dock-bar">
+              <button type="button" onClick={() => dialog({ kind: "columns" })}>
+                <ViewColumnsIcon aria-hidden="true" />
+                Colunas
+              </button>
+              <button type="button" onClick={search}>
+                <MagnifyingGlassIcon aria-hidden="true" />
+                Buscar
+              </button>
+              {boardActions}
+            </div>
           </nav>
         ) : null}
       </div>
@@ -1851,6 +1864,7 @@ function App({ initial, showSpaces, sessionHistory }) {
                       {i > 0 && <ChevronRightIcon />}
                       <button
                         ref={smoothCorners}
+                        data-emoji={parent.emoji || undefined}
                         onClick={() =>
                           parent === entry.col ? closePanel() : open(parent.id)
                         }
