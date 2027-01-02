@@ -1,7 +1,7 @@
 import React, { useRef, useLayoutEffect, useState } from "react";
 import { ActionButton } from "./oliva";
 import { smoothCorners } from "./corners";
-import { prefersMotion, sampleSpring } from "./spring";
+import { SPRINGS, prefersMotion, sampleSpring } from "./spring";
 
 import {
   XMarkIcon,
@@ -164,27 +164,27 @@ export function ActionMenu({ title, anchor, close, children }) {
       ) +
       "px " +
       (up ? "bottom" : "top");
-    const shift = up ? 5 : -5;
+    const shift = up ? 4 : -4;
     let enterAnim = null;
     let enterSpring = null;
     if (prefersMotion()) {
-      enterSpring = sampleSpring(
-        0,
-        0,
-        1,
-        { response: 0.27, damping: 1 },
-        { steps: 24, precision: 0.002, velocityPrecision: 0.02, minMs: 180, maxMs: 320 },
-      );
+      enterSpring = sampleSpring(0, 0, 1, SPRINGS.tactile, {
+        steps: 22,
+        precision: 0.003,
+        velocityPrecision: 0.03,
+        minMs: 145,
+        maxMs: 210,
+      });
       enterAnim = menu.animate(
         enterSpring.values.map((p, i) => ({
-          opacity: i === enterSpring.values.length - 1 ? 1 : Math.min(1, p * 1.45),
+          opacity: i === enterSpring.values.length - 1 ? 1 : Math.min(1, p * 1.6),
           transform:
             i === enterSpring.values.length - 1
               ? "none"
               : "translate3d(0," +
                 (shift * (1 - p)).toFixed(2) +
                 "px,0) scale(" +
-                (0.955 + 0.045 * p).toFixed(4) +
+                (0.965 + 0.035 * p).toFixed(4) +
                 ")",
         })),
         { duration: enterSpring.duration, id: "menu-enter" },
@@ -250,8 +250,8 @@ export function ActionMenu({ title, anchor, close, children }) {
           startP,
           startV,
           0,
-          { response: 0.22, damping: 1 },
-          { steps: 20, precision: 0.004, velocityPrecision: 0.03, minMs: 140, maxMs: 240 },
+          { response: 0.16, damping: 1 },
+          { steps: 18, precision: 0.006, velocityPrecision: 0.05, minMs: 115, maxMs: 165 },
         );
         const exit = fading.animate(
           exitSpring.values.map((p, i) => ({
@@ -260,7 +260,7 @@ export function ActionMenu({ title, anchor, close, children }) {
               "translate3d(0," +
               (shift * (1 - p)).toFixed(2) +
               "px,0) scale(" +
-              (0.955 + 0.045 * p).toFixed(4) +
+              (0.965 + 0.035 * p).toFixed(4) +
               ")",
           })),
           { duration: exitSpring.duration },

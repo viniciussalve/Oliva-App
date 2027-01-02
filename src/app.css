@@ -438,12 +438,12 @@ select {
 }
 @media (prefers-reduced-motion: no-preference) {
   .update-banner {
-    animation: update-banner-in 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: update-banner-in var(--motion-base) var(--ease-tight);
   }
   @keyframes update-banner-in {
     from {
       opacity: 0;
-      transform: translate3d(0, 12px, 0) scale(0.98);
+      transform: translate3d(0, 8px, 0) scale(0.98);
     }
   }
 }
@@ -1665,7 +1665,9 @@ kbd {
 }
 
 .desktop .card {
-  transition: opacity 130ms ease;
+  transition:
+    opacity var(--motion-base) var(--ease-tight),
+    box-shadow var(--motion-base) var(--ease-tight);
 }
 .desktop
   .board:has([data-focus-col])
@@ -1685,7 +1687,9 @@ kbd {
 }
 .board .card[data-column-cut] .scroll-tree { opacity: .6 }
 @media (prefers-reduced-motion: no-preference) {
-  .board .card .scroll-tree { transition: opacity 130ms ease }
+  .board .card .scroll-tree {
+    transition: opacity var(--motion-base) var(--ease-tight);
+  }
 }
 .app .search kbd {
   font-size: 11px;
@@ -1775,7 +1779,7 @@ kbd {
   font-weight: 600;
   text-align: left;
   color: var(--main);
-  transition: transform 130ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform var(--motion-fast) var(--ease-tight);
 }
 .app .model-option span {
   flex: 1;
@@ -1836,10 +1840,13 @@ kbd {
 }
 @media (prefers-reduced-motion: no-preference) {
   .return-models {
-    transition: transform 130ms cubic-bezier(0.23, 1, 0.32, 1);
+    transition:
+      opacity var(--motion-surface) var(--ease-tight),
+      transform var(--motion-fast) var(--ease-tight);
   }
   .return-models:active {
     transform: scale(0.95);
+    transition-duration: var(--motion-surface), var(--motion-press);
   }
 }
 .model-box:has(:focus-visible) {
@@ -2053,7 +2060,9 @@ kbd {
 }
 .item-tabs .sorting [role="tab"] { cursor: grabbing; }
 @media (prefers-reduced-motion: no-preference) {
-  .sorting .item-tab:not(.lifted) { transition: transform 140ms ease-out; }
+  .sorting .item-tab:not(.lifted) {
+    transition: transform var(--motion-fast) var(--ease-tight);
+  }
 }
 @media (min-width: 1600px) {
   .desktop .board {

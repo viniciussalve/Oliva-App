@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { uid, walk } from "./model";
+import { SPRINGS, prefersMotion, sampleSpring, scaleResponse } from "./spring";
 
-const motion = matchMedia("(prefers-reduced-motion: no-preference)");
 const commands = {
   d: "duplicate",
   c: "copy",
@@ -10,16 +10,12 @@ const commands = {
   r: "replace",
 };
 
-function animate(el, frames) {
-  if (!motion.matches || !el) return;
+function animateSpring(el, frames, duration) {
+  if (!prefersMotion() || !el) return;
   el.getAnimations()
     .filter((a) => a.id === "column-action")
     .forEach((a) => a.cancel());
-  el.animate(frames, {
-    id: "column-action",
-    duration: 210,
-    easing: "cubic-bezier(.2,.8,.2,1)",
-  });
+  el.animate(frames, { id: "column-action", duration });
 }
 
 function useColumnMotion(canvas, cols) {
@@ -28,34 +24,79 @@ function useColumnMotion(canvas, cols) {
   useLayoutEffect(() => {
     const action = pending.current;
     pending.current = null;
-    if (!action || !motion.matches) return;
-    for (const el of cards()) {
+    if (!action || !prefersMotion()) return;
+    // Share a single spatial spring across the inserted/replaced column and all shifted siblings.
+    const allCards = cards();
+    let maxShift = 0;
+    for (const el of allCards) {
+      const left = action.before.get(el.dataset.col);
+      if (left !== undefined) maxShift = Math.max(maxShift, Math.abs(left - el.offsetLeft));
+    }
+    const response = scaleResponse(SPRINGS.spatial.response, maxShift, 320, 0.05);
+    const shared = sampleSpring(
+      0,
+      0,
+      1,
+      { response, damping: 1 },
+      { steps: 28, precision: 0.0025, velocityPrecision: 0.025, minMs: 185, maxMs: 290 },
+    );
+    for (const el of allCards) {
       const id = el.dataset.col;
       const left = action.before.get(id);
       if (id === action.id && action.replace) {
-        animate(el.querySelector(".scroll-tree"), [
-          { opacity: 0, translate: "0 6px" },
-          { opacity: 1, translate: "none" },
-        ]);
+        animateSpring(
+          el.querySelector(".scroll-tree"),
+          shared.values.map((p, i) => ({
+            opacity: i === shared.values.length - 1 ? 1 : +Math.min(1, p * 1.4).toFixed(3),
+            transform:
+              i === shared.values.length - 1
+                ? "none"
+                : "translate3d(0," + (6 * (1 - p)).toFixed(2) + "px,0)",
+          })),
+          shared.duration,
+        );
       } else if (left === undefined && id === action.id) {
-        animate(el, [
-          { opacity: 0, translate: "-18px 0", scale: 0.98 },
-          { opacity: 1, translate: "none", scale: 1 },
-        ]);
+        animateSpring(
+          el,
+          shared.values.map((p, i) => ({
+            opacity: i === shared.values.length - 1 ? 1 : +Math.min(1, p * 1.5).toFixed(3),
+            transform:
+              i === shared.values.length - 1
+                ? "none"
+                : "translate3d(" +
+                  (-14 * (1 - p)).toFixed(2) +
+                  "px,0,0) scale(" +
+                  (0.985 + 0.015 * p).toFixed(4) +
+                  ")",
+          })),
+          shared.duration,
+        );
       } else if (left !== undefined && left !== el.offsetLeft) {
-        animate(el, [
-          { translate: left - el.offsetLeft + "px 0" },
-          { translate: "none" },
-        ]);
+        const dx = left - el.offsetLeft;
+        animateSpring(
+          el,
+          shared.values.map((p, i) => ({
+            transform:
+              i === shared.values.length - 1
+                ? "none"
+                : "translate3d(" + (dx * (1 - p)).toFixed(2) + "px,0,0)",
+          })),
+          shared.duration,
+        );
       }
     }
   }, [cols]);
   return (id, action) => {
-    if (!motion.matches) return;
+    if (!prefersMotion()) return;
     if (action === "copy" || action === "cut") {
-      animate(
+      animateSpring(
         cards().find((el) => el.dataset.col === id),
-        [{ scale: 1 }, { scale: 0.978 }, { scale: 1 }],
+        [
+          { transform: "scale(1)" },
+          { transform: "scale(0.982)", offset: 0.35 },
+          { transform: "scale(1)" },
+        ],
+        180,
       );
       return;
     }

@@ -92,7 +92,7 @@
   isolation: isolate;
   --paper: light-dark(#fffefa, #eeefe6);
   --ink: light-dark(#30361e, #252d19);
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease: var(--ease-tight, cubic-bezier(0.18, 0.94, 0.28, 1));
   color: var(--ink);
 }
 .folder-art,
@@ -422,12 +422,12 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .folder-paper.rear span {
-    transition: opacity 180ms ease-out;
+    transition: opacity var(--motion-fast, 150ms) var(--ease-out, ease-out);
   }
   .folder-paper,
   .folder-cover,
   .space-folder {
-    transition: transform 320ms var(--ease);
+    transition: transform var(--motion-base, 210ms) var(--ease);
   }
   .space-folder:is(:focus-within, .menu-open) {
     --lift: -6px;

@@ -432,14 +432,14 @@
   .ai-actions button,
   .ai-primary {
     transition:
-      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      background-color 140ms ease-out;
+      transform var(--motion-fast) var(--ease-tight),
+      background-color var(--motion-fast) var(--ease-out);
   }
   .ai-guide button:enabled:active,
   .ai-actions button:active,
   .ai-primary:enabled:active {
     transform: scale(0.975);
-    transition-duration: 60ms, 0s;
+    transition-duration: var(--motion-press), 0s;
   }
 }
 @keyframes ai-pulse {
