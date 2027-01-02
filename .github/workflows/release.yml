@@ -1,8 +1,5 @@
 name: Publicar release automática do Oliva
 on:
-  push:
-    tags:
-      - "v*.*.*"
   workflow_dispatch:
     inputs:
       version:
@@ -14,27 +11,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: oliva-auto-release
+  group: oliva-stable-release
   cancel-in-progress: false
 
 jobs:
   release:
-    if: github.repository == 'viniciussalve/Oliva-App'
+    if: github.repository == 'viniciussalve/Oliva-App' && github.ref == 'refs/heads/main'
     runs-on: windows-latest
     environment: oliva-release
     permissions:
       contents: write
     steps:
-      - name: Verificar chave de assinatura
-        shell: bash
-        env:
-          OLIVA_RELEASE_KEY: ${{ secrets.OLIVA_RELEASE_KEY }}
-        run: |
-          if [ -z "$OLIVA_RELEASE_KEY" ]; then
-            echo "::error::Configure o secret OLIVA_RELEASE_KEY no environment 'oliva-release' (chave privada Ed25519 correspondente a desktop/release-key.cjs) para publicar atualizações assinadas."
-            exit 1
-          fi
-
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           lfs: true
@@ -46,59 +33,51 @@ jobs:
           node-version: 22
           package-manager-cache: false
 
-      - name: Instalar dependências e validar testes
+      - name: Conferir a chave de publicação
+        env:
+          OLIVA_RELEASE_KEY: ${{ secrets.OLIVA_RELEASE_KEY }}
+        run: node pack/sign.cjs
+
+      - name: Escolher versão posterior à última publicação
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          LATEST=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          export LATEST
+          node <<'JS'
+          const { newer } = require("./desktop/updates.cjs");
+          const current = require("./pack/package.json").version;
+          const latest = process.env.LATEST.slice(1);
+          const base = newer(current, latest) ? current : latest;
+          const [major, minor, patch] = base.split(".").map(Number);
+          const version = process.env.INPUT_VERSION || [major, minor, patch + 1].join(".");
+          if (!newer(latest, "0.0.0") || !newer(version, latest) ||
+              newer(current, version) ||
+              version.split(".").some(n => String(Number(n)) !== n || Number(n) > 65535))
+            throw Error("Informe uma versão X.Y.Z superior à última publicação.");
+          require("node:fs").appendFileSync(process.env.GITHUB_ENV, "VERSION=" + version + "\n");
+          JS
+
+      - name: Testar e compilar o instalador Windows x64
         shell: bash
         run: |
           npm ci
           npm ci --prefix pack
-          npm run build
           npm test
           node --test test/agent-draft.test.mjs test/broker.test.cjs test/mcp-http.test.cjs test/mcp-clients.test.cjs
+          npm version --prefix pack --no-git-tag-version --ignore-scripts --allow-same-version "$VERSION"
+          node pack/build.mjs --unsigned ../instalador
+          node pack/inspect-update.mjs
+          node pack/plugin.mjs
 
-      - name: Definir versão, compilar instalador Windows x64 e assinar
-        shell: bash
+      - name: Assinar o manifesto do instalador verificado
         env:
           OLIVA_RELEASE_KEY: ${{ secrets.OLIVA_RELEASE_KEY }}
-          INPUT_VERSION: ${{ inputs.version }}
-          REF_NAME: ${{ github.ref_name }}
-          REF_TYPE: ${{ github.ref_type }}
-        run: |
-          CURRENT_VERSION=$(node -p "require('./pack/package.json').version")
-          TARGET_VERSION="$INPUT_VERSION"
-          if [ "$REF_TYPE" = "tag" ]; then
-            TARGET_VERSION="${REF_NAME#v}"
-          fi
-          if [ -n "$TARGET_VERSION" ] && [ "$TARGET_VERSION" = "$CURRENT_VERSION" ]; then
-            node pack/build.mjs
-          elif [ -n "$TARGET_VERSION" ]; then
-            node pack/build.mjs --release "$TARGET_VERSION"
-          else
-            node pack/build.mjs --release
-          fi
-          node pack/plugin.mjs
-          node pack/inspect-update.mjs
+        run: node pack/sign.cjs --installer
 
-      - name: Publicar release no GitHub Releases
-        shell: bash
+      - name: Publicar e conferir os anexos
         env:
           GH_TOKEN: ${{ github.token }}
-          REF_TYPE: ${{ github.ref_type }}
-        run: |
-          VERSION=$(node -p "require('./pack/package.json').version")
-          KIT="oliva-desktop-kit-$(node -p "require('./plugin/oliva/plugin.json').version").zip"
-          TAG="v${VERSION}"
-          TARGET_ARGS=()
-          if [ "$REF_TYPE" != "tag" ]; then
-            TARGET_ARGS=(--target "${GITHUB_SHA}")
-          fi
-          gh release create "$TAG" \
-            -R "github.com/${GITHUB_REPOSITORY}" \
-            "${TARGET_ARGS[@]}" \
-            --latest \
-            --title "Oliva ${VERSION} para Windows x64" \
-            --generate-notes \
-            instalador/Oliva-Setup.exe \
-            instalador/Oliva-Setup.exe.sha256 \
-            instalador/Oliva-update.json \
-            "pack/release/chatgpt/${KIT}" \
-            "pack/release/chatgpt/${KIT}.sha256"
+        run: node pack/publish-update.cjs
