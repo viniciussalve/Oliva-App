@@ -59,8 +59,16 @@ function clear() {
 }
 async function start() {
   const dir = app.getPath("userData");
-  const preference = path.join(dir,"updates-folder.txt");
-  const github = githubUpdates(dir,app.getVersion());
+  const preference = path.join(dir, "updates-folder.txt");
+  const github = githubUpdates(
+    dir,
+    app.getVersion(),
+    undefined,
+    undefined,
+    (progress) => {
+      send("oliva:updateProgress", progress);
+    },
+  );
   const installed = app.isPackaged && process.platform==="win32";
   async function source() {
     return fs.readFile(preference,"utf8").catch(e=>{
@@ -133,6 +141,7 @@ async function start() {
   }
   let updating=false;
   bind("updates",async action=>{
+    if (action === "status") return github.status();
     if(updating) throw Error("Atualização em curso");
     updating=true;
     try { return await update(action) }
@@ -140,6 +149,8 @@ async function start() {
   });
   bind("list", () => {
     ready = true;
+    const status = github.status();
+    if (status && status.phase !== "idle") send("oliva:updateProgress", status);
     return broker.list();
   });
   bind("diagnose", () => {

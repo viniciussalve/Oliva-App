@@ -4,6 +4,11 @@ if (process.isMainFrame)
     list: () => ipcRenderer.invoke("oliva:list"),
     diagnose: () => ipcRenderer.invoke("oliva:diagnose"),
     updates: action => ipcRenderer.invoke("oliva:updates",action),
+    onUpdateProgress: (cb) => {
+      const listener = (_e, progress) => cb(progress);
+      ipcRenderer.on("oliva:updateProgress", listener);
+      return () => ipcRenderer.removeListener("oliva:updateProgress", listener);
+    },
     create: (name) => ipcRenderer.invoke("oliva:create", name),
     createHttp: (name) => ipcRenderer.invoke("oliva:createHttp", name),
     connectCodex: () => ipcRenderer.invoke("oliva:connectCodex"),

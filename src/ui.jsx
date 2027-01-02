@@ -193,8 +193,12 @@ export function ActionMenu({ title, anchor, close, children }) {
     const initial =
       menu.querySelector('button:enabled[aria-checked="true"]') ??
       menu.querySelector("button:enabled");
-    initial?.focus({ preventScroll: true });
-    initial?.scrollIntoView({ block: "nearest" });
+    if (initial) {
+      initial.focus({ preventScroll: true });
+      initial.scrollIntoView({ block: "nearest" });
+    } else {
+      menu.focus({ preventScroll: true });
+    }
 
     function outside(event) {
       if (menu.contains(event.target)) return;
@@ -329,6 +333,7 @@ export function ActionMenu({ title, anchor, close, children }) {
       id="action-menu"
       data-source={anchor.source}
       role="menu"
+      tabIndex={-1}
       className="action-menu"
       aria-label={title}
       onKeyDown={navigate}
