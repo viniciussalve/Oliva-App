@@ -12,7 +12,7 @@ function fingerprint(files) {
   return hash.digest("hex");
 }
 
-function registerPlugin({ home, command, bundle }) {
+async function registerPlugin({ home, bridge, bundle, repairOnly = false }) {
   const dir = path.join(home, ".agents", "plugins");
   const file = path.join(dir, "marketplace.json");
   const conflict = { error: "conflict" };
@@ -20,6 +20,7 @@ function registerPlugin({ home, command, bundle }) {
     const template = JSON.parse(fs.readFileSync(bundle, "utf8"));
     const entry = template.catalog.plugins[0];
     const existing = fs.lstatSync(file, { throwIfNoEntry: false });
+    if (repairOnly && !existing) return {};
     if (existing && !existing.isFile()) return conflict;
     const before = existing ? fs.readFileSync(file, "utf8") : null;
     const catalog =
@@ -56,8 +57,22 @@ function registerPlugin({ home, command, bundle }) {
         Buffer.from(encoded, "base64"),
       ]),
     );
+    // Only migrate an unmodified, content-addressed Oliva registration.
+    if (repairOnly) {
+      if (!prev) return {};
+      const old = path.join(home, oldPath);
+      const read = name => fs.readFileSync(path.join(old, name));
+      const mcp = JSON.parse(read("mcp.json"));
+      if (!/\\OlivaMCP\\[a-f0-9]{16}\\node\.exe$/i.test(mcp.mcpServers?.oliva?.command))
+        return {};
+      const original = Object.fromEntries(Object.keys(files).map(name => [name, read(name)]));
+      if (base + fingerprint(original) + "/oliva" !== oldPath) return conflict;
+    }
+    // Agent Plugins resolves ./ inside the plugin, including after caching it.
+    files["runtime/node.exe"] = await fs.promises.readFile(path.join(bridge, "node.exe"));
+    files["runtime/LICENSE-node.txt"] = fs.readFileSync(path.join(bridge, "LICENSE-node.txt"));
     const config = JSON.parse(files["mcp.json"]);
-    config.mcpServers.oliva.command = command;
+    config.mcpServers.oliva.command = "./runtime/node.exe";
     files["mcp.json"] = Buffer.from(JSON.stringify(config, null, 2) + "\n");
     const source = base + fingerprint(files) + "/oliva";
     const folder = path.join(home, source);
@@ -66,7 +81,7 @@ function registerPlugin({ home, command, bundle }) {
         const target = path.join(folder, name);
         if (
           !fs.lstatSync(target, { throwIfNoEntry: false })?.isFile() ||
-          !fs.readFileSync(target).equals(data)
+          !(await fs.promises.readFile(target)).equals(data)
         )
           return conflict;
       }
@@ -79,7 +94,7 @@ function registerPlugin({ home, command, bundle }) {
         for (const [name, data] of Object.entries(files)) {
           const target = path.join(stage, name);
           fs.mkdirSync(path.dirname(target), { recursive: true });
-          fs.writeFileSync(target, data, { flag: "wx" });
+          await fs.promises.writeFile(target, data, { flag: "wx", mode: name === "runtime/node.exe" ? 0o755 : 0o644 });
         }
         fs.renameSync(stage, folder);
       } finally {
