@@ -1,4 +1,4 @@
-import { launchChromium } from "./chromium.mjs";
+import { openSampleBoard, launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
 const browser = await launchChromium();
 try {
@@ -9,7 +9,7 @@ try {
       offline: true,
     });
     p.setDefaultTimeout(3500);
-    await p.goto(new URL("../dist/index.html", import.meta.url).href);
+    await openSampleBoard(p);
     const check = async (selector, x, y) => {
       const area = p.locator(selector).first();
       await area.waitFor();

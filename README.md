@@ -15,7 +15,7 @@ The app is in **Brazilian Portuguese**. This guide uses the labels you will see 
 
 1. Download `Oliva-Setup.exe` from the [latest release](https://github.com/viniciussalve/Oliva-App/releases/latest). Choose the installer under **Assets**. The source archives are for developers.
 2. Verify the download, then run the installer under your Windows account. The installer includes the runtime for local AI connections. You can skip AI setup entirely.
-3. On first launch, choose **Usar exemplos** to explore the sample board, **Começar em branco** for an empty board, or **Importar backup** to restore a space.
+3. On first launch, choose **Começar** to [set up a space](#set-up-a-space), **Usar exemplos** to explore the sample board, or **Importar backup** to restore a space from a JSON file.
 
 <details>
 <summary>Verify the download in PowerShell</summary>
@@ -31,6 +31,16 @@ $actual -eq $expected
 The result should be `True`. If it is `False` or either command fails, stop and download both files again. A matching checksum confirms that the bytes match the checksum file. The updater separately verifies a signed manifest. Windows may still show an unknown publisher warning because the installer lacks a Windows Authenticode signature.
 
 </details>
+
+## Set up a space
+
+1. In **Guia do Oliva**, choose **Começar**. Name your space and choose **Continuar**. Each space has its own board, so you can keep personal notes separate from work.
+2. Choose **Em branco** for an empty column or preview a template. For example, **Projeto** includes **Objetivo**, **Escopo**, **Etapas** and **Entregas**. Rename the column if you like. Use **Voltar** to change the space name.
+3. Choose **Criar espaço** to save the board. Select **Criar primeiro item** to start a note, **Abrir primeiro item** to edit a template item, or **Concluir** to explore on your own.
+
+Once a column has items, open its **…** menu and choose **Salvar como modelo**. The template keeps item names, types and nesting. Notes and attachments stay in the original column. To reuse the template in the same space, choose **Nova coluna** → **Meus modelos**.
+
+To switch boards, select the space name at the top and choose **Espaços**. Reopen **Guia do Oliva** there or from the space menu. On an existing board, choose **Conhecer o quadro** for a quick tour or **Criar novo espaço** to set up a separate board. Closing the guide before **Criar espaço** discards only the setup choices.
 
 ## Try the sample board
 

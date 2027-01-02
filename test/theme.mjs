@@ -1,4 +1,4 @@
-import { launchChromium } from "./chromium.mjs";
+import { openSampleBoard, launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { checkVisibleIcons } from "./icons.mjs";
 const browser = await launchChromium();
@@ -21,7 +21,7 @@ try {
       assert.deepEqual(await icons.evaluateAll(nodes => [...new Set(nodes.map(node => getComputedStyle(node).color))]), [value]);
     }
     const darkIcon = "rgb(173, 173, 173)";
-    await p.goto(new URL("../dist/index.html", import.meta.url).href);
+    await openSampleBoard(p);
     await btn(/Opções do espaço$/).waitFor();
     if (width === 1158) {
       assert.equal(await scheme(), "light");

@@ -14,7 +14,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { IconButton } from "./ui";
 
-const native = [
+export const builtInTemplates = [
   [
     "Projeto",
     ViewColumnsIcon,
@@ -126,7 +126,7 @@ export function ColumnTemplates({ api }) {
         </>
       )}
       <h4>Modelos</h4>
-      {native.map(row)}
+      {builtInTemplates.map(row)}
     </div>
   );
 }

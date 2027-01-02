@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { launchChromium } from "./chromium.mjs";
+import { openSampleBoard, launchChromium } from "./chromium.mjs";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { readFile } from "node:fs/promises";
@@ -42,7 +42,7 @@ const shot = async (name) => {
   await p.screenshot({ path: "dist/test-artifacts/spaces-" + name + ".png" });
 };
 try {
-  await p.goto(url);
+  await openSampleBoard(p, url);
   await visible(".workspace-name");
   await p.evaluate(async () => {
     const db = await new Promise((r) => {

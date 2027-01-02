@@ -1,4 +1,4 @@
-import { launchChromium } from "./chromium.mjs";
+import { openSampleBoard, launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { checkVisibleIcons } from "./icons.mjs";
 const browser = await launchChromium();
@@ -10,7 +10,7 @@ try {
   p.setDefaultTimeout(4500);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(new URL("../dist/index.html", import.meta.url).href);
+  await openSampleBoard(p);
   const btn = (name) => p.getByRole("button", { name, exact: true });
   const field = p.getByLabel("Nome do item", { exact: true });
   const add = btn("Adicionar item").last();

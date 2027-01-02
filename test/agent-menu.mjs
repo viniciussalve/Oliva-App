@@ -11,7 +11,7 @@ for(const width of [1158,320,623]){
  })
  await p.goto(new URL('../dist/index.html',import.meta.url).href)
  const btn=name=>p.getByRole('button',{name,exact:true})
- if(width!==623)await btn('Usar exemplos').click()
+ await btn('Usar exemplos').click()
  await btn('Conectar IA').click()
  await p.waitForTimeout(400)
  const panel=p.locator('.ai-guide')

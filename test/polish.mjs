@@ -1,4 +1,4 @@
-import { launchChromium } from "./chromium.mjs";
+import { openSampleBoard, launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { checkVisibleIcons } from "./icons.mjs";
 const browser = await launchChromium();
@@ -13,7 +13,7 @@ try {
     const b = (name) => p.getByRole("button", { name, exact: true }),
       shot = (n) =>
         p.screenshot({ path: "dist/test-artifacts/" + n + ".png", animations: "disabled" });
-    await p.goto(new URL("../dist/index.html", import.meta.url).href);
+    await openSampleBoard(p);
     await b("Filtrar por tipo").click();
     const dialog = p.locator(".search-sheet");
     await dialog.waitFor();

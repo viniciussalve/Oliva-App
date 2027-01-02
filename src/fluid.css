@@ -536,21 +536,6 @@
   color: var(--sub);
   opacity: 1;
 }
-.app .welcome .sheet-scroll {
-  display: grid;
-  gap: 8px;
-}
-.app .welcome :is(.bare, .confirm) {
-  gap: 8px;
-  justify-content: center;
-  min-height: 44px;
-  margin: 0;
-}
-.app .welcome .muted {
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-  margin: 8px 0 0;
-}
 .app
   :is(
     input,
@@ -582,7 +567,6 @@
   outline-offset: -4px;
 }
 @media (pointer: coarse) {
-  .app .welcome button,
   .app .ai-guide button,
   .mobile .row-tools .ol-action {
     min-height: 44px;

@@ -1,4 +1,4 @@
-import { launchChromium } from "./chromium.mjs";
+import { openSampleBoard, launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { initial, node, column } from "../src/model.js";
 
@@ -28,7 +28,7 @@ try {
     const p=await browser.newPage({offline:true,reducedMotion:"reduce",colorScheme});
     p.setDefaultTimeout(3500);
     p.on("pageerror",error=>failures.push(error.message));
-    await p.goto(new URL("../dist/index.html",import.meta.url).href);
+    await openSampleBoard(p);
     await p.locator(".entry").first().waitFor();
     await p.evaluate(fixture=>new Promise((resolve,reject)=>{
       const req=indexedDB.open("keyval-store");

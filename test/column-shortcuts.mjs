@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { launchChromium } from "./chromium.mjs";
+import { openSampleBoard, launchChromium } from "./chromium.mjs";
 import launchOliva from "./electron.cjs";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,7 +18,7 @@ try {
   else await p.emulateMedia({ reducedMotion: "reduce" });
   const button = (name) => p.getByRole("button", { name, exact: true });
   if (desktop) await button("Usar exemplos").click();
-  else await p.goto(new URL("../dist/index.html", import.meta.url).href);
+  else await openSampleBoard(p);
   const cols = p.locator(".board .card");
   const ids = () =>
     cols.evaluateAll((nodes) => nodes.map((n) => n.dataset.col));

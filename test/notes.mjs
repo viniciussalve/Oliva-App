@@ -1,3 +1,4 @@
+import { openSampleBoard } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 
@@ -12,7 +13,7 @@ try {
     });
     p.setDefaultTimeout(4000);
     const button = name => p.getByRole("button", {name, exact:true});
-    await p.goto(new URL("../dist/index.html", import.meta.url).href);
+    await openSampleBoard(p);
     const item = button("Hierarquia visual");
     if (width === 320) {
       await button("Referências").tap();

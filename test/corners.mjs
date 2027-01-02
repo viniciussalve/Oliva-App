@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { launchChromium, selectNote } from "./chromium.mjs";
+import { openSampleBoard, launchChromium, selectNote } from "./chromium.mjs";
 import { generateClipPath } from "@lisse/core/path";
 import { checkVisibleIcons } from "./icons.mjs";
 
@@ -21,7 +21,7 @@ async function run(mobile) {
   p.on("request", (r) => {
     if (/^https?:/.test(r.url())) errors.push(r.url());
   });
-  await p.goto(new URL("../dist/index.html", import.meta.url).href);
+  await openSampleBoard(p);
   await p.waitForSelector(".entry");
   await p.evaluate(() => document.fonts.ready);
   async function check(

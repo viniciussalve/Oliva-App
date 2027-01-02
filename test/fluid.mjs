@@ -1,3 +1,4 @@
+import { openSampleBoard } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 
@@ -22,7 +23,7 @@ try {
     const errors = [];
     page.on("pageerror", (error) => errors.push(error));
     const button = (name) => page.getByRole("button", { name, exact: true });
-    await page.goto(new URL("../dist/index.html", import.meta.url).href);
+    await openSampleBoard(page);
     await button("Design").waitFor();
     if (mobile) {
       const targets = await page

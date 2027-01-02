@@ -38,6 +38,27 @@
 .space-header button:hover {
   background: var(--line);
 }
+.space-header .space-guide {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  padding-inline: 8px;
+  border-radius: var(--radius-list);
+  color: var(--accent);
+  font: var(--subtitle);
+}
+.space-header .space-guide:focus-visible {
+  outline: 2px solid var(--accent);
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .space-header .space-guide { height: 44px; margin-left: auto }
+}
+@media (max-width: 359px) {
+  .space-header { gap: 8px }
+  .space-header .space-guide svg { display: none }
+  .app .space-shell .space-header h1 { font-size: 22px }
+}
 .space-header svg,
 .folder-more svg {
   width: 18px;
@@ -307,10 +328,8 @@
   align-items: flex-start;
   justify-content: flex-end;
   text-align: left;
-  padding: 0 56px 20px 20px;
+  padding: 0 56px calc(var(--space-page) + 16px + var(--space-control)) var(--space-page);
   border-radius: 18px;
-  --caption-gap: 6px;
-  gap: var(--caption-gap);
   width: 100%;
   background: none;
   color: inherit;
@@ -325,7 +344,11 @@
   white-space: nowrap;
   overflow: hidden;
 }
-.folder-open time {
+.space-folder > time {
+  position: absolute;
+  bottom: var(--space-page);
+  left: var(--space-page);
+  pointer-events: none;
   font-size: 12px;
   line-height: 16px;
   color: light-dark(#505736, #404b2b);
@@ -512,9 +535,6 @@
   }
 }
 
-.folder-open strong:last-child {
-  margin-bottom: calc(16px + var(--caption-gap));
-}
 .app.spaces-view {
   --vh: 100dvh;
 }

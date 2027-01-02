@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { launchChromium } from "./chromium.mjs";
+import { openSampleBoard, launchChromium } from "./chromium.mjs";
 import { checkVisibleIcons } from "./icons.mjs";
 const browser = await launchChromium();
 try {
@@ -10,7 +10,7 @@ try {
   const errors = [];
   p.on("pageerror", (err) => errors.push(err.message));
   p.setDefaultTimeout(3500);
-  await p.goto(new URL("../dist/index.html", import.meta.url).href);
+  await openSampleBoard(p);
   const button = (name) => p.getByRole("button", { name, exact: true });
   const menu = p.getByRole("menu");
   const command = (name) => menu.getByRole("menuitem", { name, exact: true });

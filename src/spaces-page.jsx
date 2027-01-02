@@ -9,9 +9,11 @@ import {
   TrashIcon,
   XMarkIcon,
   ArrowLeftIcon,
+  AcademicCapIcon,
 } from "@heroicons/react/24/outline";
 import { fold } from "./model";
-import { ActionMenu, Choice, Mark, Sheet } from "./ui";
+import { Onboarding } from "./onboarding";
+import { ActionMenu, Choice, FolderArt, Sheet } from "./ui";
 import { createSpace, openSpace, listSpaces, manage } from "./spaces";
 import "./spaces.css";
 
@@ -42,29 +44,9 @@ function Folder({ row, editing, onSave, cancel, showMenu, open, active }) {
       input.current.scrollIntoView({ block: "nearest" });
     }
   }, [editing]);
-  const [first, second] = row.leaves;
   return (
     <article className={"space-folder" + (active ? " menu-open" : "")}>
-      <div className="folder-art" aria-hidden="true">
-        <div className="folder-back" />
-        {first && (
-          <>
-            {second && (
-              <div className="folder-paper rear">
-                <span>{second.title}</span>
-              </div>
-            )}
-            <div className="folder-paper front">
-              <strong>{first.title}</strong>
-              {first.image && <img alt="" width="160" height="55" src={first.image} />}
-              <span>{first.text}</span>
-            </div>
-          </>
-        )}
-        <div className="folder-cover">
-          <Mark />
-        </div>
-      </div>
+      <FolderArt leaves={row.leaves} />
       {editing ? (
         <form
           className="folder-edit"
@@ -96,22 +78,17 @@ function Folder({ row, editing, onSave, cancel, showMenu, open, active }) {
         <>
           <button
             className="folder-open"
-            aria-label={row.name}
             aria-describedby={row.edited ? "edited-" + row.id : undefined}
-            title={row.name}
+            title={row.edited ? row.name + "\n" + new Date(row.edited).toLocaleString("pt-BR") : row.name}
             onClick={open}
           >
-            <strong>{row.name}</strong>
-            {row.edited && (
-              <time
-                id={"edited-" + row.id}
-                dateTime={new Date(row.edited).toISOString()}
-                title={new Date(row.edited).toLocaleString("pt-BR")}
-              >
-                {ago(row.edited)}
-              </time>
-            )}
+            <strong title={row.name}>{row.name}</strong>
           </button>
+          {row.edited && (
+            <time id={"edited-" + row.id} dateTime={new Date(row.edited).toISOString()}>
+              {ago(row.edited)}
+            </time>
+          )}
           <button
             className="folder-more"
             aria-label={"Opções de " + row.name}
@@ -127,9 +104,10 @@ function Folder({ row, editing, onSave, cancel, showMenu, open, active }) {
   );
 }
 
-export function SpacesPage({ initial, onOpen, back, forget }) {
+export function SpacesPage({ initial, onOpen, back, forget, onGuided }) {
   const [rows, setRows] = useState(initial),
     [query, search] = useState(""),
+    [guide, setGuide] = useState(false),
     [edit, setEdit] = useState(null),
     [menu, setMenu] = useState(null),
     [remove, setRemove] = useState(null),
@@ -157,6 +135,7 @@ export function SpacesPage({ initial, onOpen, back, forget }) {
   }, []);
   useEffect(() => {
     function key(e) {
+      if (guide) return;
       if (
         (e.ctrlKey || e.metaKey) &&
         e.key.toLowerCase() === "k" &&
@@ -173,7 +152,7 @@ export function SpacesPage({ initial, onOpen, back, forget }) {
     return () => {
       document.removeEventListener("keydown", key);
     };
-  }, [edit, remove, menu, query]);
+  }, [edit, remove, menu, query, guide]);
   async function run(fn) {
     if (running.current) return;
     running.current = true;
@@ -233,6 +212,15 @@ export function SpacesPage({ initial, onOpen, back, forget }) {
             </button>
           )}
           <h1>Espaços</h1>
+          <button
+            className="space-guide"
+            aria-haspopup="dialog"
+            disabled={!!edit}
+            onClick={() => setGuide(true)}
+          >
+            <AcademicCapIcon aria-hidden="true" />
+            Guia do Oliva
+          </button>
           <div className="space-search">
             <MagnifyingGlassIcon />
             <input
@@ -326,6 +314,9 @@ export function SpacesPage({ initial, onOpen, back, forget }) {
         >
           <PlusIcon />
         </button>
+      )}
+      {guide && (
+        <Onboarding close={() => setGuide(false)} create={onGuided} />
       )}
       {menu && (
         <ActionMenu

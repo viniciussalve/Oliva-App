@@ -1,3 +1,4 @@
+import { openSampleBoard } from "./chromium.mjs";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { checkVisibleIcons } from "./icons.mjs";
@@ -14,7 +15,7 @@ try {
     p.setDefaultTimeout(3000);
     const b = (name) => p.getByRole("button", { name, exact: true }),
       tab = (name) => p.getByRole("tab", { name, exact: true });
-    await p.goto(new URL("../dist/index.html", import.meta.url).href);
+    await openSampleBoard(p);
     if (mobile) await b("Design").click();
     else await b("Design").dblclick();
     await tab("Design").waitFor();
@@ -77,6 +78,12 @@ try {
     await tab("Design").click();
     assert.match(await p.locator(".ProseMirror").innerText(), /Teste de abas/);
     await p.locator(".ProseMirror").focus();
+    // Chromium can focus the editor before ProseMirror restores its DOM caret.
+    await p.waitForFunction(() => {
+      const selection = document.getSelection();
+      return selection?.isCollapsed && selection.anchorOffset === 2 &&
+        document.querySelector(".ProseMirror p")?.contains(selection.anchorNode);
+    });
     await p.keyboard.insertText("!");
     assert.equal(await p.locator(".ProseMirror p").first().innerText(), firstLine.slice(0,2)+"!"+firstLine.slice(2));
     await tab("Design").press("ArrowRight");

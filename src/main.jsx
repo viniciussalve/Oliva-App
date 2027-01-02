@@ -1,5 +1,5 @@
 import {SpacesPage} from "./spaces-page";
-import { downloadBackup, listSpaces, flush } from "./spaces";
+import { createSpace, downloadBackup, listSpaces, flush } from "./spaces";
 import "./spaces.css";
 import { watchVerticalScroll } from "./vertical-scroll";
 import {useAgent,AgentColumn,AgentButton,AgentGuide} from './agent';
@@ -51,6 +51,7 @@ import {
   ArrowPathIcon,
   DocumentPlusIcon,
   InformationCircleIcon,
+  AcademicCapIcon,
 } from "@heroicons/react/24/outline";
 import { ActionButton, Structure } from "./oliva";
 import {
@@ -101,6 +102,8 @@ import "./corners.css";
 import "./feedback.css";
 import "./item-panel.css";
 import "./fluid.css";
+import "./onboarding.css";
+import { BoardGuide, EditorHint, Onboarding } from "./onboarding";
 
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
 function formatSize(bytes) {
@@ -203,19 +206,25 @@ function BoardNavigation({ canvas, count }) {
     </nav>
   );
 }
-function App({ initial, showSpaces, sessionHistory }) {
+function App({ initial, setScreen, sessionHistory, guided }) {
   const session=useRef({...initial});
   const [retrySave,retry]=useState(0);
   const boardKey="board-"+initial.id;
+  function rememberBoard() {
+    sessionHistory.set(initial.id, {
+      past: past.current, future: future.current,
+      version: session.current.version, recent: recentSearches.current,
+    });
+    if (history.state?.oliva) emptyRoute();
+  }
   async function leaveBoard(){
     if(agent.busy()){finish();notify("Conclua ou cancele a tarefa de IA antes de trocar de espaço.");return}
     try{
       await flush();
       const spaces=await listSpaces();
       if(agent.busy())return;
-      sessionHistory.set(initial.id,{past:past.current,future:future.current,version:session.current.version,recent:recentSearches.current});
-      if(history.state?.oliva) emptyRoute();
-      showSpaces({spaces,back:initial.id});
+      rememberBoard();
+      setScreen({ spaces, back: initial.id });
     }catch{
       finish();notify("Não foi possível salvar. Tente novamente antes de sair.");
       retry(n=>n+1);
@@ -327,7 +336,15 @@ function App({ initial, showSpaces, sessionHistory }) {
     [selected],
   );
   const [active, setActive] = useState(initial.active);
-  const [modal, setModal] = useState(()=>window.olivaDesktop&&initial.fresh?{kind:'welcome'}:null);
+  const [modal, setModal] = useState(() => {
+    if (guided) return { kind: "boardGuide" };
+    if (initial.fresh) return { kind: "welcome", firstRun: true };
+    return null;
+  });
+  const [hintId, setHintId] = useState(null);
+  useEffect(() => {
+    if (hintId && hintId !== selected) setHintId(null);
+  }, [hintId, selected]);
   const [toast, say] = useState(null);
   const [status, setStatus] = useState(
     initial.blocked ? "Sem armazenamento" : "Salvo",
@@ -531,6 +548,7 @@ function App({ initial, showSpaces, sessionHistory }) {
     itemMotion([placeholder]);
     setPreview({ book: b, before: snapshot() });
     open(placeholder.id, walk(b.cols));
+    return placeholder.id;
   }
   function replacePlaceholder(items) {
     if (!items.length) return;
@@ -992,17 +1010,39 @@ function App({ initial, showSpaces, sessionHistory }) {
     downloadBackup(book);
     if (!["import", "reset", "unsaved"].includes(modal?.kind)) finish();
   }
+  async function readImport(file, fromGuide = false) {
+    const b = readBackup(await file.text());
+    for (let { item } of walk(b.cols).values()) validateNote(item.note);
+    offer(b);
+    dialog({ kind: "import", fromGuide });
+  }
   async function importSpace(file) {
     if (!file) return;
     try {
-      const b = readBackup(await file.text());
-      for (let { item } of walk(b.cols).values()) validateNote(item.note);
-      offer(b);
-      dialog({ kind: "import" });
+      await readImport(file);
     } catch {
       finish();
       notify("Não foi possível ler este backup do Oliva.");
     }
+  }
+  function exitGuide() {
+    finish();
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body)
+        document.querySelector(".workspace-name")?.focus({ preventScroll: true });
+    });
+  }
+  async function startGuidedSpace(name, col) {
+    if (agent.busy()) throw Error("Conclua a tarefa de IA antes de criar um espaço.");
+    try {
+      await flush();
+    } catch {
+      throw Error("Salve as alterações do espaço atual antes de continuar.");
+    }
+    const sample = modal.firstRun ? initial : undefined;
+    const state = await createSpace(name, col, sample);
+    if (!sample) rememberBoard();
+    setScreen({ guided: state });
   }
   function replace(b) {
     if(agent.busy()){finish();return notify('Conclua a tarefa antes de substituir o espaço.')}
@@ -1041,6 +1081,7 @@ function App({ initial, showSpaces, sessionHistory }) {
   }
   const api = {
     locked:agent.locked,
+    guideCol: modal?.kind === "boardGuide" ? activeCol.id : null,
     nova,
     focusColumn,
     cutId:columns.cutId,
@@ -1142,20 +1183,26 @@ function App({ initial, showSpaces, sessionHistory }) {
         );
       case "welcome":
         return (
-          <Sheet kind="welcome" title="Boas-vindas ao Oliva" close={finish}>
-            <p>Organize projetos e notas em colunas. Tudo fica salvo neste dispositivo.</p>
-            <button className="confirm" onClick={finish}>
-              <ViewColumnsIcon />Usar exemplos
-            </button>
-            <button className="bare" onClick={() => replace({...book, cols: [column("Minha coluna")]})}>
-              <PlusIcon />Começar em branco
-            </button>
-            <p className="muted">Já usa o Oliva no navegador? Em Meu espaço, escolha Exportar backup e importe o arquivo aqui.</p>
-            <button className="bare" onClick={() => upload.current.click()}>
-              <ArrowUpTrayIcon />Importar backup
-            </button>
-          </Sheet>
+          <Onboarding firstRun={modal.firstRun}
+            close={exitGuide} restore={file => readImport(file, true)}
+            showBoard={() => dialog({ kind: "boardGuide" })}
+            create={startGuidedSpace} />
         );
+      case "boardGuide": {
+        const first = activeCol.items[0];
+        return (
+          <BoardGuide col={activeCol} mobile={mobile} close={exitGuide}
+            start={() => {
+              if (first) {
+                open(first.id);
+                setHintId(first.id);
+              } else {
+                finish();
+                setHintId(add(activeCol.id));
+              }
+            }} />
+        );
+      }
       case "updates": {
         const reason = job ? "Conclua a tarefa de IA." : preview || editingColumn ? "Conclua a edição." :
           status!=="Salvo" ? (failed ? "Há alterações sem salvar." : "Salvando…") : "";
@@ -1290,6 +1337,9 @@ function App({ initial, showSpaces, sessionHistory }) {
             </Choice>
             <Choice icon={dark ? SunIcon : MoonIcon} action={toggleTheme}>
               {dark ? "Tema claro" : "Tema escuro"}
+            </Choice>
+            <Choice icon={AcademicCapIcon} action={() => dialog({ kind: "welcome" })}>
+              Guia do Oliva
             </Choice>
             {updates && <Choice icon={ArrowDownTrayIcon} action={()=>openUpdates()}
               caption={release?.version ? "Versão "+release.version+" disponível" : release?.current && "Oliva "+release.current}>Atualizações</Choice>}
@@ -1609,6 +1659,9 @@ function App({ initial, showSpaces, sessionHistory }) {
           q = del ? stats(target).count : 0;
         const columns = imp ? pending.cols.length : 0;
         const items = imp ? walk(pending.cols).size - columns : 0;
+        const cancel = modal.fromGuide
+          ? () => { offer(null); dialog({ kind: "welcome", firstRun: true }); }
+          : finish;
         return (
           <Sheet
             title={
@@ -1618,7 +1671,7 @@ function App({ initial, showSpaces, sessionHistory }) {
                   ? "Importar backup?"
                   : "Começar em branco?"
             }
-            close={finish}
+            close={cancel}
           >
             <p>
               {del
@@ -1644,7 +1697,7 @@ function App({ initial, showSpaces, sessionHistory }) {
               </button>
             )}
             <div className="inline">
-              <ActionButton onClick={finish}>Cancelar</ActionButton>
+              <ActionButton onClick={cancel}>Cancelar</ActionButton>
               <button
                 ref={smoothCorners}
                 className={"confirm" + (!imp ? " red" : "")}
@@ -1763,7 +1816,7 @@ function App({ initial, showSpaces, sessionHistory }) {
       <span>{status === "Salvando" && !slowSave ? "" : status}</span>
     </span>
   );
-  const boardActions = !panelOpen && !modal && (
+  const boardActions = !panelOpen && (!modal || modal.kind === "boardGuide") && (
     <>
       <AgentButton
         mobile={mobile}
@@ -2208,6 +2261,12 @@ function App({ initial, showSpaces, sessionHistory }) {
                     />
                   </h1>
                 </section>
+                {hintId === item.id && (
+                  <EditorHint close={() => {
+                    setHintId(null);
+                    panel.current?.querySelector(".ProseMirror")?.focus();
+                  }} />
+                )}
                 <NoteEditor
                   key={item.id + ":" + epoch}
                   cursors={cursors.current}
@@ -2369,12 +2428,15 @@ function Oliva({data}){
   const [screen,setScreen]=useState(data);
   const histories=useRef(new Map()).current;
   if(screen.spaces)return <SpacesPage initial={screen.spaces} back={screen.back}
+    onGuided={async (name, col) => setScreen({ guided: await createSpace(name, col) })}
     forget={id=>histories.delete(id)}
     onOpen={state=>{
       if(histories.get(state.id)?.version!==state.version)histories.delete(state.id);
       setScreen(state);
     }}/>;
-  return <App key={screen.id} initial={screen} sessionHistory={histories} showSpaces={setScreen}/>;
+  const initial = screen.guided ?? screen;
+  return <App key={initial.version} initial={initial} guided={!!screen.guided}
+    sessionHistory={histories} setScreen={setScreen}/>;
 }
 const root=createRoot(document.getElementById("root"));
 start().then(data=>root.render(<Oliva data={data}/>)).catch(()=>root.render(

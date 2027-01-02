@@ -1,4 +1,4 @@
-import { launchChromium } from "./chromium.mjs";
+import { openSampleBoard, launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
 const browser = await launchChromium();
 try {
@@ -12,7 +12,7 @@ try {
       reducedMotion: width === 320 ? "reduce" : "no-preference",
     });
     p.setDefaultTimeout(3500);
-    await p.goto(new URL("../dist/index.html", import.meta.url).href);
+    await openSampleBoard(p);
     const btn = (name) => p.getByRole("button", { name, exact: true });
     const fold = btn("Recolher Design"),
       unfold = btn("Expandir Design");

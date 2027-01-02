@@ -38,6 +38,8 @@ npm audit --prefix pack
 
 For targeted reruns, use `npm test`, `npm run test:browser`, `npm run test:extended`, `npm run test:columns`, `npm run test:fluid`, `npm run test:mcp`, `npm run test:codex` or `npm run test:plugin`. Build the UI first. Screenshots go to `dist/test-artifacts/`. Test-only plugin archives are temporary. `npm run build:plugin` writes the standalone plugin, manual kit and their checksums to `pack/release/chatgpt/`.
 
+Use `npm run test:onboarding` to check first launch, keyboard and touch navigation, template previews, backup import and changes from another window. Board tests use `openSampleBoard` from `test/chromium.mjs` to choose **Usar exemplos** in a fresh profile.
+
 ## Inspect a local package
 
 Use a dedicated output folder for each unsigned test build. Keep the tracked release intact.

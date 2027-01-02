@@ -1,6 +1,6 @@
 import http from "node:http";
 import { webkit } from "playwright-core";
-import { launchChromium } from "./chromium.mjs";
+import { openSampleBoard, launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
@@ -47,7 +47,7 @@ async function make(width, height, touch) {
       console.error(m.text().slice(0, 200));
     }
   });
-  await p.goto(app);
+  await openSampleBoard(p, app);
   await p.waitForSelector(".card");
   await p.evaluate(() => document.fonts.ready);
   const button = (name, root = p) =>

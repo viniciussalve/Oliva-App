@@ -1,4 +1,4 @@
-import { launchChromium, selectNote } from "./chromium.mjs";
+import { openSampleBoard, launchChromium, selectNote } from "./chromium.mjs";
 import assert from "node:assert/strict";
 import { checkVisibleIcons } from "./icons.mjs";
 const b = await launchChromium();
@@ -21,7 +21,7 @@ try {
       if (m.type() === "error" || m.type() === "warning")
         console.log(m.text().slice(0, 350));
     });
-    await p.goto(new URL("../dist/index.html", import.meta.url).href);
+    await openSampleBoard(p);
     await p.waitForSelector(".node-name", { timeout: 4000 });
     await p.evaluate(() => document.fonts.ready);
     await checkVisibleIcons(p);

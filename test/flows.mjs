@@ -1,3 +1,4 @@
+import { openSampleBoard } from "./chromium.mjs";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
@@ -24,7 +25,7 @@ try {
       key = (k) => p.keyboard.press(k),
       shot = (name) => p.screenshot({ path: "dist/test-artifacts/" + name + ".png" }),
       rows = () => p.locator(".tree .node-name").allTextContents();
-    await p.goto(new URL("../dist/index.html", import.meta.url).href);
+    await openSampleBoard(p);
     await row("Organização").first().waitFor();
     if (phone) {
       const c = await p.context().newCDPSession(p),
