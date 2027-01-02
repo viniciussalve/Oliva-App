@@ -23,6 +23,16 @@ try {
     const editor = p.locator(".ProseMirror");
     await editor.click();
     await p.keyboard.insertText("Minha primeira nota aqui");
+    const checkWritingFocus = async () => {
+      const { focused, outlineStyle, caretColor } = await editor.evaluate(el => {
+        const { outlineStyle, caretColor } = getComputedStyle(el);
+        return { focused: el === document.activeElement, outlineStyle, caretColor };
+      });
+      assert(focused);
+      assert.equal(outlineStyle, "none");
+      assert.notEqual(caretColor, "rgba(0, 0, 0, 0)");
+    };
+    await checkWritingFocus();
     assert.equal(await p.locator(".note-footer").count(), 0);
     await p.keyboard.press("Control+Shift+ArrowLeft");
     await button("Negrito").click();
@@ -96,7 +106,7 @@ try {
     assert.equal(await p.evaluate(()=>window.copied),await editor.locator("pre code").textContent());
     await button("Modo de escrita").click();
     await button("Sair do modo de escrita").waitFor();
-    assert(await editor.evaluate(el=>el===document.activeElement));
+    await checkWritingFocus();
     await p.locator(".detail").screenshot({path:"dist/test-artifacts/blocks-" + width + ".png"});
     await p.keyboard.press("Escape");
     await button("Modo de escrita").waitFor();

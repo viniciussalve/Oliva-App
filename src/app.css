@@ -1368,7 +1368,8 @@ kbd {
   cursor: text;
   caret-color: var(--accent);
 }
-.rich .ProseMirror:focus-visible {
+/* The note's insertion caret shows focus without framing the entire document. */
+.app .rich .ProseMirror:focus-visible {
   outline: none;
 }
 .rich.empty:before {
