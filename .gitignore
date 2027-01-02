@@ -9,6 +9,11 @@ out/
 /pack/.build/
 /pack/release/
 
+# Local workspace and test artifacts
+/.intent/
+/test-results/
+/playwright-report/
+
 # IDE
 .idea/
 .vscode/
@@ -22,7 +27,8 @@ Thumbs.db
 # Environment
 .env
 .env.local
-.env.*.local
+.env.*
+!.env.example
 **/.oliva-publisher/
 release.pem
 

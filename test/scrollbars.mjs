@@ -1,6 +1,6 @@
-import { chromium } from "playwright-core";
+import { launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+const browser = await launchChromium();
 try {
   for (const colorScheme of ["dark", "light"]) {
     const p = await browser.newPage({
@@ -74,7 +74,7 @@ try {
     await p.waitForTimeout(450);
     assert.equal(await p.locator(".board").evaluate((el) => el.scrollLeft), 0);
     await check(".scroll-tree", 150, 220);
-    await p.getByRole("button", { name: "Buscar", exact: true }).click();
+    await p.getByRole("button", { name: /^Buscar(?: Ctrl K)?$/ }).click();
     await check(".sheet-scroll", 560, 250);
     await p.keyboard.press("Escape");
     await p.getByRole("button", { name: "Novo site", exact: true }).dblclick();

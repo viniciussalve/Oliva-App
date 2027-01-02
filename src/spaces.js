@@ -232,22 +232,21 @@ export async function createSpace(name) {
   });
   return state;
 }
+export function downloadBackup(book) {
+  const name = book.name.replace(/[^\p{L}\p{N} _-]/gu, "_").slice(0, 80);
+  const date = new Date().toISOString().slice(0, 10);
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(book)], { type: "application/json" }),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `Oliva-${name}-${date}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
 export async function manage(row, action, name) {
   const state = await readSpace(row);
-  if (action === "export") {
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(state.book)], { type: "application/json" }),
-    );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download =
-      "Oliva-" +
-      row.name.replace(/[^\p{L}\p{N} _-]/gu, "_").slice(0, 100) +
-      ".json";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
-    return;
-  }
+  if (action === "export") return downloadBackup(state.book);
   if (action === "duplicate") {
     const ids = new Map(),
       times = {};

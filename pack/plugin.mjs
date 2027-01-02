@@ -9,6 +9,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { files, writePluginBundle } from "./plugin-files.mjs";
@@ -18,13 +19,13 @@ import { getPath7za } from "app-builder-lib/out/toolsets/7zip.js";
 const pack = dirname(fileURLToPath(import.meta.url));
 const root = join(pack, "..");
 const source = join(root, "plugin", "oliva");
-const dest = join(pack, "release", "chatgpt");
-mkdirSync(dest, { recursive: true });
-const temp = mkdtempSync(join(dest, "stage-"));
+const testing = process.argv.includes("--test");
+const archive = await getPath7za();
+const temp = mkdtempSync(join(tmpdir(), "oliva-plugin-"));
+const dest = testing ? join(temp, "output") : join(pack, "release", "chatgpt");
 const stage = join(temp, "oliva");
 const extracted = join(temp, "inspect");
 const zip = join(temp, "oliva.zip");
-const archive = await getPath7za();
 const read = (name) => readFileSync(join(source, name));
 try {
   for (const [name, data] of Object.entries(files)) {
@@ -78,7 +79,7 @@ try {
   const png = files["assets/oliva.png"];
   assert.equal(png.readUInt32BE(16), 256);
   assert.equal(png.readUInt32BE(20), 256);
-  if (process.argv.includes("--test")) {
+  if (testing) {
     writePluginBundle(join(temp,"chatgpt-package.json"));
     const { exercise } = await import("../test/chatgpt-plugin.mjs");
     await exercise(extracted);
@@ -88,7 +89,7 @@ try {
   const extra = {
     ".agents/plugins/marketplace.json": read("../marketplace.json"),
     "Autorizar-Oliva.ps1": read("../Autorizar-Oliva.ps1"),
-    "LEIA-ME.txt": read("../LEIA-ME.txt"),
+    "README.txt": read("../README.txt"),
   };
   const entry = JSON.parse(extra[".agents/plugins/marketplace.json"])
     .plugins[0];
@@ -117,6 +118,7 @@ try {
     assert.deepEqual(readFileSync(join(check, name)), bytes);
   for (const [name, bytes] of Object.entries(files))
     assert.deepEqual(readFileSync(join(check, entry.source.path, name)), bytes);
+  mkdirSync(dest, { recursive: true });
   for (const [file, label] of [
     [zip, "oliva"],
     [kitZip, "oliva-desktop-kit"],
@@ -128,7 +130,7 @@ try {
       join(dest, filename + ".sha256"),
       createHash("sha256").update(bytes).digest("hex") + "  " + filename + "\n",
     );
-    console.log(join(dest, filename));
+    console.log(testing ? "OK " + filename : join(dest, filename));
   }
 } finally {
   rmSync(temp, { recursive: true, force: true });

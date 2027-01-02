@@ -159,6 +159,6 @@
   .item-footer { padding-block: 4px }
 }
 @media (max-height: 320px) {
-  #current-item .who textarea { max-height: 1lh }
+  #current-item .who textarea { min-height: 1lh; max-height: 1lh }
   #current-item .note { margin-top: 12px }
 }

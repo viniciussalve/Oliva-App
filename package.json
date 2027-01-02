@@ -13,12 +13,16 @@
     "test:plugin": "node pack/plugin.mjs --test",
     "test:harness": "npm run build && node test/mcp-harness.mjs",
     "start": "node serve.mjs",
-    "test": "node --test test/model.test.js test/spring.test.js test/github-updates.test.cjs",
+    "test": "node --test test/model.test.js test/spring.test.js test/github-updates.test.cjs test/documentation.test.js",
     "test:codex": "node test/codex.cjs && node test/codex-guide.mjs",
     "test:columns": "node test/column-shortcuts.mjs",
     "test:fluid": "node test/fluid.mjs",
     "test:mcp": "node --test test/agent-draft.test.mjs test/broker.test.cjs test/mcp-http.test.cjs test/mcp-clients.test.cjs && node test/mcp-tools.mjs",
-    "test:browser": "node test/emoji-defaults.mjs && node test/fluid.mjs && node test/corners.mjs && node test/visual.mjs && node test/direct.mjs && node test/panel.mjs && node test/menus.mjs && node test/handles.mjs && node test/feel.mjs && node test/theme.mjs && node test/search.mjs && node test/tabs.mjs && node test/edges.mjs && node test/polish.mjs && node test/flows.mjs && node test/spaces.mjs && node test/browser.mjs"
+    "test:browser": "node test/emoji-defaults.mjs && node test/fluid.mjs && node test/corners.mjs && node test/visual.mjs && node test/direct.mjs && node test/panel.mjs && node test/menus.mjs && node test/handles.mjs && node test/feel.mjs && node test/theme.mjs && node test/search.mjs && node test/tabs.mjs && node test/edges.mjs && node test/polish.mjs && node test/flows.mjs && node test/spaces.mjs && node test/browser.mjs",
+    "test:extended": "node test/agent-menu.mjs && node test/branch-motion.mjs && node test/guides.mjs && node test/guide-click.mjs && node test/notes.mjs && node test/scrollbars.mjs && node test/panel-stress.mjs",
+    "test:desktop": "npm run build && node test/desktop.cjs",
+    "test:updates": "node pack/inspect-update.mjs && node test/updates.cjs instalador",
+    "verify": "npm run build && npm test && npm run test:mcp && npm run test:codex && npm run test:plugin && npm run test:columns && npm run test:browser && npm run test:extended"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.2.6",
@@ -37,7 +41,6 @@
   },
   "devDependencies": {
     "esbuild": "0.25.12",
-    "playwright-core": "1.55.0",
-    "prettier": "3.5.3"
+    "playwright-core": "1.55.0"
   }
 }

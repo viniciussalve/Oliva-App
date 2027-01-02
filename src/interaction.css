@@ -381,8 +381,7 @@ dialog.sheet {
   background: var(--tint);
   outline: 1px solid var(--tone);
 }
-.toast,
-.save-alert {
+.toast {
   z-index: 6;
   position: fixed;
   bottom: 36px;
@@ -402,11 +401,30 @@ dialog.sheet {
   color: #e1efae;
   font-weight: 600;
 }
-.save-alert {
-  bottom: auto;
-  top: 5px;
-  background: #9a382e;
+.save-warning {
+  flex: none;
+  padding: 4px 8px;
+  text-align: center;
 }
+.save-alert {
+  min-height: 44px;
+  padding: 8px 16px;
+  background: var(--ol-paint);
+  border-radius: var(--radius-toolbar);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+}
+.save-alert span {
+  display: inline-block;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+@media (hover: hover) {
+  .save-alert:hover { filter: brightness(1.12) }
+}
+.save-alert:active { filter: brightness(.9) }
 .mobile {
   --safe: env(safe-area-inset-bottom, 0px);
   padding-top: env(safe-area-inset-top, 0px);
@@ -672,9 +690,14 @@ dialog.sheet {
 .mobile .rich li > div {
   padding: 10px 0;
 }
-.mobile .rich input[type="checkbox"] {
+.mobile .rich li > label::before {
   width: 19px;
   height: 19px;
+  border-radius: var(--radius-compact);
+}
+.mobile .rich input[type="checkbox"] {
+  width: 44px;
+  height: 44px;
   border-radius: var(--radius-compact);
 }
 .mobile .rich label:has(input:checked):after {

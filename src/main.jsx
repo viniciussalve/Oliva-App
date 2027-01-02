@@ -1,5 +1,5 @@
 import {SpacesPage} from "./spaces-page";
-import {listSpaces,flush} from "./spaces";
+import { downloadBackup, listSpaces, flush } from "./spaces";
 import "./spaces.css";
 import { watchVerticalScroll } from "./vertical-scroll";
 import {useAgent,AgentColumn,AgentButton,AgentGuide} from './agent';
@@ -225,7 +225,10 @@ function App({ initial, showSpaces, sessionHistory }) {
   const [installing,setInstalling]=useState(false);
   const [installError,setInstallError]=useState("");
   function openUpdates(event) {
-    const trigger=event?.currentTarget || document.querySelector(".workspace-name");
+    // The banner disappears while the dialog is open. Return focus to the persistent badge.
+    const trigger = (event && document.querySelector(".release-badge")) ||
+      document.querySelector(".workspace-name");
+    if (!trigger) return;
     setInstallError("");
     dialog({kind:"updates",anchor:{trigger,rect:trigger.getBoundingClientRect(),source:"update-icon"}});
   }
@@ -244,6 +247,9 @@ function App({ initial, showSpaces, sessionHistory }) {
   }
   const [release,setRelease] = useState(null);
   const [updateProgress,setUpdateProgress] = useState(null);
+  const downloading = updateProgress?.phase === "downloading";
+  const verifying = updateProgress?.phase === "verifying";
+  const busyDownload = downloading || verifying;
   const [dismissedVersion,setDismissedVersion] = useState("");
   const [checking,setChecking] = useState(false);
   const running = useRef(false);
@@ -326,23 +332,35 @@ function App({ initial, showSpaces, sessionHistory }) {
   const [status, setStatus] = useState(
     initial.blocked ? "Sem armazenamento" : "Salvo",
   );
+  // Keep the recovery action available while a failed write is being retried.
+  const [saveFailed, setSaveFailed] = useState(!!initial.blocked);
   const [epoch, refresh] = useState(0);
   const [slowSave, setSlowSave] = useState(false);
+  const closeRequested = useRef(false);
+  const discardChanges = useRef(false);
   useLayoutEffect(() => {
-    if (status !== "Salvando") {
+    const saving = status === "Salvando";
+    if (!saving) {
       setSlowSave(false);
-      return;
+      if (closeRequested.current) {
+        closeRequested.current = false;
+        if (status === "Salvo") window.close();
+        else setModal({ kind: "unsaved" });
+      }
     }
-    const timer = setTimeout(()=>setSlowSave(true), 350);
-    const drain = () => flush().catch(()=>{});
+    if (status === "Salvo") return;
+    const timer = saving && setTimeout(() => setSlowSave(true), 350);
+    const drain = () => flush().catch(() => {});
     function protect(e) {
+      if (discardChanges.current) return;
       e.preventDefault();
       e.returnValue = true;
-      if (window.olivaDesktop) flush().then(()=>{
-        window.removeEventListener("beforeunload", protect);
-        window.close();
-      }, ()=>{});
-      else drain();
+      if (window.olivaDesktop) {
+        // Only the result of the latest save may close the window.
+        if (saving) closeRequested.current = true;
+        else setModal({ kind: "unsaved" });
+      }
+      if (saving) drain();
     }
     window.addEventListener("beforeunload", protect);
     document.addEventListener("visibilitychange", drain);
@@ -708,10 +726,14 @@ function App({ initial, showSpaces, sessionHistory }) {
         tabs: visibleTabs,
       }, typingBook.current === book && book !== session.current.book)
         .then(() => {
-          if (live) setStatus("Salvo");
+          if (!live) return;
+          setSaveFailed(false);
+          setStatus("Salvo");
         })
         .catch(() => {
-          if (live) setStatus("Não salvo");
+          if (!live) return;
+          setSaveFailed(true);
+          setStatus("Não salvo");
         });
     }
     return () => {
@@ -967,15 +989,8 @@ function App({ initial, showSpaces, sessionHistory }) {
     return () => document.removeEventListener("keydown", key);
   });
   function exportSpace() {
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(book)], { type: "application/json" }),
-    );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "Oliva-" + new Date().toISOString().slice(0, 10) + ".json";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
-    if(modal?.kind!=="import")finish();
+    downloadBackup(book);
+    if (!["import", "reset", "unsaved"].includes(modal?.kind)) finish();
   }
   async function importSpace(file) {
     if (!file) return;
@@ -1101,6 +1116,30 @@ function App({ initial, showSpaces, sessionHistory }) {
       />
     );
     switch (modal.kind) {
+      case "unsaved":
+        return (
+          <Sheet title="Alterações sem salvar" close={finish}>
+            <p>
+              Não foi possível salvar “{book.name}”. Exporte um backup antes de
+              sair para guardar as alterações desta janela.
+            </p>
+            <button className="confirm" onClick={exportSpace}>
+              <ArrowDownTrayIcon />Exportar backup
+            </button>
+            <div className="inline">
+              <ActionButton onClick={finish}>Cancelar</ActionButton>
+              <button
+                className="confirm red"
+                onClick={() => {
+                  discardChanges.current = true;
+                  window.close();
+                }}
+              >
+                Sair sem salvar
+              </button>
+            </div>
+          </Sheet>
+        );
       case "welcome":
         return (
           <Sheet kind="welcome" title="Boas-vindas ao Oliva" close={finish}>
@@ -1120,9 +1159,6 @@ function App({ initial, showSpaces, sessionHistory }) {
       case "updates": {
         const reason = job ? "Conclua a tarefa de IA." : preview || editingColumn ? "Conclua a edição." :
           status!=="Salvo" ? (failed ? "Há alterações sem salvar." : "Salvando…") : "";
-        const downloading = updateProgress?.phase === "downloading";
-        const verifying = updateProgress?.phase === "verifying";
-        const busyDownload = downloading || verifying;
         const activeVersion =
           release?.version ||
           (busyDownload ? updateProgress?.version : "") ||
@@ -1134,10 +1170,16 @@ function App({ initial, showSpaces, sessionHistory }) {
           0,
           Math.min(100, Number(updateProgress?.percent) || 0),
         );
-        return <ActionMenu title="Atualizações" anchor={modal.anchor} close={()=>{if(!running.current || !installing)finish()}}>
+        const closeUpdates = () => {
+          if (!installing) finish();
+        };
+        return <ActionMenu role="dialog" title="Atualizações" anchor={modal.anchor} close={closeUpdates}>
           <div className="release-menu">
+            <div className="release-heading">
+              <h2>Oliva {activeVersion}</h2>
+              <IconButton label="Fechar atualizações" icon={XMarkIcon} disabled={installing} onClick={closeUpdates} />
+            </div>
             <div role="status">
-              <strong>Oliva {activeVersion}</strong>
               {(release?.source || updateProgress?.source) && (
                 <small>{release?.source || updateProgress?.source}</small>
               )}
@@ -1183,8 +1225,8 @@ function App({ initial, showSpaces, sessionHistory }) {
               </div>
             )}
             {noteItems.length > 0 && (
-              <div className="release-notes" aria-label="Notas da versão">
-                <h4>Novidades</h4>
+              <section className="release-notes" aria-label="Notas da versão" tabIndex={0}>
+                <h3>Novidades</h3>
                 <ul>
                   {noteItems.map((entry, i) => (
                     <li
@@ -1206,11 +1248,11 @@ function App({ initial, showSpaces, sessionHistory }) {
                     <ArrowUpRightIcon aria-hidden="true" />
                   </a>
                 )}
-              </div>
+              </section>
             )}
             {release?.version && (
               <button
-                role="menuitem"
+                type="button"
                 className="ai-primary"
                 disabled={!!reason || installing || checking || busyDownload}
                 onClick={updateNow}
@@ -1220,9 +1262,9 @@ function App({ initial, showSpaces, sessionHistory }) {
               </button>
             )}
             {!installing && <>
-              <Choice role="menuitem" icon={ArrowPathIcon} disabled={checking || busyDownload} action={()=>{setInstallError("");checkRelease("refresh")}}>Verificar agora</Choice>
-              {release?.source==="Pasta local" && <Choice role="menuitem" icon={ArrowDownTrayIcon} disabled={checking || busyDownload} action={()=>{setInstallError("");checkRelease("github")}}>Usar GitHub Releases</Choice>}
-              <Choice role="menuitem" icon={ViewColumnsIcon} disabled={checking || busyDownload} action={()=>{setInstallError("");checkRelease("choose")}}>Escolher pasta</Choice>
+              <Choice icon={ArrowPathIcon} disabled={checking || busyDownload} action={()=>{setInstallError("");checkRelease("refresh")}}>Verificar agora</Choice>
+              {release?.source==="Pasta local" && <Choice icon={ArrowDownTrayIcon} disabled={checking || busyDownload} action={()=>{setInstallError("");checkRelease("github")}}>Usar GitHub Releases</Choice>}
+              <Choice icon={ViewColumnsIcon} disabled={checking || busyDownload} action={()=>{setInstallError("");checkRelease("choose")}}>Escolher pasta</Choice>
             </>}
           </div>
         </ActionMenu>
@@ -1277,7 +1319,7 @@ function App({ initial, showSpaces, sessionHistory }) {
             </div>
             {!mobile && (
               <p className="muted">
-                Clique em um item para ver os detalhes. Use o botão direito para
+                Clique duas vezes em um item ou pressione Enter para ver os detalhes. Use o botão direito para
                 abrir o menu. Arraste o item ou o título da coluna para mover.
                 Esc cancela o arraste. Use N para criar, Ctrl K para buscar, F2
                 para renomear e Insert para adicionar um subitem.
@@ -1565,6 +1607,8 @@ function App({ initial, showSpaces, sessionHistory }) {
         const del = modal.kind === "delete",
           imp = modal.kind === "import",
           q = del ? stats(target).count : 0;
+        const columns = imp ? pending.cols.length : 0;
+        const items = imp ? walk(pending.cols).size - columns : 0;
         return (
           <Sheet
             title={
@@ -1584,11 +1628,8 @@ function App({ initial, showSpaces, sessionHistory }) {
                   (q ? " e " + q + (q === 1 ? " subitem" : " subitens") : "") +
                   "?"
                 : imp
-                  ? "O conteúdo atual será substituído por “" +
-                    pending.name +
-                    "”, com " +
-                    pending.cols.length +
-                    " coluna(s) e " + (walk(pending.cols).size-pending.cols.length) + " item(ns)."
+                  ? `O backup “${pending.name}” substituirá o conteúdo de “${book.name}”. ` +
+                    `O backup contém ${columns} ${columns === 1 ? "coluna" : "colunas"} e ${items} ${items === 1 ? "item" : "itens"}.`
                   : "Todos os itens e colunas deste espaço serão removidos. Os tipos serão mantidos."}
             </p>
             {!del && (
@@ -1703,6 +1744,13 @@ function App({ initial, showSpaces, sessionHistory }) {
     />
   );
   const type = catalog.get(item?.type);
+  const saveAlert = saveFailed && (
+    <div className="save-warning" role="alert">
+      <button ref={smoothCorners} className="save-alert" onClick={exportSpace}>
+        Alterações sem salvar. <span>Exportar backup</span>
+      </button>
+    </div>
+  );
   const message = (
     <span role="status" className={"save " + (failed ? "failed" : "")}>
       {failed ? (
@@ -1817,38 +1865,33 @@ function App({ initial, showSpaces, sessionHistory }) {
                 ref={smoothCorners}
                 className="workspace-name"
                 onClick={manage}
-                aria-label="Opções do espaço"
+                aria-label={title + " · Opções do espaço"}
+                aria-haspopup="dialog"
               >
                 <span>{title}</span>
                 <ChevronDownIcon />
               </button>
-              {(release?.version ||
-                updateProgress?.phase === "downloading" ||
-                updateProgress?.phase === "verifying") && (
+              {(release?.version || busyDownload) && (
                 <button
                   className="release-badge"
-                  data-downloading={
-                    updateProgress?.phase === "downloading" ||
-                    updateProgress?.phase === "verifying" ||
-                    undefined
-                  }
+                  data-downloading={busyDownload || undefined}
                   aria-label={
-                    updateProgress?.phase === "downloading"
-                      ? "Baixando atualização " + (updateProgress.percent || 0) + "%"
-                      : updateProgress?.phase === "verifying"
+                    downloading
+                      ? "Baixando " + (updateProgress.percent || 0) + "% da atualização"
+                      : verifying
                         ? "Verificando atualização"
-                        : "Atualização disponível"
+                        : "Atualizar para Oliva " + release.version
                   }
-                  aria-haspopup="menu"
+                  aria-haspopup="dialog"
                   aria-expanded={modal?.kind === "updates"}
                   title={
-                    updateProgress?.phase === "downloading"
+                    downloading
                       ? "Baixando Oliva " +
                         updateProgress.version +
                         " (" +
                         (updateProgress.percent || 0) +
                         "%)"
-                      : updateProgress?.phase === "verifying"
+                      : verifying
                         ? "Verificando Oliva " + updateProgress.version
                         : "Oliva " + release.version + " disponível"
                   }
@@ -1856,9 +1899,9 @@ function App({ initial, showSpaces, sessionHistory }) {
                 >
                   <ArrowDownTrayIcon />
                   <span>
-                    {updateProgress?.phase === "downloading"
+                    {downloading
                       ? "Baixando " + (updateProgress.percent || 0) + "%"
-                      : updateProgress?.phase === "verifying"
+                      : verifying
                         ? "Verificando…"
                         : "Atualizar"}
                   </span>
@@ -1870,7 +1913,7 @@ function App({ initial, showSpaces, sessionHistory }) {
                 <button
                   ref={smoothCorners}
                   className="search"
-                  aria-label="Buscar"
+                  aria-keyshortcuts="Control+k"
                   onClick={search}
                 >
                   <MagnifyingGlassIcon />
@@ -1894,6 +1937,7 @@ function App({ initial, showSpaces, sessionHistory }) {
             </div>
           </header>
         )}
+        {!panelOpen && saveAlert}
         {!mobile && message}
         {mobile && (
           <nav className="tabstrip" aria-label="Colunas">
@@ -1969,7 +2013,7 @@ function App({ initial, showSpaces, sessionHistory }) {
       )}
       {!mobile && boardActions}
       <Drawer close={dismiss}>
-        {gallery==='ai'? <AgentGuide panel={panel} close={closeTemplates} agent={agent}/>:gallery ? (
+        {gallery==='ai'? <AgentGuide panel={panel} close={closeTemplates} agent={agent} saveAlert={saveAlert}/>:gallery ? (
           <aside
             className="detail template-drawer"
             ref={panel}
@@ -1986,6 +2030,7 @@ function App({ initial, showSpaces, sessionHistory }) {
                 onClick={closeTemplates}
               />
             </header>
+            {saveAlert}
             <div className="details-scroll">
               <ColumnTemplates api={api} />
             </div>
@@ -2000,6 +2045,7 @@ function App({ initial, showSpaces, sessionHistory }) {
               tabIndex={-1}
               aria-label="Detalhes do item"
             >
+              {saveAlert}
               {!mobile && (
                 <div
                   className="resize"
@@ -2236,20 +2282,15 @@ function App({ initial, showSpaces, sessionHistory }) {
           )
         )}
       </Drawer>
-      {failed && (
-        <button
-          ref={smoothCorners}
-          className="save-alert"
-          onClick={exportSpace}
-        >
-          Alterações sem salvar. Exportar backup
-        </button>
-      )}
       {modal && (
         <React.Fragment key={modal.kind}>{renderModal()}</React.Fragment>
       )}
       {release?.version &&
         dismissedVersion !== release.version &&
+        !busyDownload &&
+        !saveFailed &&
+        !panelOpen &&
+        !batch.list.length &&
         !modal &&
         !toast && (
           <div
@@ -2263,7 +2304,8 @@ function App({ initial, showSpaces, sessionHistory }) {
               <span>
                 {installing
                   ? "Reiniciando para instalar…"
-                  : parseReleaseNotes(release.notes)[0]?.text ||
+                  : installError ||
+                    parseReleaseNotes(release.notes)[0]?.text ||
                     "Nova versão verificada e pronta para instalar."}
               </span>
             </div>
@@ -2271,6 +2313,7 @@ function App({ initial, showSpaces, sessionHistory }) {
               <button
                 type="button"
                 className="update-banner-secondary"
+                aria-haspopup="dialog"
                 onClick={openUpdates}
               >
                 Novidades
@@ -2280,6 +2323,7 @@ function App({ initial, showSpaces, sessionHistory }) {
                 className="ai-primary"
                 disabled={
                   installing ||
+                  checking ||
                   !!job ||
                   !!preview ||
                   !!editingColumn ||

@@ -1,90 +1,95 @@
 <div align="center">
-  <img src="pack/oliva.svg" width="72" alt="">
+  <img src="pack/oliva.svg" width="72" height="72" alt="">
   <h1>Oliva</h1>
-  <p>Organize projetos, ideias e referências em um quadro de notas para Windows.</p>
-  <p><strong><a href="https://github.com/viniciussalve/Oliva-App/releases/latest/download/Oliva-Setup.exe">Baixar para Windows x64</a></strong> · <a href="https://github.com/viniciussalve/Oliva-App/releases/latest">Novidades e arquivos da versão</a> · <a href="GUIA-IA.md#codex-local-no-windows">Conectar o Codex</a></p>
+  <p>A local notebook for Windows. Keep project plans, people and references on one board.</p>
+  <p><strong><a href="https://github.com/viniciussalve/Oliva-App/releases/latest/download/Oliva-Setup.exe">Download for Windows x64</a></strong> · <a href="https://github.com/viniciussalve/Oliva-App/releases/latest">Release notes</a> · <a href="AI-GUIDE.md">Connect an AI client</a></p>
 </div>
 
-![Quadro do Oliva com as colunas Estúdio, Projetos e Referências e seus itens organizados em árvore](capturas/oliva.png)
+<img src="capturas/oliva.png" width="1440" height="856" alt="The sample board with three project columns and the Design note open, showing a checklist and a diagram of the people on the team.">
 
-Use uma coluna para cada projeto. Dentro dela, agrupe tarefas, pessoas e materiais de consulta em uma árvore. Cada item tem sua própria nota, com texto formatado, listas, imagens e anexos. Você pode escrever e consultar o quadro **offline, sem criar conta**.
+A **space** holds a board. Each column contains a tree of items, and each item can hold a rich-text note, checklists, images and attachments. You can write, search and organize your notes offline without an account.
 
-## Instalação
+The app is in **Brazilian Portuguese**. This guide uses the labels you will see on screen. The screenshot shows the current source tree. See the release notes for features in the downloadable version.
 
-1. Baixe o [instalador oficial](https://github.com/viniciussalve/Oliva-App/releases/latest/download/Oliva-Setup.exe) e execute `Oliva-Setup.exe` no Windows de 64 bits (x64).
-2. Abra o Oliva e escolha **Usar exemplos** para explorar o quadro da imagem ou **Começar em branco** para criar o seu.
-3. Já tem um espaço salvo? Escolha **Importar backup** e selecione o arquivo JSON.
+## Install on Windows
 
-O instalador da versão 1.0.28 ainda não tem assinatura digital do Windows. O sistema pode exibir um aviso. Confira a origem e a integridade do arquivo antes de executá-lo.
+1. Download `Oliva-Setup.exe` from the [latest release](https://github.com/viniciussalve/Oliva-App/releases/latest). Choose the installer under **Assets**. The source archives are for developers.
+2. Verify the download, then run the installer under your Windows account. The installer includes the runtime for local AI connections. You can skip AI setup entirely.
+3. On first launch, choose **Usar exemplos** to explore the sample board, **Começar em branco** for an empty board, or **Importar backup** to restore a space.
 
 <details>
-<summary>Como verificar o download</summary>
+<summary>Verify the download in PowerShell</summary>
 
-Na pasta do instalador, abra o PowerShell e execute
+Download `Oliva-Setup.exe.sha256` from the **same release** as the installer. In the folder containing both files, run
 
 ```powershell
-Get-FileHash .\Oliva-Setup.exe -Algorithm SHA256
+$expected = (Get-Content -LiteralPath .\Oliva-Setup.exe.sha256 -Raw).Split(' ')[0]
+$actual = (Get-FileHash -LiteralPath .\Oliva-Setup.exe -Algorithm SHA256).Hash
+$actual -eq $expected
 ```
 
-Compare o valor de `Hash` com o [SHA-256 da mesma versão](https://github.com/viniciussalve/Oliva-App/releases/latest/download/Oliva-Setup.exe.sha256). Se houver diferença, descarte o arquivo.
+The result should be `True`. If it is `False` or either command fails, stop and download both files again. A matching checksum confirms that the bytes match the checksum file. The updater separately verifies a signed manifest. Windows may still show an unknown publisher warning because the installer lacks a Windows Authenticode signature.
 
 </details>
 
-## Seu primeiro projeto
+## Try the sample board
 
-1. Clique no **+** no canto inferior direito para criar uma coluna. Escolha um modelo ou dê um nome à coluna, como *Viagem*.
-2. Use o **+** no cabeçalho da coluna para adicionar *Roteiro*. Pressione **Enter** depois do título para escrever uma nota.
-3. Arraste *Museus* e *Restaurantes* para o centro de *Roteiro* para agrupá-los. Cole um endereço em uma linha vazia para criar um cartão de referência.
-4. Use **Ctrl + K** fora do editor para pesquisar títulos e notas. Digite `@` para filtrar por tipo, como `@pessoa marina` no quadro de exemplos.
+- Double-click **Design** in **Estúdio** or focus it and press Enter to open the note shown above. In the compact layout, tap once. Check a task or select text to see formatting tools.
+- On a fresh line, type `/` and choose **Checklist**, **Título**, **Imagem** or **Anexar arquivo** with the arrow keys and Enter. Paste a web address on an empty line to make a reference card.
+- Choose **Modo de escrita** to focus on the text. Press Esc to return. Open **Abrir em nova aba** to work with a second note.
+- To start your own project, choose **Nova coluna** (+) and select a template or **Começar em branco**. Use **Adicionar item** (+) in the column header. Drag an item onto the middle of another to nest it.
+- New columns and custom item types suggest an emoji based on the name. Select the emoji to change it.
+- Click the space name, initially **Meu espaço**, to switch spaces, create an item type, change the theme or manage backups.
 
-| Atalho | Ação |
-| --- | --- |
-| **N** | Criar um item fora do editor |
-| **Enter** ou duplo clique | Abrir o item selecionado |
-| **Ctrl + K** no editor | Inserir ou editar um link |
-| **Ctrl + Z** / **Ctrl + Shift + Z** | Desfazer ou refazer |
-| **Esc** | Fechar o menu ou painel aberto |
+## Back up and restore
 
-### Atalhos de coluna no Oliva 1.0.26
+Oliva saves each space locally in your current profile. **There is no automatic sync across devices.** The browser preview and Windows app have separate storage.
 
-Clique no cabeçalho da coluna ou use **Tab** para selecioná-la. Os atalhos de itens e a edição de texto têm prioridade. A cópia de uma coluna fica no Oliva apenas enquanto você trabalha no mesmo espaço.
+1. Click the space name → **Exportar backup**. Repeat for each space you want to keep. The JSON contains notes, types, templates and attachments in plain form. Store it privately.
+2. To restore without overwriting other work, open the space menu → **Espaços** → **Novo espaço**. Give the new space a name and open it.
+3. Choose **Importar backup**, select the JSON file and check the destination. **Importar** replaces the active space. Use **Exportar antes de continuar** to keep a copy first.
+4. Check your columns, notes and attachments. Undo history, open tabs, theme and AI authorizations stay out of the backup.
 
-| Atalho | Ação |
-| --- | --- |
-| **Ctrl + D** | Duplicar a coluna à direita |
-| **Ctrl + C** | Copiar a coluna e seus itens |
-| **Ctrl + V** | Colar à direita da coluna selecionada |
-| **Ctrl + X** | Marcar a coluna para mover com **Ctrl + V**. **Esc** cancela |
-| **Ctrl + R** | Substituir os itens da coluna pelo conteúdo copiado, após confirmação. O título e a posição são mantidos |
+If you see **Alterações sem salvar**, export a backup from that window before closing it. Check free disk space and whether another window has changed the same space. Restore the exported copy into a new space to compare the two versions.
 
-## Escrever no Oliva
+## Keyboard shortcuts
 
-Abra uma nota e clique em **Modo de escrita** para concentrar a tela no texto. Pressione **Esc** para voltar ao quadro. O botão **Aa** abre as ferramentas de formatação e o contador mostra quantas palavras você selecionou.
+| Where | Keys | Action |
+| --- | --- | --- |
+| Board | Ctrl+K | Search titles and notes. Try `@pessoa marina` in the sample space. |
+| Board | N | Add an item outside the editor. |
+| Focused item | Enter / F2 / Insert | Open the item, rename it or add a child. |
+| Note | Ctrl+K / Alt+F10 | Edit a link or focus the formatting toolbar for selected text. |
+| Code block | Ctrl+Enter | Continue writing below the block. |
+| Note tabs | Left / Right / Delete | Switch tabs or close the focused tab. |
+| Board or editor | Ctrl+Z / Ctrl+Shift+Z | Undo or redo. |
+| Menu, panel or drag | Esc | Close or cancel. |
 
-Digite `/` no início de uma linha e escolha um comando com as setas e **Enter**. Experimente `/titulo`, `/check`, `/lista`, `/numerada`, `/citacao`, `/codigo`, `/link`, `/imagem` ou `/anexo`. Em blocos de código, use **Copiar código** para copiar o trecho e **Ctrl + Enter** para continuar escrevendo fora do bloco.
+Focus a column by clicking its header or using Tab. **Ctrl+D** duplicates it. **Ctrl+C** or **Ctrl+X** followed by **Ctrl+V** copies or moves it to the right of the target column. **Ctrl+R** replaces the target's contents after confirmation and keeps its title and position. Esc cancels a cut. The column clipboard lasts only in the current space. Text editing and item selection take precedence.
 
-Ao trocar de aba, o Oliva guarda a posição na nota. A busca mantém as últimas três consultas do espaço durante a sessão. Use **Limpar buscas recentes** para apagar a lista.
+## Optional AI connections
 
-## Seus dados e backups
+**Conectar IA** in the Windows app connects Codex, Cursor, ChatGPT Desktop or a compatible local MCP client. An authorized client can read the focused column's structure and note text when it starts a task. The client may send that text to its provider. Oliva excludes image and attachment contents and asks you to review proposed changes.
 
-O Oliva salva as alterações no perfil local do dispositivo. Não há sincronização automática entre computadores. Em **Meu espaço → Exportar backup**, salve uma cópia antes de trocar de máquina ou atualizar o aplicativo.
+Read the [setup, access and revocation guide](AI-GUIDE.md) before granting access. Keep tokens and configuration snippets out of chats and support requests.
 
-O JSON inclui notas e anexos sem criptografia. Guarde-o em um local privado. **Importar backup** substitui o espaço atual após confirmação.
+## Updates and help
 
-## Integração opcional com IA
+Oliva normally checks GitHub Releases on startup and periodically while open. A verified update can install at the next launch. To check now, open the space menu → **Atualizações** → **Verificar agora**. Finish editing and reviewing AI tasks before selecting **Reiniciar e atualizar**. If the source is a local folder, choose **Usar GitHub Releases** to switch back.
 
-No Oliva 1.0.28, abra **Conectar IA → Configurar ChatGPT**. Reabra o ChatGPT Desktop, escolha o catálogo pessoal indicado e instale o Oliva. Essa integração em prévia requer suporte a plugins locais. O instalador já inclui o plugin e o Node.js.
+**Upgrading from 1.0.28 or earlier?** The update signing key changed in 1.0.29. Export your spaces, close Oliva and run the latest official installer once to migrate. You can install over the existing copy.
 
-Para clientes MCP com Streamable HTTP no mesmo computador, use **Conectar IA → Configuração manual → URL local**. Guarde o token fora das conversas e use uma autorização por aplicativo.
+[Report a problem](https://github.com/viniciussalve/Oliva-App/issues/new) with the Oliva version, Windows version, steps to reproduce and what you expected. Remove personal information from screenshots. Keep backups, credentials and private notes out of reports.
 
-Com a CLI do Codex instalada, abra **Conectar IA → Autorizar Codex**. Mantenha o Oliva aberto enquanto faz o pedido. Você pode revisar, aceitar ou rejeitar cada proposta.
+## Build from source
 
-Ao iniciar uma tarefa, o cliente autorizado pode enviar títulos, tipos e notas da coluna em foco ao provedor de IA. Os anexos ficam de fora. Consulte o [guia de conexão e revogação de acesso](GUIA-IA.md) para configurar o Codex ou outro cliente MCP.
+Use Node.js 22.16 or a later 22.x release and npm. Run these commands at the repository root.
 
-## Atualizações e ajuda
+```sh
+npm ci
+npm run build
+npm test
+npm start
+```
 
-Para atualizar manualmente, exporte um backup, feche o Oliva e execute o [instalador mais recente](https://github.com/viniciussalve/Oliva-App/releases/latest). Não é preciso desinstalar antes.
-
-A partir da 1.0.25, o Oliva consulta o GitHub Releases sem exigir login. Atualizações futuras com manifesto assinado são baixadas em segundo plano e instaladas na próxima abertura. Para antecipar o reinício, escolha **Meu espaço → Atualizações → Atualizar agora**. Se você já escolheu uma pasta local, selecione **Usar GitHub Releases** para mudar a origem.
-
-Encontrou um problema? [Abra uma issue](https://github.com/viniciussalve/Oliva-App/issues/new) com a versão do Oliva, a versão do Windows e os passos para reproduzir. Remova dados pessoais das capturas e nunca publique backups ou chaves de acesso.
+Open [the local preview](http://127.0.0.1:4173). Rebuild and restart the server after edits. For desktop tests, Git LFS, packaging, release checks and documentation conventions, see the [maintainer guide](pack/README.md).

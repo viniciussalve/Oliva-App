@@ -35,7 +35,7 @@ try {
     const cards = p.locator(".card");
     const x = (await cards.last().boundingBox()).x;
     console.log(width, x);
-    if (width === 1158) await p.screenshot({ path: "../end.png" });
+    if (width === 1158) await p.screenshot({ path: "dist/test-artifacts/end.png" });
     const inset = width === 1920 ? 240 : 32;
     assert.equal(x, inset);
     await start.click();
@@ -56,7 +56,7 @@ try {
     assert.equal(plus.x - ai.x - ai.width, 12);
     assert.equal((await saved.boundingBox()).y, plus.y);
     assert.ok(plus.y - card.y - card.height >= 20);
-    if (width === 1158) await p.screenshot({ path: "../start.png" });
+    if (width === 1158) await p.screenshot({ path: "dist/test-artifacts/start.png" });
     if (width === 1920) {
       assert.equal((await p.locator(".identity").boundingBox()).x, 32);
       assert.equal(
@@ -75,7 +75,7 @@ try {
       );
     }
     if (width === 1920) {
-      await p.screenshot({ path: "../wide.png" });
+      await p.screenshot({ path: "dist/test-artifacts/wide.png" });
       await p.locator(".board").evaluate((el) => (el.scrollLeft = 370));
       await p.waitForFunction(
         () => document.querySelector(".board").scrollLeft === 293,
@@ -119,7 +119,7 @@ try {
       await p.locator(".empty-column").waitFor();
       await checkVisibleIcons(p);
       await p.waitForTimeout(550);
-      await p.screenshot({ path: "../empty.png" });
+      await p.screenshot({ path: "dist/test-artifacts/empty.png" });
       await cards
         .last()
         .getByRole("button", { name: "Adicionar item", exact: true })

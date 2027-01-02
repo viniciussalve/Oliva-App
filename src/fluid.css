@@ -275,6 +275,7 @@
 }
 .desktop .card > header h2 {
   font: 600 15px/20px var(--ui-font);
+  color: var(--path-name, var(--main));
 }
 .card > header .col-emoji {
   display: grid;

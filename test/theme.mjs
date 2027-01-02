@@ -12,7 +12,7 @@ try {
     p.setDefaultTimeout(4000);
     const btn = (name) => p.getByRole("button", { name, exact: true });
     const shot = (name) =>
-      p.screenshot({ path: "../" + name + ".png", animations: "disabled" });
+      p.screenshot({ path: "dist/test-artifacts/" + name + ".png", animations: "disabled" });
     const scheme = () =>
       p.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
     async function checkTone(selector, value) {
@@ -22,15 +22,15 @@ try {
     }
     const darkIcon = "rgb(173, 173, 173)";
     await p.goto(new URL("../dist/index.html", import.meta.url).href);
-    await btn("Opções do espaço").waitFor();
+    await btn(/Opções do espaço$/).waitFor();
     if (width === 1158) {
       assert.equal(await scheme(), "light");
       await checkTone(".entry:not(:has(> .expand)) .symbol", "rgb(115, 115, 115)");
       await checkTone(".entry:has(> .expand) .symbol", "rgb(76, 96, 47)");
-      await btn("Buscar").click();
+      await btn(/^Buscar(?: Ctrl K)?$/).click();
       await checkTone(".search-sheet .choice .symbol", "rgb(115, 115, 115)");
       await p.keyboard.press("Escape");
-      await btn("Opções do espaço").click();
+      await btn(/Opções do espaço$/).click();
       await btn("Tema escuro").click();
       await p.reload();
       await btn("Briefing").waitFor();
@@ -49,7 +49,7 @@ try {
       await checkTone(".avatar", "rgb(192, 209, 143)");
       assert.equal(await p.locator(".avatar").first().evaluate(el => getComputedStyle(el).backgroundColor), "rgb(58, 66, 46)");
       await shot("dark-board");
-      await btn("Buscar").click();
+      await btn(/^Buscar(?: Ctrl K)?$/).click();
       await checkTone(".search-sheet .choice .symbol", darkIcon);
       await p.getByLabel("Busca", { exact: true }).fill("@");
       await shot("dark-search");
@@ -77,7 +77,7 @@ try {
     await shot("dark-panel-" + width);
     await btn(width === 390 ? "Concluir" : "Fechar painel").click();
     await p.locator(".detail").waitFor({ state: "detached" });
-    await btn("Opções do espaço").click();
+    await btn(/Opções do espaço$/).click();
     await shot("dark-menu-" + width);
     await btn("Tema claro").click();
     assert.equal(await scheme(), "light");

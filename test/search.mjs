@@ -11,7 +11,7 @@ try {
     page.setDefaultTimeout(4500);
     await page.goto(new URL("../dist/index.html", import.meta.url).href);
     const btn = (name) => page.getByRole("button", { name, exact: true });
-    await btn("Buscar").click();
+    await btn(/^Buscar(?: Ctrl K)?$/).click();
     const input = page.getByLabel("Busca", { exact: true });
     await input.waitFor();
     await page
@@ -26,7 +26,7 @@ try {
     assert.equal(await dialog.locator(".type-options button").count(), 6);
     assert.equal(await dialog.getByText("Equipe", { exact: true }).count(), 0);
     await checkVisibleIcons(page);
-    await page.screenshot({ path: "../search-" + width + ".png" });
+    await page.screenshot({ path: "dist/test-artifacts/search-" + width + ".png" });
     await dialog.getByText("Pessoa", { exact: true }).click();
     assert.equal(await input.inputValue(), "@pessoa ");
     await input.fill("@pessoa marina");
@@ -51,7 +51,7 @@ try {
     assert.equal(await page.locator(".who textarea").inputValue(), title);
     await page.keyboard.press("Escape");
     await page.locator(".detail").waitFor({ state: "detached" });
-    await btn("Buscar").click();
+    await btn(/^Buscar(?: Ctrl K)?$/).click();
     await btn("@pessoa").click();
     assert.equal(await input.inputValue(), "@pessoa");
     await btn("Limpar busca").click();

@@ -33,13 +33,11 @@ export const Symbol = React.memo(function Symbol({ type, title, avatar = true })
   const Icon = iconsById.get(type?.icon)?.Icon ?? FolderIcon;
   if (type?.id === "person" && type.icon === "person" && avatar && title) {
     const parts = title.trim().split(/\s+/);
-    return (
-      <span className="avatar" aria-hidden="true">
-        {(
-          parts[0].slice(0, 1) + (parts.length > 1 ? parts.at(-1)[0] : "")
-        ).toUpperCase()}
-      </span>
-    );
+    const initials = [parts[0], parts.length > 1 ? parts.at(-1) : ""]
+      .map((word) => Array.from(word)[0])
+      .join("")
+      .toUpperCase();
+    return <span className="avatar" aria-hidden="true" data-initials={initials} />;
   }
   return (
     <Icon
@@ -119,7 +117,7 @@ export function Sheet({ title, close, children, extra, controls, kind = "" }) {
   );
 }
 // O menu fica fora da área rolável da árvore, sem bloquear o restante do espaço.
-export function ActionMenu({ title, anchor, close, children }) {
+export function ActionMenu({ title, anchor, close, children, role = "menu" }) {
   const ref = useRef();
   const dismiss = useRef(close);
   dismiss.current = close;
@@ -296,6 +294,8 @@ export function ActionMenu({ title, anchor, close, children }) {
       close();
       return;
     }
+    // A dialog can include links and scrollable text. Keep native keyboard navigation.
+    if (role === "dialog") return;
     const choices = Array.from(ref.current.querySelectorAll("button:enabled"));
     if (event.target.matches("input, textarea")) {
       if (key === "ArrowDown" && choices.length) {
@@ -335,7 +335,7 @@ export function ActionMenu({ title, anchor, close, children }) {
       ref={ref}
       id="action-menu"
       data-source={anchor.source}
-      role="menu"
+      role={role}
       tabIndex={-1}
       className="action-menu"
       aria-label={title}

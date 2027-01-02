@@ -15,7 +15,7 @@ try {
   const field = p.getByLabel("Nome do item", { exact: true });
   const add = btn("Adicionar item").last();
   const shot = (name) =>
-    p.screenshot({ path: "../" + name + ".png", animations: "disabled" });
+    p.screenshot({ path: "dist/test-artifacts/" + name + ".png", animations: "disabled" });
   const type = (name) => p.getByRole("menuitemradio", { name, exact: true });
   await add.click();
   assert.equal(await p.locator("dialog.sheet").count(), 0);

@@ -38,13 +38,13 @@ try {
     await button("Negrito").waitFor();
     await p.keyboard.press("Escape");
     assert(await editor.evaluate(el => el === document.activeElement));
-    await p.locator(".detail").screenshot({path:"notes-" + width + ".png"});
+    await p.locator(".detail").screenshot({path:"dist/test-artifacts/notes-" + width + ".png"});
     const menu = p.getByRole("listbox", {name:"Comandos da nota"});
     await p.keyboard.press("Control+End");
     await p.keyboard.press("Enter");
     await p.keyboard.insertText("/");
     await menu.waitFor();
-    await p.locator(".detail").screenshot({path:"commands-" + width + ".png"});
+    await p.locator(".detail").screenshot({path:"dist/test-artifacts/commands-" + width + ".png"});
     await p.keyboard.press("ArrowDown");
     await p.keyboard.press("Enter");
     await p.keyboard.insertText("Revisar");
@@ -96,7 +96,7 @@ try {
     await button("Modo de escrita").click();
     await button("Sair do modo de escrita").waitFor();
     assert(await editor.evaluate(el=>el===document.activeElement));
-    await p.locator(".detail").screenshot({path:"blocks-" + width + ".png"});
+    await p.locator(".detail").screenshot({path:"dist/test-artifacts/blocks-" + width + ".png"});
     await p.keyboard.press("Escape");
     await button("Modo de escrita").waitFor();
     await editor.focus();

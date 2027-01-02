@@ -167,7 +167,7 @@ export function AgentButton({ agent, onClick, buttonRef, mobile }) {
     </button>
   );
 }
-export function AgentGuide({ panel, agent, close }) {
+export function AgentGuide({ panel, agent, close, saveAlert }) {
   const [name, setName] = useState(""),
     [config, setConfig] = useState(null),
     [format, setFormat] = useState("JSON"),
@@ -402,6 +402,7 @@ export function AgentGuide({ panel, agent, close }) {
         <h2>Conectar IA</h2>
         <IconButton icon={XMarkIcon} label="Fechar painel" onClick={close} />
       </header>
+      {saveAlert}
       <div className="details-scroll">
         {!desktop ? (
           <>

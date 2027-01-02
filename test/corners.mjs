@@ -93,9 +93,9 @@ async function run(mobile) {
     await check(".search", 11, 1);
     await check(".card > header .ol-action", 6);
     assert.notEqual(idleEdge, "rgba(0, 0, 0, 0)");
-    await button("Buscar").focus();
+    await button(/^Buscar(?: Ctrl K)?$/).focus();
     assert.equal(
-      await button("Buscar").evaluate((e) => {
+      await button(/^Buscar(?: Ctrl K)?$/).evaluate((e) => {
         const css = getComputedStyle(e);
         return (
           css.outlineStyle === "solid" &&

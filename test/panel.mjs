@@ -21,7 +21,7 @@ const board = p.locator(".board");
 const detail = p.locator(".detail");
 const diagram = p.locator(".branch-map > svg.pele-flowchart");
 const snapshot = (name) =>
-  p.screenshot({ path: "../" + name + ".png", animations: "disabled" });
+  p.screenshot({ path: "dist/test-artifacts/" + name + ".png", animations: "disabled" });
 const settle = () =>
   p.evaluate(() =>
     Promise.all(

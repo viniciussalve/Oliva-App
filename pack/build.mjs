@@ -5,7 +5,9 @@ import {
   mkdirSync,
   readdirSync,
   mkdtempSync,
+  rmSync,
 } from "node:fs";
+import { parseArgs } from "node:util";
 import { createHash } from "node:crypto";
 import { resolve, dirname, join, basename } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -16,20 +18,32 @@ import { build, Platform, Arch } from "electron-builder";
 import { getPath7za } from "app-builder-lib/out/toolsets/7zip.js";
 import { UninstallerReader } from "app-builder-lib/out/targets/nsis/nsisUtil.js";
 import { WineVmManager } from "app-builder-lib/out/vm/WineVm.js";
-import { extractFile } from "@electron/asar";
+import { extractFile, listPackage } from "@electron/asar";
 import assert from "node:assert/strict";
 import {signingKey,signedRelease} from "./sign.cjs";
 import { newer } from "../desktop/updates.cjs";
 
 process.chdir(import.meta.dirname);
 const pkg = JSON.parse(readFileSync("package.json"));
-const releaseMode = process.argv[2] === "--release";
+const { values: flags, positionals } = parseArgs({
+  options: {
+    release: { type: "boolean" },
+    "prepare-only": { type: "boolean" },
+    unsigned: { type: "boolean" },
+  },
+  allowPositionals: true,
+});
+const { release: releaseMode, "prepare-only": prepareOnly, unsigned } = flags;
+assert(
+  Object.keys(flags).length <= 1 && positionals.length <= (prepareOnly ? 0 : 1),
+  "Escolha um único modo de compilação e informe no máximo uma versão ou pasta.",
+);
 const lock = releaseMode && JSON.parse(readFileSync("package-lock.json"));
 if (releaseMode) {
   const [major, minor, patch] = pkg.version.split(".").map(Number);
-  const next = process.argv[3] ?? `${major}.${minor}.${patch + 1}`;
+  const next = positionals[0] ?? `${major}.${minor}.${patch + 1}`;
   assert(
-    process.argv.length <= 4 && newer(next, pkg.version) &&
+    newer(next, pkg.version) &&
       next.split(".").every(n => String(Number(n)) === n && Number(n) <= 65535),
     "Informe uma versão maior no formato X.Y.Z ou omita para incrementar a correção.",
   );
@@ -37,19 +51,26 @@ if (releaseMode) {
   assert.equal(lock.packages[""].version, pkg.version);
   pkg.version = lock.version = lock.packages[""].version = next;
 }
-const test = process.argv.includes("--sample");
-const prepareOnly = process.argv.includes("--prepare-only");
-const unsigned = process.argv.includes("--unsigned");
 const nativeWin64 = process.platform === "win32" && process.arch === "x64";
 if (!prepareOnly && !nativeWin64 && !(unsigned && process.env.NODE_WIN_EXE)) {
   throw new Error(
     "Use Node.js para Windows x64 para gerar o instalador. Para preparar apenas o app, use --prepare-only (ou --unsigned com NODE_WIN_EXE no Linux).",
   );
 }
-if (!test && !prepareOnly && !unsigned) signingKey();
+if (!prepareOnly && !unsigned) signingKey();
 const temp = resolve(".build");
 mkdirSync(temp, { recursive: true });
-const dir = mkdtempSync(join(temp, test ? "sample-" : "app-"));
+const dir = mkdtempSync(join(temp, "app-"));
+// Only --prepare-only needs the staged files after a successful build.
+let keepStage = false;
+process.once("exit", () => {
+  if (keepStage) return;
+  try {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+  } catch {
+    console.warn("Não foi possível limpar a pasta temporária", dir);
+  }
+});
 const app = join(dir, "app");
 const bridge = join(dir, "bridge");
 for (const folder of [bridge, join(app, "desktop"), join(app, "dist")])
@@ -71,26 +92,21 @@ writeFileSync(
   join(app, "package.json"),
   JSON.stringify({ name, version, description, author, main }),
 );
-if (test) {
-  writeFileSync(join(app, main), 'require("electron").app.quit()');
-  writeFileSync(join(app, "desktop/mcp.cjs"), "process.exit(0)");
-  writeFileSync(join(app, "dist/index.html"), "<title>Teste</title>");
-} else {
-  console.log("Compilando a interface do Oliva para o instalador...");
-  writePluginBundle(join(app, "desktop/chatgpt-package.json"));
-  execFileSync(process.execPath, ["build.mjs", "--outdir", join(app, "dist")], {
-    cwd: resolve(".."),
-    stdio: "inherit",
-    env: { ...process.env, DEBUG_APP: "" },
-  });
-  for (const file of readdirSync("../desktop").filter((f) =>
-    f.endsWith(".cjs"),
-  )) {
-    execFileSync(process.execPath, ["--check", "../desktop/" + file]);
-    copyFileSync("../desktop/" + file, join(app, "desktop", file));
-  }
+console.log("Compilando a interface do Oliva para o instalador...");
+writePluginBundle(join(app, "desktop/chatgpt-package.json"));
+execFileSync(process.execPath, ["build.mjs", "--outdir", join(app, "dist")], {
+  cwd: resolve(".."),
+  stdio: "inherit",
+  env: { ...process.env, DEBUG_APP: "" },
+});
+for (const file of readdirSync("../desktop").filter((f) =>
+  f.endsWith(".cjs"),
+)) {
+  execFileSync(process.execPath, ["--check", "../desktop/" + file]);
+  copyFileSync("../desktop/" + file, join(app, "desktop", file));
 }
 if (prepareOnly) {
+  keepStage = true;
   console.log("App preparado em", app);
   process.exit(0);
 }
@@ -109,11 +125,9 @@ if (nativeWin64) {
 }
 const output = join(dir, "release");
 process.env.ELECTRON_BUILDER_COMPRESSION_LEVEL ??= "1";
-const appId = test
-  ? "com.oliva.sample"
-  : readFileSync(join(app, main), "utf8").match(
-      /setAppUserModelId\(\s*["']([\w.-]+)["']/,
-    )?.[1];
+const appId = readFileSync(join(app, main), "utf8").match(
+  /setAppUserModelId\(\s*["']([\w.-]+)["']/,
+)?.[1];
 assert(appId, "Defina o ID do aplicativo em main.cjs");
 if (!nativeWin64 && unsigned) {
   WineVmManager.prototype.exec = async function (file) {
@@ -148,7 +162,6 @@ await build({
     },
   },
 });
-console.log(output);
 // O NSIS incorpora a carga 7z sem recompressão. Confira a cópia final sem rodar o instalador.
 const bytes = readFileSync(join(output, "Oliva-Setup.exe"));
 const offset = bytes.indexOf(Buffer.from("377abcaf271c0004", "hex"));
@@ -178,38 +191,37 @@ for (const file of [
     : join(output, "win-unpacked", file);
   assert(readFileSync(join(check, file)).equals(readFileSync(source)), file);
 }
-for (const file of [
+const appFiles = [
   "dist/index.html",
   "package.json",
   ...readdirSync(join(app, "desktop")).map((f) => "desktop/" + f),
-]) {
-  assert(
-    extractFile(join(check, "resources/app.asar"), file).equals(
-      readFileSync(join(app, file)),
-    ),
-    file,
-  );
+];
+const asar = join(check, "resources/app.asar");
+assert.deepEqual(
+  listPackage(asar).map((file) => file.replaceAll("\\", "/").slice(1)).sort(),
+  ["desktop", "dist", ...appFiles].sort(),
+  "Arquivos inesperados no aplicativo empacotado.",
+);
+for (const file of appFiles) {
+  assert(extractFile(asar, file).equals(readFileSync(join(app, file))), file);
 }
 console.log("Conteúdo do instalador validado.");
-if (!test) {
-  const customDest = process.argv.slice(2).find((a) => !a.startsWith("--"));
-  const dest = releaseMode ? resolve("../instalador") : resolve(customDest || "release");
-  mkdirSync(dest, { recursive: true });
-  copyFileSync(join(output, "Oliva-Setup.exe"), join(dest, "Oliva-Setup.exe"));
-  if (unsigned) {
-    const sha256 = createHash("sha256").update(bytes).digest("hex");
-    writeFileSync(join(dest, "Oliva-Setup.exe.sha256"), sha256 + "  Oliva-Setup.exe\n");
-    console.log("Instalador sem assinatura do Oliva", version, "gerado em", dest);
-  } else {
-    const release=signedRelease(version,bytes);
-    writeFileSync(join(dest,"Oliva-Setup.exe.sha256"),release.sha256+"  Oliva-Setup.exe\n");
-    if (releaseMode) {
-      writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
-      writeFileSync("package-lock.json", JSON.stringify(lock, null, 2) + "\n");
-    }
-    writeFileSync(join(dest,"Oliva-update.json"),JSON.stringify(release));
-    console.log("Instalador e atualização do Oliva", version, "gerados em", dest);
-    if (releaseMode)
-      console.log("Envie pack/package.json, pack/package-lock.json e instalador juntos para a main.");
+const dest = releaseMode ? resolve("../instalador") : resolve(positionals[0] || "release");
+mkdirSync(dest, { recursive: true });
+copyFileSync(join(output, "Oliva-Setup.exe"), join(dest, "Oliva-Setup.exe"));
+if (unsigned) {
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  writeFileSync(join(dest, "Oliva-Setup.exe.sha256"), sha256 + "  Oliva-Setup.exe\n");
+  console.log("Instalador sem assinatura do Oliva", version, "gerado em", dest);
+} else {
+  const release=signedRelease(version,bytes);
+  writeFileSync(join(dest,"Oliva-Setup.exe.sha256"),release.sha256+"  Oliva-Setup.exe\n");
+  if (releaseMode) {
+    writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+    writeFileSync("package-lock.json", JSON.stringify(lock, null, 2) + "\n");
   }
+  writeFileSync(join(dest,"Oliva-update.json"),JSON.stringify(release));
+  console.log("Instalador e atualização do Oliva", version, "gerados em", dest);
+  if (releaseMode)
+    console.log("Envie pack/package.json, pack/package-lock.json e instalador juntos para a main.");
 }

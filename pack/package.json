@@ -7,12 +7,18 @@
   "author": "Oliva",
   "devDependencies": {
     "@resvg/resvg-js": "2.6.2",
-    "electron": "45.8.2",
+    "electron": "45.8.3",
     "electron-builder": "26.18.0",
     "js-yaml": "4.3.3",
     "png-to-ico": "3.0.2"
   },
   "scripts": {
     "build": "node build.mjs"
+  },
+  "overrides": {
+    "tar@7": "8.2.5",
+    "minimatch@9": "11.0.33",
+    "minimatch@10": "11.0.33",
+    "semver@7": "7.8.6"
   }
 }

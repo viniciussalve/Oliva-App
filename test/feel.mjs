@@ -19,7 +19,7 @@ try {
       ),
     );
   const shot = (name) =>
-    p.screenshot({ path: "../" + name + ".png", animations: "disabled" });
+    p.screenshot({ path: "dist/test-artifacts/" + name + ".png", animations: "disabled" });
   await p.goto(new URL("../dist/index.html", import.meta.url).href);
   await btn("Briefing").hover();
   const fix = btn("Fixar Briefing");

@@ -22,7 +22,7 @@ try {
     const b = (name) => p.getByRole("button", { name, exact: true }),
       row = (name) => p.locator('.tree .node-name[title="' + name + '"]'),
       key = (k) => p.keyboard.press(k),
-      shot = (name) => p.screenshot({ path: "../" + name + ".png" }),
+      shot = (name) => p.screenshot({ path: "dist/test-artifacts/" + name + ".png" }),
       rows = () => p.locator(".tree .node-name").allTextContents();
     await p.goto(new URL("../dist/index.html", import.meta.url).href);
     await row("Organização").first().waitFor();
@@ -185,11 +185,11 @@ try {
       await p.getByText("Salvar como modelo", { exact: true }).click();
       await p.locator("dialog input").fill("Restaurado");
       await key("Enter");
-      await b("Opções do espaço").click();
+      await b(/Opções do espaço$/).click();
       const wait = p.waitForEvent("download");
       await b("Exportar backup").click();
       const bytes = await readFile(await (await wait).path());
-      await b("Opções do espaço").click();
+      await b(/Opções do espaço$/).click();
       await p.locator(".app>input[type=file]").setInputFiles({
         name: "teste.json",
         mimeType: "application/json",

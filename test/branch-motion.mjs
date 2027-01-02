@@ -1,6 +1,6 @@
-import { chromium } from "playwright-core";
+import { launchChromium } from "./chromium.mjs";
 import assert from "node:assert/strict";
-const browser = await chromium.launch({ channel: "msedge", headless: true });
+const browser = await launchChromium();
 try {
   for (const width of [1158, 390, 320]) {
     const p = await browser.newPage({
@@ -61,7 +61,7 @@ try {
       await p
         .locator(".card")
         .first()
-        .screenshot({ path: "../branch-mid-" + width + ".png" });
+        .screenshot({ path: "dist/test-artifacts/branch-mid-" + width + ".png" });
       await branch.evaluate((el) => el.getAnimations()[0].play());
       await p.waitForTimeout(300);
       assert.equal((await branch.boundingBox()).height, full);
