@@ -2311,38 +2311,13 @@ function App({ initial, setScreen, sessionHistory, guideFrom, mobile }) {
                   </div>
                 )}
               </div>
-              {!mobile && (
-                <footer className="item-footer">
-                  <button
-                    ref={smoothCorners}
-                    className="add-child"
-                    onClick={() => add(item.id)}
-                  >
-                    <PlusIcon />
-                    Novo
-                  </button>
-                </footer>
-              )}
-              {mobile && (
-                <footer className="mobile-detail">
-                  <button
-                    ref={smoothCorners}
-                    className="bare"
-                    onClick={() => add(item.id)}
-                  >
-                    <PlusIcon />
-                    Novo
-                  </button>
-                  {undoButtons}
-                  <button
-                    ref={smoothCorners}
-                    className="done"
-                    onClick={closePanel}
-                  >
-                    Concluir
-                  </button>
-                </footer>
-              )}
+              <footer className={mobile ? "mobile-detail" : "item-footer"}>
+                <IconButton label="Novo" title="Novo subitem" icon={PlusIcon} onClick={() => add(item.id)} />
+                {mobile && undoButtons}
+                {mobile && (
+                  <ActionButton variant="primary" label="Concluir" icon={CheckIcon} onClick={closePanel} />
+                )}
+              </footer>
             </aside>
           )
         )}

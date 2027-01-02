@@ -133,19 +133,19 @@
   padding: 10px var(--gutter);
   border-top: 1px solid var(--line);
 }
-.item-footer .add-child { margin: 0 0 0 -7px; font-size: 15px }
+.desktop .item-footer .ol-action {
+  width: 36px;
+  height: 36px;
+  margin-inline-start: -8px;
+  color: var(--accent);
+}
+.item-footer .ol-action svg { width: 20px; height: 20px; stroke-width: var(--stroke-medium) }
 .mobile .detail:has(> #current-item) {
   --gutter: clamp(16px,5vw,24px);
   --inset: 14px;
   --group-gap: 22px;
 }
 .mobile #current-item { padding-top: 14px }
-.mobile-detail .bare { white-space: nowrap; flex: none }
-.mobile-detail .undo { flex: none }
-@media (max-width: 400px) {
-  .mobile .mobile-detail { padding-inline: 8px; gap: 0 }
-  .mobile .mobile-detail .bare { gap: 4px }
-}
 .mobile #current-item .type-trigger { margin-left: -11px }
 .mobile #current-item .who h1 { font-size: 27px; line-height: 36px }
 .mobile #current-item .ol-structure { gap: 4px }

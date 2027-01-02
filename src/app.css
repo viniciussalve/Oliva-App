@@ -211,7 +211,6 @@ select {
 .row-tools,
 .path,
 .crumbs,
-.add-child,
 .save,
 .bare,
 .confirm,
@@ -1659,9 +1658,7 @@ kbd {
 .structure [data-node] {
   position: relative;
 }
-.add-child,
-.bare,
-.done {
+.bare {
   gap: 7px;
   font-size: 14px;
   font-weight: 600;
@@ -1669,11 +1666,6 @@ kbd {
   border-radius: var(--radius-list);
   min-height: 36px;
 }
-.add-child {
-  margin: var(--oliva-gap-10) 0 0;
-  padding: 6px var(--space-inset);
-}
-.app .add-child svg,
 .bare svg {
   width: 16px;
   height: 16px;
@@ -1687,8 +1679,7 @@ kbd {
   }
   .desktop .entry:not(.chosen):hover:not(:has(> .guide-hit:hover)),
   .choice:not(:disabled):hover,
-  .app .ol-action.quiet:not(:disabled):hover,
-  .add-child:hover {
+  .app .ol-action.quiet:not(:disabled):hover {
     background: light-dark(#f4f5ed, #30332c);
   }
   .workspace-name:hover,

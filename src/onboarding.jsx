@@ -340,7 +340,7 @@ export function EditorHint({ close }) {
   return (
     <aside className="editor-hint" aria-label="Dica de edição">
       <span><kbd>/</kbd> Comandos</span>
-      <span><kbd>+ Novo</kbd> Subitem</span>
+      <span><kbd>+</kbd> Subitem</span>
       <IconButton icon={XMarkIcon} label="Fechar dica" onClick={close} />
     </aside>
   );

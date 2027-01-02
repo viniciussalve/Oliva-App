@@ -110,7 +110,15 @@ try {
     await panel.evaluate(el => el.scrollTop = el.scrollHeight);
     assert.equal((await footer.boundingBox()).y,top);
     assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth));
-    assert.equal(await footer.getByRole("button",{name:"Novo",exact:true}).count(),1);
+    for (const name of width === 390 ? ["Novo", "Concluir"] : ["Novo"]) {
+      const action = footer.getByRole("button", { name, exact: true });
+      assert.equal(await action.innerText(), "");
+      assert(await action.locator('svg[aria-hidden="true"]').isVisible());
+      if (width === 390) {
+        const box = await action.boundingBox();
+        assert(box.width >= 44 && box.height >= 44);
+      }
+    }
     await btn(width === 390 ? "Concluir" : "Fechar painel").click();
     await p.locator(".detail").waitFor({state:"detached"});
     if (width === 1158) {

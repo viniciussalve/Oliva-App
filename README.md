@@ -55,7 +55,7 @@ To switch boards, choose **Espaços** in the space menu or the bottom bar on a p
 
 - Tap a column name at the top or swipe across the list to switch columns. **Colunas** opens the full list. Drag an item's icon to move it.
 - Tap **+** at the bottom to add an item to the current column. Use **+ Coluna** at the top for a new column or template.
-- Tap an item to edit it. Use **…** beside the item to pin it or see more actions. In the editor, **Novo** adds a subitem and **Concluir** returns to the board.
+- Tap an item to edit it. Use **…** beside the item to pin it or see more actions. In the editor footer, **+** adds a subitem and **✓** returns to the board.
 - Use **Buscar** to find items. In **Espaços**, use the search field to find a board or **+** to create a space.
 
 ## Back up and restore

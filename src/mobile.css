@@ -36,9 +36,7 @@
   color: var(--sub);
 }
 .mobile .release-badge { min-width: 44px; min-height: 44px; justify-content: center }
-.mobile .add-column,
-.mobile-detail .bare,
-.mobile-detail .done {
+.mobile .add-column {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -209,29 +207,33 @@
   justify-content: space-between;
   border-top: 1px solid var(--line);
 }
-.mobile-detail .bare,
-.mobile-detail .done { font-size: 15px }
-.mobile-detail .done {
-  background: var(--accent);
-  color: var(--on-accent);
+.mobile .mobile-detail > .ol-action {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border-radius: 50%;
 }
+.mobile-detail > .ol-action svg { width: 24px; height: 24px; stroke-width: var(--stroke-large) }
+.mobile-detail > .ol-action.quiet { background: var(--hl); color: var(--accent) }
+.mobile-detail > .ol-action.primary { color: var(--on-accent) }
 .mobile-detail .undo { background: var(--soft); border-radius: 999px }
 
 @media (hover: hover) {
-  .mobile :is(.dock-bar button, .add-column, .col-emoji, .mobile-detail .bare):enabled:hover {
+  .mobile :is(.dock-bar button, .add-column, .col-emoji, .mobile-detail > .quiet):enabled:hover {
     background: var(--oliva-active);
   }
-  .mobile :is(.dock-add, .done):enabled:hover { filter: brightness(1.08) }
+  .mobile :is(.dock-add, .mobile-detail > .primary):enabled:hover { filter: brightness(1.08) }
 }
-.mobile :is(.tabstrip button, .add-column, .dock-bar button, .col-emoji, .mobile-detail .bare):enabled:active {
+.mobile :is(.tabstrip button, .add-column, .dock-bar button, .col-emoji, .mobile-detail > .quiet):enabled:active {
   background: var(--oliva-active);
 }
-.mobile :is(.dock-add, .done):enabled:active { filter: brightness(.92) }
-.mobile :is(.add-column, .dock-bar button, .mobile-detail .bare, .tabstrip button):focus-visible {
+.mobile :is(.dock-add, .mobile-detail > .primary):enabled:active { filter: brightness(.92) }
+.mobile :is(.add-column, .dock-bar button, .mobile-detail > .quiet, .tabstrip button):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -4px;
 }
-.mobile :is(.dock-add, .mobile-detail .done):focus-visible {
+.mobile :is(.dock-add, .mobile-detail > .primary):focus-visible {
   outline: 2px solid var(--on-accent);
   outline-offset: -4px;
 }
@@ -249,7 +251,7 @@
 @media (max-width: 375px) {
   .app.mobile { --mobile-inset: 8px }
   .mobile .workspace-name { font-size: 21px }
-  .mobile .add-column, .mobile-detail .bare, .mobile-detail .done { padding-inline: 8px }
+  .mobile .add-column { padding-inline: 8px }
   .mobile .tabstrip button { font-size: 15px }
 }
 @media (max-width: 319px) {
@@ -269,5 +271,5 @@
 }
 @media (forced-colors: active) {
   .mobile .current { text-decoration: underline }
-  .mobile :is(.dock-add, .dock-bar, .done) { border: 1px solid ButtonText }
+  .mobile :is(.dock-add, .dock-bar, .mobile-detail > .primary) { border: 1px solid ButtonText }
 }

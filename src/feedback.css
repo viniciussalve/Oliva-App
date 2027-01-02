@@ -124,11 +124,9 @@
       .confirm,
       .dock-add,
       .type-trigger,
-      .add-child,
       .search,
       .desk-tab,
       .choice,
-      .done,
       .bare
     ) {
     transition:
@@ -144,10 +142,8 @@
       .confirm,
       .dock-add,
       .type-trigger,
-      .add-child,
       .search,
       .choice,
-      .done,
       .bare
     ):active:enabled {
     scale: 0.975;
