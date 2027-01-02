@@ -142,6 +142,10 @@ async function start() {
     ready = true;
     return broker.list();
   });
+  bind("diagnose", () => {
+    ready = true;
+    return broker.diagnose();
+  });
   const runtime = async () =>
     app.isPackaged
       ? require("./runtime.cjs").runtime(bridge, process.env.LOCALAPPDATA)
@@ -154,11 +158,23 @@ async function start() {
     runtime,
   });
   bind("connectCodex", () => codex.install());
+  const cursor = require("./cursor.cjs").cursorSetup({
+    broker,
+    dir,
+    bridge: connector,
+    runtime,
+    home: app.getPath("home"),
+  });
+  bind("connectCursor", (opts) =>
+    cursor.install({ replace: !!opts?.replace }),
+  );
   const chatgpt = require("./chatgpt.cjs").chatgptSetup({
     broker, localAppData: process.env.LOCALAPPDATA,
   });
   if (process.platform === "win32")
-    bind("connectChatGPT", () => chatgpt.install());
+    bind("connectChatGPT", (opts) =>
+      chatgpt.install({ replace: !!opts?.replace }),
+    );
   if (installed) bind("prepareChatGPT", async () => {
     const { registerPlugin } = require("./plugin-catalog.cjs");
     return registerPlugin({
@@ -184,8 +200,12 @@ async function start() {
       env: { OLIVA_TOKEN: token },
     };
   });
-  bind("revoke", (id) => broker.list().some(c => c.id === id && c.chatgpt)
-    ? chatgpt.revoke(id) : codex.revoke(id));
+  bind("revoke", (id) => {
+    const target = broker.list().find((c) => c.id === id);
+    if (target?.chatgpt) return chatgpt.revoke(id);
+    if (target?.cursor) return cursor.revoke(id);
+    return codex.revoke(id);
+  });
   ipcMain.on("oliva:reply", (e, msg) => {
     if (!valid(e)) return;
     const p = pending.get(msg.id);

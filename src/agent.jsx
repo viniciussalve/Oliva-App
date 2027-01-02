@@ -179,23 +179,36 @@ export function AgentGuide({ panel, agent, close }) {
   const [pending, setPending] = useState(false);
   const [marketplace, setMarketplace] = useState("");
   const [catalogError, setCatalogError] = useState(false);
+  const [chatExisting, setChatExisting] = useState(false);
+  const [cursorExisting, setCursorExisting] = useState(false);
   const hasApps = agent.clients.length > 0;
   const listing = hasApps && !adding && !config;
-  const assisted = !!(desktop?.connectCodex || desktop?.connectChatGPT);
+  const assisted = !!(
+    desktop?.connectCodex ||
+    desktop?.connectChatGPT ||
+    desktop?.connectCursor
+  );
   const codex = agent.clients.find((c) => c.codex);
+  const cursor = agent.clients.find((c) => c.cursor);
   const chatgpt = agent.clients.find((c) => c.chatgpt);
   const canChat =
     desktop?.connectChatGPT &&
     !agent.clients.some(
       (c) => c.chatgpt || c.name.toLowerCase() === "chatgpt desktop",
     );
+  const canCursor =
+    desktop?.connectCursor &&
+    !agent.clients.some(
+      (c) => c.cursor || c.name.toLowerCase() === "cursor",
+    );
   const canConnect =
     desktop?.connectCodex &&
     !agent.clients.some((c) => c.name.toLowerCase() === "codex");
-  async function connectChatGPT(prepare = true) {
+  async function connectChatGPT(prepare = true, replace = false) {
     if (pending) return;
     setPending("chatgpt");
     setMessage("");
+    setChatExisting(false);
     try {
       if (prepare && desktop.prepareChatGPT) {
         const result = await desktop.prepareChatGPT();
@@ -215,19 +228,62 @@ export function AgentGuide({ panel, agent, close }) {
         }
         setCatalogError(false);
         setMarketplace(result.label);
-        if (chatgpt) return;
+        if (chatgpt && !replace) return;
       }
-      const { error } = await desktop.connectChatGPT();
-      if (error)
+      const { error } = await desktop.connectChatGPT(
+        replace ? { replace: true } : undefined,
+      );
+      if (error) {
+        if (error === "existing") setChatExisting(true);
         setMessage(
           error === "existing"
-            ? "Já existe uma chave do ChatGPT. Se ela veio do kit manual, revogue o acesso antigo e remova a chave pelo kit antes de trocar."
+            ? "Já existe uma chave local do ChatGPT. Você pode substituí-la diretamente abaixo."
             : error === "busy"
               ? "Autorização em andamento."
               : "O Windows não conseguiu salvar a chave protegida. Tente novamente.",
         );
+      } else if (replace) {
+        setMessage("Chave do ChatGPT substituída com sucesso.");
+      }
     } catch {
       setMessage("Não foi possível autorizar o ChatGPT. Tente novamente.");
+    } finally {
+      setPending(false);
+    }
+  }
+  async function connectCursor(replace = false) {
+    if (pending) return;
+    setPending("cursor");
+    setMessage("");
+    setCursorExisting(false);
+    try {
+      const result = await desktop.connectCursor(
+        replace ? { replace: true } : undefined,
+      );
+      if (result.error) {
+        if (result.error === "existing") setCursorExisting(true);
+        const messages = {
+          existing:
+            "Já existe uma entrada oliva em ~/.cursor/mcp.json. Você pode substituí-la abaixo sem afetar outros servidores.",
+          config:
+            "O arquivo ~/.cursor/mcp.json está inválido. Corrija o JSON ou use a configuração manual.",
+          storage:
+            "Não foi possível salvar a credencial protegida do Cursor. Use a configuração manual.",
+          busy: "A configuração do Cursor já está em andamento.",
+        };
+        setMessage(
+          messages[result.error] ||
+            "Não foi possível configurar o Cursor. Tente novamente.",
+        );
+      } else {
+        setMessage(
+          replace
+            ? "Entrada do Oliva atualizada em ~/.cursor/mcp.json. Recarregue o MCP no Cursor."
+            : "Oliva adicionado a ~/.cursor/mcp.json. Recarregue o MCP no Cursor.",
+        );
+      }
+    } catch {
+      setMessage("Não foi possível configurar o Cursor. Tente novamente.");
     } finally {
       setPending(false);
     }
@@ -263,6 +319,20 @@ export function AgentGuide({ panel, agent, close }) {
   }
   const { id, ...settings } = config || {};
   const json = JSON.stringify({ mcpServers: { oliva: settings } }, null, 2);
+  const httpJson =
+    config?.url &&
+    JSON.stringify(
+      {
+        mcpServers: {
+          oliva: {
+            url: config.url,
+            headers: { Authorization: "Bearer " + config.token },
+          },
+        },
+      },
+      null,
+      2,
+    );
   const toml =
     config &&
     !config.url &&
@@ -353,16 +423,29 @@ export function AgentGuide({ panel, agent, close }) {
                     aria-label="Verificar conexão"
                     onClick={async () => {
                       try {
-                        const live = (await desktop.list()).filter(
+                        const report = desktop.diagnose
+                          ? await desktop.diagnose()
+                          : { clients: await desktop.list(), pipeReady: true };
+                        const live = (report.clients || []).filter(
                           (c) => c.connected || c.recent,
                         );
-                        setMessage(
-                          live.length
-                            ? "Conexão ativa ou recente com " +
-                                live.map((c) => c.name).join(", ") +
-                                "."
-                            : "Nenhum cliente conectado. Reinicie o cliente MCP e tente novamente.",
-                        );
+                        if (live.length) {
+                          setMessage(
+                            "Conexão ativa ou recente com " +
+                              live.map((c) => c.name).join(", ") +
+                              (report.httpUrl ? " · URL local ativa." : "."),
+                          );
+                        } else if (report.httpError) {
+                          setMessage(
+                            "A URL local encontrou erro (" +
+                              report.httpError +
+                              "). Reabra o Oliva ou use conexão por comando.",
+                          );
+                        } else {
+                          setMessage(
+                            "Conector pronto, nenhum cliente conectado. Recarregue o MCP no cliente (Cursor, Intent ou ChatGPT) com o Oliva aberto.",
+                          );
+                        }
                       } catch {
                         setMessage("Conector indisponível. Reabra o Oliva.");
                       }
@@ -390,9 +473,11 @@ export function AgentGuide({ panel, agent, close }) {
                             ? "Conectado"
                             : c.chatgpt
                               ? "Aguardando ChatGPT"
-                              : c.codex
-                                ? "Aguardando Codex"
-                                : "Autorizado"}
+                              : c.cursor
+                                ? "Aguardando Cursor"
+                                : c.codex
+                                  ? "Aguardando Codex"
+                                  : "Autorizado"}
                       </p>
                     </div>
                     {confirm === c.id ? (
@@ -412,7 +497,9 @@ export function AgentGuide({ panel, agent, close }) {
                                 removed === false
                                   ? c.chatgpt
                                     ? "Acesso revogado. A chave local mudou ou não pôde ser removida."
-                                    : "Acesso revogado. Confira a entrada oliva no Codex e remova a configuração antiga."
+                                    : c.cursor
+                                      ? "Acesso revogado. Confira a entrada oliva em ~/.cursor/mcp.json e remova manualmente se necessário."
+                                      : "Acesso revogado. Confira a entrada oliva no Codex e remova a configuração antiga."
                                   : "Acesso revogado.",
                               );
                             } catch {
@@ -445,6 +532,8 @@ export function AgentGuide({ panel, agent, close }) {
                     revisão.
                     {agent.clients.find((c) => c.id === confirm)?.codex &&
                       " O Oliva também tentará remover a entrada que criou no Codex."}
+                    {agent.clients.find((c) => c.id === confirm)?.cursor &&
+                      " O Oliva também removerá a entrada que criou em ~/.cursor/mcp.json."}
                     {chatgpt?.id === confirm &&
                       " O Oliva removerá a chave que criou. O plugin e o catálogo serão preservados."}
                   </p>
@@ -477,19 +566,27 @@ export function AgentGuide({ panel, agent, close }) {
                       )}
                   </>
                 ) : (
-                  codex && (
+                  cursor ? (
                     <p role="status">
-                      {codex.connected
-                        ? "Faça seu pedido no Codex. Revise as alterações no Oliva antes de aceitar."
-                        : "Mantenha o Oliva aberto. Reabra o Codex e peça para usar o Oliva."}
+                      {cursor.connected
+                        ? "Cursor conectado. Selecione uma coluna e peça para consultar ou organizar no Oliva."
+                        : "Mantenha o Oliva aberto. No Cursor, recarregue os servidores MCP em Settings → MCP."}
                     </p>
+                  ) : (
+                    codex && (
+                      <p role="status">
+                        {codex.connected
+                          ? "Faça seu pedido no Codex. Revise as alterações no Oliva antes de aceitar."
+                          : "Mantenha o Oliva aberto. Reabra o Codex e peça para usar o Oliva."}
+                      </p>
+                    )
                   )
                 )}
               </>
             )}
             {!adding && !config && !confirm && (
               <>
-                {(canConnect || canChat) && (
+                {(canConnect || canChat || canCursor) && (
                   <section className="ai-codex">
                     <h3>Autorizar neste computador</h3>
                     <p>
@@ -497,6 +594,33 @@ export function AgentGuide({ panel, agent, close }) {
                       em foco ao provedor de IA. Anexos ficam de fora. O Windows
                       protege a chave no seu perfil.
                     </p>
+                    {canCursor && (
+                      <>
+                        <button
+                          className="ai-primary"
+                          disabled={!!pending}
+                          onClick={() => connectCursor(false)}
+                        >
+                          <ShieldCheckIcon />
+                          {pending === "cursor"
+                            ? "Configurando…"
+                            : "Configurar Cursor"}
+                        </button>
+                        <p>
+                          Adiciona o servidor oliva em ~/.cursor/mcp.json com
+                          credencial protegida, preservando seus outros MCPs.
+                        </p>
+                        {cursorExisting && (
+                          <button
+                            className="ai-add"
+                            disabled={!!pending}
+                            onClick={() => connectCursor(true)}
+                          >
+                            Substituir entrada do Oliva no Cursor
+                          </button>
+                        )}
+                      </>
+                    )}
                     {canChat && (
                       <>
                         <button
@@ -516,6 +640,15 @@ export function AgentGuide({ panel, agent, close }) {
                             ? "Autoriza o acesso e adiciona o Oliva ao catálogo pessoal. Confirme a instalação no ChatGPT Desktop."
                             : "Requer o plugin Oliva no ChatGPT Desktop."}
                         </p>
+                        {chatExisting && (
+                          <button
+                            className="ai-add"
+                            disabled={!!pending}
+                            onClick={() => connectChatGPT(false, true)}
+                          >
+                            Substituir chave existente do ChatGPT
+                          </button>
+                        )}
                         {catalogError && (
                           <button
                             disabled={!!pending}
@@ -615,13 +748,33 @@ export function AgentGuide({ panel, agent, close }) {
                       aberto e houver uma autorização por URL.
                     </p>
                   )}
+                  <div className="ai-presets" role="group" aria-label="Atalhos de cliente">
+                    {[
+                      ["Intent", true],
+                      ["Cursor", false],
+                    ].map(([preset, preferHttp]) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        className="ai-preset"
+                        disabled={pending}
+                        aria-pressed={name.trim().toLowerCase() === preset.toLowerCase()}
+                        onClick={() => {
+                          setName(preset);
+                          if (desktop?.createHttp) setHttp(preferHttp);
+                        }}
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
                   <label htmlFor="client-name">Nome do aplicativo</label>
                   <input
                     id="client-name"
                     autoFocus={adding}
                     value={name}
                     maxLength={48}
-                    placeholder="Ex. Codex"
+                    placeholder="Ex. Intent, Cursor ou Codex"
                     onChange={(e) => setName(e.target.value)}
                   />
                   <p>
@@ -686,6 +839,30 @@ export function AgentGuide({ panel, agent, close }) {
                           ? "Acesso autenticado."
                           : "Aguardando o primeiro acesso."}
                       </p>
+                      {httpJson && (
+                        <details className="ai-http-snippet">
+                          <summary>
+                            <ChevronRightIcon />
+                            JSON pronto (Cursor / Intent)
+                          </summary>
+                          <p>
+                            Adicione a entrada <b>oliva</b> em{" "}
+                            <code>mcpServers</code> (funciona com{" "}
+                            <code>127.0.0.1</code> ou <code>localhost</code> no
+                            mesmo computador).
+                          </p>
+                          <button
+                            type="button"
+                            className="ai-add"
+                            onClick={(e) =>
+                              copyField(e.currentTarget, httpJson, "JSON MCP")
+                            }
+                          >
+                            <ClipboardDocumentIcon />
+                            Copiar JSON HTTP
+                          </button>
+                        </details>
+                      )}
                     </>
                   ) : (
                     <>
