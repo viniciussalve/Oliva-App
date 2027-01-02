@@ -1,7 +1,7 @@
 {
   "name": "oliva",
   "private": true,
-  "version": "1.0.30",
+  "version": "1.0.31",
   "main": "desktop/main.cjs",
   "description": "Oliva",
   "author": "Oliva",
