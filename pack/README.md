@@ -19,6 +19,12 @@ The [preview](http://127.0.0.1:4173) serves `dist/index.html` from memory. Stop 
 
 The root lockfile covers the React editor, browser tests and bundler. The lockfile under `pack/` pins Electron and the Windows packaging tools. Install from both lockfiles after dependency changes.
 
+## Interface conventions
+
+- Show the result in the interface before explaining it. Prefer a live preview or a highlighted control to a paragraph. Keep a short cue only when the gesture is not obvious.
+- Reuse [Sheet](../src/ui.jsx) for modal flows. Keep the header, progress, scroll area, footer and placement consistent from start to finish. Change the content, not the frame. The [Oliva guide](../src/onboarding.jsx) uses `GuideSheet` on both the board and the spaces page.
+- Use [ActionButton](../src/oliva.jsx) and `IconButton` with a Portuguese accessible name for familiar actions such as **←** (**Voltar**) and **→** (**Continuar**). Keep consequential choices, errors and recovery actions explicit. Check keyboard focus, 44 px touch targets, both themes and reduced motion.
+
 ## Verification
 
 ```sh

@@ -54,6 +54,27 @@ async function visibleAction(page, name) {
   assert(await guide(page).locator(".sheet-scroll").evaluate(el => el.scrollWidth <= el.clientWidth));
 }
 
+// The last step mounts on the new board. It must still use the same surface,
+// with the same placement, heading, scrolling area and persistent footer.
+async function frame(page, step) {
+  const sheet = guide(page);
+  assert.match(await sheet.getByRole("status").first().textContent(), new RegExp(`^Etapa ${step} de 4`));
+  assert.equal(await sheet.locator(".guide-progress i[data-current]").count(), 1);
+  assert.equal(await sheet.locator(".sheet-scroll p").count(), 0);
+  return sheet.evaluate(dialog => {
+    const style = getComputedStyle(dialog);
+    const heading = dialog.querySelector("header h2");
+    const footer = dialog.querySelector(".sheet-body > .guide-actions");
+    return {
+      width: dialog.offsetWidth, left: dialog.offsetLeft, radius: style.borderRadius,
+      background: getComputedStyle(dialog, "::backdrop").backgroundColor,
+      heading: getComputedStyle(heading).fontSize, inset: getComputedStyle(footer).paddingLeft,
+      anchor: dialog.closest(".mobile") ? innerHeight - dialog.offsetTop - dialog.offsetHeight
+        : Math.round(dialog.offsetTop + dialog.offsetHeight / 2),
+    };
+  });
+}
+
 // Freeze the real animations together and reverse them before they finish.
 async function transition(page, action) {
   return button(guide(page), action).evaluate(async button => {
@@ -84,7 +105,7 @@ try {
   {
     const p = await fresh(390, 844, true);
     await p.emulateMedia({ reducedMotion: "no-preference" });
-    const headingSize = () => guide(p).locator("h3").first().evaluate(el => getComputedStyle(el).fontSize);
+    const headingSize = () => guide(p).locator("h2").evaluate(el => getComputedStyle(el).fontSize);
     assert.equal(await headingSize(), "21px");
     const folder = await p.locator(".guide-scene .space-folder").first().elementHandle();
     const next = await transition(p, "Começar");
@@ -105,25 +126,39 @@ try {
   }
   {
     const p = await fresh();
-    assert.equal(await guide(p).locator("h3").first().evaluate(el => getComputedStyle(el).fontSize), "24px");
+    const originalFrame = await frame(p, 1);
+    assert.equal(originalFrame.heading, "24px");
     const initial = await state(p);
     const key = name => p.keyboard.press(name);
     assert.equal(await p.evaluate(() => document.activeElement.innerText), "Começar");
     await key("Shift+Tab");
+    assert(await button(guide(p), "Usar exemplos").evaluate(e => e.matches(":focus-visible")));
+    await key("Shift+Tab");
     assert(await button(guide(p), "Fechar guia").evaluate(e => e.matches(":focus-visible")));
+    await key("Tab");
     await key("Tab");
     await key("Enter");
     const space = field(p, "Nome do espaço");
     assert(await space.evaluate(el => el === document.activeElement));
+    assert.deepEqual(await frame(p, 2), originalFrame);
+    for (const name of ["Voltar", "Continuar"]) {
+      const arrow = button(guide(p), name);
+      assert.equal(await arrow.innerText(), "");
+      assert(await arrow.locator("svg").isVisible());
+      await visibleAction(p, name);
+    }
     await space.fill("  ");
     assert(await button(guide(p), "Continuar").isDisabled());
     assert.equal(await space.getAttribute("aria-invalid"), "true");
     await button(guide(p), "Voltar").click();
     await key("Enter");
     await space.fill("  Horta de casa  ");
+    assert.equal(await guide(p).locator(".folder-paper.front strong").innerText(), "Horta de casa");
     await key("Enter");
     await radio(p, "Em branco").waitFor();
     assert.equal(await guide(p).getByRole("radio").count(), 7);
+    assert.deepEqual(await frame(p, 3), originalFrame);
+    assert.equal(await guide(p).locator(".guide-preview input").count(), 1);
     await key("Tab");
     assert(await radio(p, "Em branco").evaluate(e => e === document.activeElement));
     await key("ArrowDown");
@@ -138,6 +173,8 @@ try {
     assert.deepEqual(await state(p), initial);
     await field(p, "Nome da coluna").press("Enter");
     await button(guide(p), "Abrir primeiro item").waitFor();
+    assert.deepEqual(await frame(p, 4), originalFrame);
+    assert(await button(guide(p), "Abrir Objetivo").isVisible());
     const spaces = await state(p);
     assert.equal(spaces.length, 1);
     assert.equal(spaces[0].book.name, "Horta de casa");
@@ -158,7 +195,15 @@ try {
     assert.equal(await p.locator(".editor-hint, .onboarding").count(), 0);
     await button(p, "Fechar painel").click();
     await saved(p);
+    const savedNote = (await state(p))[0].book;
+    await menu(p, "Guia do Oliva");
+    await button(guide(p), "Conhecer o quadro").click();
+    await button(guide(p), "Abrir Objetivo").dblclick();
+    await p.locator(".editor-hint").waitFor();
+    await button(p, "Fechar painel").click();
+    await saved(p);
     const before = await state(p);
+    assert.deepEqual(before[0].book, savedNote);
     await menu(p, "Guia do Oliva");
     await button(guide(p), "Conhecer o quadro").click();
     await button(guide(p), "Concluir").click();
@@ -181,10 +226,15 @@ try {
   {
     const p = await fresh(320, 568, true);
     const tap = name => button(guide(p), name).tap();
+    const originalFrame = await frame(p, 1);
+    assert.equal(originalFrame.anchor, 0);
+    assert.equal(originalFrame.width, 320);
     await visibleAction(p, "Importar backup");
     await tap("Começar");
     await field(p, "Nome do espaço").fill("Pessoal");
+    assert.deepEqual(await frame(p, 2), originalFrame);
     await tap("Continuar");
+    assert.deepEqual(await frame(p, 3), originalFrame);
     await visibleAction(p, "Criar espaço");
     assert.equal(await p.locator(".onboarding").evaluate(el => el.getAnimations({ subtree: true }).length), 0);
     await field(p, "Nome da coluna").fill(" ");
@@ -193,20 +243,13 @@ try {
     await tap("Criar espaço");
     await button(guide(p), "Criar primeiro item").waitFor();
     await visibleAction(p, "Criar primeiro item");
-    const tip = await guide(p).boundingBox();
-    const plus = await p.locator(".dock-add[data-guide-add]").boundingBox();
-    assert(tip.y + tip.height < plus.y);
+    assert.deepEqual(await frame(p, 4), originalFrame);
+    await visibleAction(p, "Adicionar item em Viagens");
     await p.setViewportSize({ width: 812, height: 320 });
     await visibleAction(p, "Criar primeiro item");
-    const tips = guide(p).getByRole("region", { name: "Dicas do quadro" });
-    await tips.focus();
-    await p.keyboard.press("End");
-    await p.waitForFunction(() => {
-      const el = document.querySelector(".board-guide .sheet-scroll");
-      return el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
-    });
+    await visibleAction(p, "Adicionar item em Viagens");
     await p.setViewportSize({ width: 320, height: 568 });
-    await tap("Criar primeiro item");
+    await tap("Adicionar item em Viagens");
     await p.locator(".editor-hint").waitFor();
     assert(await field(p, "Nome do item").evaluate(el => el === document.activeElement));
     await button(p, "Concluir").tap();
@@ -216,6 +259,7 @@ try {
     assert.equal(book.cols[0].items.length, 0);
     await menu(p, "Espaços");
     await button(p, "Guia do Oliva").tap();
+    assert.deepEqual(await frame(p, 1), originalFrame);
     await tap("Criar novo espaço");
     await field(p, "Nome do espaço").fill("Estudos");
     await tap("Continuar");
@@ -247,6 +291,9 @@ try {
     await guide(p).getByRole("alert").waitFor();
     const backup = { ...original[0].book, name: "Do backup" };
     await upload(backup);
+    const confirmation = p.getByRole("dialog", { name: "Importar backup?" });
+    await confirmation.locator(".sheet-body > .guide-actions").waitFor();
+    assert.match(await confirmation.innerText(), /substituirá o conteúdo/);
     await button(p, "Cancelar").click();
     await guide(p).waitFor();
     assert.deepEqual(await state(p), original);

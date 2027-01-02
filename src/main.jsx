@@ -104,7 +104,7 @@ import "./item-panel.css";
 import "./fluid.css";
 import "./mobile.css";
 import "./onboarding.css";
-import { BoardGuide, EditorHint, Onboarding } from "./onboarding";
+import { BoardGuide, EditorHint, GuideSheet, Onboarding } from "./onboarding";
 
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
 function formatSize(bytes) {
@@ -206,7 +206,7 @@ function BoardNavigation({ canvas, count }) {
     </nav>
   );
 }
-function App({ initial, setScreen, sessionHistory, guided, mobile }) {
+function App({ initial, setScreen, sessionHistory, guideFrom, mobile }) {
   const session=useRef({...initial});
   const [leaving, setLeaving] = useState(false);
   const [retrySave,retry]=useState(0);
@@ -344,7 +344,7 @@ function App({ initial, setScreen, sessionHistory, guided, mobile }) {
   );
   const [active, setActive] = useState(initial.active);
   const [modal, setModal] = useState(() => {
-    if (guided) return { kind: "boardGuide" };
+    if (guideFrom) return { kind: "boardGuide", from: guideFrom };
     if (initial.fresh) return { kind: "welcome", firstRun: true };
     return null;
   });
@@ -1027,7 +1027,7 @@ function App({ initial, setScreen, sessionHistory, guided, mobile }) {
         document.querySelector(".workspace-name")?.focus({ preventScroll: true });
     });
   }
-  async function startGuidedSpace(name, col) {
+  async function startGuidedSpace(name, col, guideFrom) {
     if (agent.busy()) throw Error("Conclua a tarefa de IA antes de criar um espaço.");
     try {
       await flush();
@@ -1037,7 +1037,7 @@ function App({ initial, setScreen, sessionHistory, guided, mobile }) {
     const sample = modal.firstRun ? initial : undefined;
     const state = await createSpace(name, col, sample);
     if (!sample) rememberBoard();
-    setScreen({ guided: state });
+    setScreen({ guided: state, guideFrom });
   }
   function replace(b) {
     if(agent.busy()){finish();return notify('Conclua a tarefa antes de substituir o espaço.')}
@@ -1076,7 +1076,6 @@ function App({ initial, setScreen, sessionHistory, guided, mobile }) {
   }
   const api = {
     locked:agent.locked,
-    guideCol: modal?.kind === "boardGuide" ? activeCol.id : null,
     nova,
     focusColumn,
     cutId:columns.cutId,
@@ -1180,13 +1179,13 @@ function App({ initial, setScreen, sessionHistory, guided, mobile }) {
         return (
           <Onboarding firstRun={modal.firstRun} mobile={mobile}
             close={exitGuide} restore={file => readImport(file, true)}
-            showBoard={() => dialog({ kind: "boardGuide" })}
+            showBoard={from => dialog({ kind: "boardGuide", from })}
             create={startGuidedSpace} />
         );
       case "boardGuide": {
         const first = activeCol.items[0];
         return (
-          <BoardGuide col={activeCol} mobile={mobile} close={exitGuide}
+          <BoardGuide col={activeCol} mobile={mobile} close={exitGuide} from={modal.from}
             start={() => {
               if (first) {
                 open(first.id);
@@ -1690,18 +1689,10 @@ function App({ initial, setScreen, sessionHistory, guided, mobile }) {
         const cancel = modal.fromGuide
           ? () => { offer(null); dialog({ kind: "welcome", firstRun: true }); }
           : finish;
-        return (
-          <Sheet
-            title={
-              del
-                ? "Confirmar exclusão"
-                : imp
-                  ? "Importar backup?"
-                  : "Começar em branco?"
-            }
-            close={cancel}
-          >
-            <p>
+        const title = del ? "Confirmar exclusão" : imp ? "Importar backup?" : "Começar em branco?";
+        const content = (
+          <>
+            <p id="confirmation-warning">
               {del
                 ? "Excluir “" +
                   target.title +
@@ -1709,39 +1700,39 @@ function App({ initial, setScreen, sessionHistory, guided, mobile }) {
                   (q ? " e " + q + (q === 1 ? " subitem" : " subitens") : "") +
                   "?"
                 : imp
-                  ? `O backup “${pending.name}” substituirá o conteúdo de “${book.name}”. ` +
-                    `O backup contém ${columns} ${columns === 1 ? "coluna" : "colunas"} e ${items} ${items === 1 ? "item" : "itens"}.`
+                  ? `O backup “${pending.name}” substituirá o conteúdo de “${book.name}”.`
                   : "Todos os itens e colunas deste espaço serão removidos. Os tipos serão mantidos."}
             </p>
+            {imp && <p className="muted">{columns} {columns === 1 ? "coluna" : "colunas"} · {items} {items === 1 ? "item" : "itens"}</p>}
             {!del && (
-              <button
-                ref={smoothCorners}
-                type="button"
-                className="bare"
-                onClick={exportSpace}
-              >
-                <ArrowDownTrayIcon />
+              <button ref={smoothCorners} type="button" className="bare" onClick={exportSpace}>
+                <ArrowDownTrayIcon aria-hidden="true" />
                 Exportar antes de continuar
               </button>
             )}
-            <div className="inline">
-              <ActionButton onClick={cancel}>Cancelar</ActionButton>
-              <button
-                ref={smoothCorners}
-                className={"confirm" + (!imp ? " red" : "")}
-                onClick={() =>
-                  del
-                    ? remove(id)
-                    : replace(
-                        imp
-                          ? pending
-                          : { ...book, cols: [column("Minha coluna")] },
-                      )
-                }
-              >
-                {del ? "Excluir" : imp ? "Importar" : "Limpar espaço"}
-              </button>
-            </div>
+          </>
+        );
+        const actions = (
+          <>
+            <ActionButton onClick={cancel}>Cancelar</ActionButton>
+            <button
+              ref={smoothCorners}
+              className={"confirm" + (!imp ? " red" : "")}
+              onClick={() => del ? remove(id) : replace(imp ? pending : { ...book, cols: [column("Minha coluna")] })}
+            >
+              {del ? "Excluir" : imp ? "Importar" : "Limpar espaço"}
+            </button>
+          </>
+        );
+        return modal.fromGuide ? (
+          <GuideSheet step={1} title={title} close={cancel} actions={actions}
+            closeLabel="Cancelar importação" describedBy="confirmation-warning">
+            {content}
+          </GuideSheet>
+        ) : (
+          <Sheet title={title} close={cancel} describedBy="confirmation-warning">
+            {content}
+            <div className="inline">{actions}</div>
           </Sheet>
         );
       }
@@ -2060,7 +2051,6 @@ function App({ initial, setScreen, sessionHistory, guided, mobile }) {
               className="dock-add"
               aria-label="Novo item"
               title="Novo item"
-              data-guide-add={modal?.kind === "boardGuide" || undefined}
               disabled={agent.locked(visibleActive.id)}
               onClick={() => add()}
             >
@@ -2072,7 +2062,7 @@ function App({ initial, setScreen, sessionHistory, guided, mobile }) {
       {!mobile && !panelOpen && !modal && visibleCols.length > 1 && (
         <BoardNavigation canvas={canvas} count={visibleCols.length} />
       )}
-      {!mobile && !panelOpen && (!modal || modal.kind === "boardGuide") && (
+      {!mobile && !panelOpen && !modal && (
         <>{aiAction}{newColumn}</>
       )}
       <Drawer close={dismiss}>
@@ -2456,14 +2446,14 @@ function Oliva({data}){
   const [screen,setScreen]=useState(data);
   const histories=useRef(new Map()).current;
   if(screen.spaces)return <SpacesPage mobile={mobile} initial={screen.spaces} back={screen.back}
-    onGuided={async (name, col) => setScreen({ guided: await createSpace(name, col) })}
+    onGuided={async (name, col, guideFrom) => setScreen({ guided: await createSpace(name, col), guideFrom })}
     forget={id=>histories.delete(id)}
     onOpen={state=>{
       if(histories.get(state.id)?.version!==state.version)histories.delete(state.id);
       setScreen(state);
     }}/>;
   const initial = screen.guided ?? screen;
-  return <App mobile={mobile} key={initial.version} initial={initial} guided={!!screen.guided}
+  return <App mobile={mobile} key={initial.version} initial={initial} guideFrom={screen.guideFrom}
     sessionHistory={histories} setScreen={setScreen}/>;
 }
 const root=createRoot(document.getElementById("root"));

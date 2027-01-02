@@ -335,7 +335,6 @@ export function BoardColumn({ col, api }) {
           <IconButton
             icon={PlusIcon}
             label="Adicionar item"
-            data-guide-add={api.guideCol === col.id || undefined}
             onClick={() => add(col.id)}
           />
         )}

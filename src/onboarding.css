@@ -1,118 +1,104 @@
-.app dialog.onboarding {
-  --inset: 32px;
-  width: min(552px, 100% - 32px);
-}
+/* One Sheet frame for every step and entry point. The shared dialog owns
+   its position, corners, backdrop and viewport limits, including on phones. */
+.onboarding { --inset: 24px }
+.desktop dialog.onboarding { width: min(552px, 100% - 32px) }
 .app .onboarding > .sheet-body > header {
   padding: 16px 16px 16px var(--inset);
   gap: 8px;
 }
-.onboarding header .brand-mark {
-  order: -1;
-  flex: none;
+.app .onboarding header h2 {
+  font: 650 24px/30px var(--ui-font);
+  letter-spacing: -0.025em;
+  white-space: normal;
+  text-wrap: balance;
 }
+.onboarding header .brand-mark { order: -1; flex: none }
 .app .onboarding .sheet-scroll {
   flex: 1 1 auto;
   min-height: 0;
   overflow-x: clip;
-  padding: 0 var(--inset) 24px;
+  padding: 0 var(--inset) 8px;
   scroll-padding-block: 16px;
 }
-.app .onboarding .sheet-scroll:has(+ .guide-actions) { padding-bottom: 8px }
-.onboarding .sheet-body > .guide-actions {
-  flex: none;
-  margin: 0;
-  padding: 16px var(--inset) calc(24px + var(--safe, 0px));
-}
-.guide-progress {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-right: 8px;
-  color: var(--sub);
-  font: var(--caption);
+.guide-sr {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
   white-space: nowrap;
 }
-.guide-progress div { display: flex; gap: 4px }
+.guide-progress { display: flex; align-items: center; gap: 4px; margin-right: 8px }
 .guide-progress i {
-  width: 16px;
-  height: 4px;
+  width: 8px;
+  height: 8px;
   border-radius: var(--radius-small);
-  background: var(--line);
+  background: var(--control-edge);
 }
-.guide-progress i[data-filled] { background: var(--accent) }
-.guide-form, .guide-content {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 16px;
-}
-.onboarding .sheet-scroll p { margin: 0 }
-.guide-copy h3 {
-  margin: 0 0 8px;
-  font: 650 24px/30px var(--ui-font);
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-}
-.guide-copy h3:focus { outline: none }
-.guide-copy p,
-.guide-tips {
-  font-size: 15px;
-  line-height: 1.5;
-  text-wrap: pretty;
-  color: var(--sub);
-}
-.guide-copy strong,
-.guide-tips strong { color: var(--main); font-weight: 600 }
-.guide-form[data-step="1"] .guide-copy { text-align: center; padding: 8px }
-.guide-form[data-step="1"] .guide-actions {
-  flex-direction: row-reverse;
-}
-.guide-form[data-step="1"] .guide-actions > button { flex: 1 }
-.guide-form[data-step="1"] .guide-content > .quiet { align-self: center; padding-inline: 16px }
-.app .onboarding .guide-content > .ol-action.quiet,
-.app .onboarding .guide-actions .ol-action.quiet { width: auto; height: auto }
+.guide-progress i[data-current] { width: 24px; background: var(--accent) }
+.guide-form { outline: none }
+.guide-content > .guide-field { margin-top: 16px }
 .guide-actions {
-  margin-top: 8px;
+  flex: none;
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 8px;
+  padding: 8px var(--inset) calc(var(--inset) + var(--safe, 0px));
 }
-.app .onboarding .guide-actions .ol-action {
-  padding: 8px 16px;
+.app .onboarding .guide-actions :is(.ol-action, .confirm) {
+  margin: 0;
+  width: auto;
+  height: auto;
   min-height: 48px;
+  min-width: 48px;
+  padding: 8px 16px;
   gap: 8px;
+  text-align: center;
 }
+.app .onboarding .guide-actions .ol-action[aria-label] { padding: 8px }
+.app .onboarding .guide-actions .ol-action[aria-label] svg { width: 24px; height: 24px }
 .app .onboarding .guide-actions .quiet { color: var(--accent) }
+.guide-actions[data-step="1"] { flex-wrap: wrap }
+.guide-actions[data-step="1"] > button { flex: 1 }
+.guide-actions[data-step="1"] .quiet { flex-basis: 100% }
 .app .onboarding .ol-action.secondary:focus-visible,
 .app :is(.onboarding, .editor-hint) .ol-action.quiet:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -4px;
 }
-.guide-field {
-  display: grid;
-  gap: 8px;
-  font: var(--subtitle);
+.guide-field { display: grid; position: relative; gap: 8px; min-width: 0 }
+.app .guide-field > svg {
+  position: absolute;
+  top: 15px;
+  right: 16px;
+  color: var(--sub);
+  pointer-events: none;
 }
+.guide-field:focus-within > svg { display: none }
+.app .guide-field .text-input:not(:focus) { padding-right: 48px }
 .app .guide-field .text-input {
   margin: 0;
+  width: 100%;
   min-height: 48px;
-  font-size: 16px;
+  font: var(--title);
 }
 .guide-field input:enabled:hover { border-color: var(--accent) }
-.guide-hint, #guide-required { font: var(--body); color: var(--sub) }
-.guide-error {
+#guide-required { font: var(--body); color: var(--sub) }
+.app .guide-error {
   display: flex;
   gap: 8px;
   padding: 8px;
+  margin: 8px 0 0;
   border-radius: var(--radius-list);
   background: var(--soft);
   font: var(--subtitle);
   color: var(--main);
 }
 .guide-error:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
-.app .onboarding[aria-busy] .ol-action.primary:disabled { opacity: 1; cursor: progress }
+.app .onboarding[aria-busy] .guide-actions :disabled:last-child { opacity: 1; cursor: progress }
 
-/* The same folders as Espaços, shown on the board's dotted canvas. */
+/* Show the user's folder and board on the same dotted canvas. */
 .guide-scene {
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -125,7 +111,7 @@
   background-image: radial-gradient(color-mix(in srgb, var(--accent) 16%, transparent) 1px, transparent 1px);
   background-size: 16px 16px;
 }
-.guide-scene > div {
+.guide-scene > :is(.guide-folder, .guide-project) {
   position: relative;
   width: 304px;
   height: 176px;
@@ -144,40 +130,34 @@
   font-weight: 650;
 }
 .guide-scene .folder-paper.front span { font-size: 20px; line-height: 24px }
-.guide-folders .space-folder {
-  transform: translate(16px, 16px) rotate(-6deg) scale(.51);
-}
-.guide-project .space-folder + .space-folder {
-  transform: translate(144px, 16px) rotate(2deg) scale(.48);
-  opacity: 0;
-}
-.guide-folders .space-folder + .space-folder {
-  transform: translate(168px, 4px) rotate(6deg) scale(.51);
-}
+.guide-folder .space-folder { transform: translate(80px, 8px) rotate(-4deg) scale(.55) }
 .guide-paper {
   display: grid;
-  position: absolute;
-  right: 8px;
-  bottom: 16px;
   gap: 8px;
   padding: 16px;
   background: var(--popup);
   border-radius: var(--radius-control);
   box-shadow: var(--float), 0 0 0 1px var(--line);
-  transform: rotate(5deg);
   font: var(--body);
 }
-.guide-folders .guide-paper {
-  transform: translate(16px, 8px) rotate(9deg) scale(.96);
+:is(.guide-project, .guide-folder) .guide-paper {
+  position: absolute;
+  right: 8px;
+  bottom: 16px;
+  transform: rotate(5deg);
+}
+.guide-folder .guide-paper {
+  transform: translate(-64px, -8px) rotate(-4deg) scale(.72);
   opacity: 0;
 }
-.guide-paper :is(strong, span) {
+.guide-paper :is(strong, span, button):not(.ellipsis) {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 .guide-paper strong { font: var(--subtitle); margin-bottom: 4px }
-.guide-paper strong span { font-size: 18px }
+.guide-paper strong span:not(.ellipsis) { font-size: 18px }
 .guide-paper svg { color: var(--accent) }
 
 /* Radio controls remain native, including arrow-key selection. */
@@ -194,14 +174,7 @@
   border: none;
   margin: 0;
 }
-.guide-picker legend {
-  position: absolute;
-  clip-path: inset(50%);
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
-.guide-picker label {
+.guide-picker label:not(.guide-sr) {
   position: relative;
   display: flex;
   gap: 8px;
@@ -214,7 +187,7 @@
 }
 .guide-picker label span { display: grid; width: 20px; place-items: center; font-size: 16px }
 .guide-picker label > svg { color: var(--accent); margin-left: auto; stroke-width: var(--stroke-small) }
-.app .guide-picker input {
+.app .guide-picker input[type="radio"] {
   position: absolute;
   inset: 0;
   margin: 0;
@@ -230,10 +203,7 @@
 }
 .guide-picker label:has(:enabled):hover { background: var(--soft) }
 .guide-picker label:has(:enabled):active { background: var(--oliva-active) }
-.guide-picker label:has(:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
+.guide-picker label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: -4px }
 .guide-picker fieldset:disabled label { cursor: default }
 .guide-preview {
   display: flex;
@@ -244,158 +214,164 @@
   font: var(--body);
   padding: 16px;
 }
-.guide-preview strong,
-.guide-preview li span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.guide-preview strong {
-  padding-bottom: 8px;
-  font: var(--subtitle);
-  border-bottom: 1px solid var(--line);
-}
-.guide-preview > div { flex: 1; display: grid }
+.guide-column-name,
+.guide-preview li span { display: flex; align-items: center; gap: 8px }
+.guide-column-name { font-size: 20px }
+.guide-column-name .guide-field { flex: 1 }
+.guide-items { flex: 1; display: grid }
 .guide-preview ul { padding: 0; list-style: none; margin: 8px 0 0 }
 .guide-preview ul ul { padding-left: 16px; margin: 0 0 0 8px; border-left: 1px solid var(--line) }
 .guide-preview li span { min-height: 32px }
 .guide-preview svg { color: var(--accent) }
-.guide-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: var(--sub);
-  gap: 8px;
-  text-align: center;
-  text-wrap: balance;
-}
-.guide-empty svg { width: 32px; height: 32px; stroke-width: var(--stroke-large) }
+.guide-empty { display: grid; place-items: center; min-height: 80px }
+.guide-empty svg { width: 40px; height: 40px; stroke-width: var(--stroke-large) }
 
-/* Keep the user's first column and the toolbar in view while explaining them. */
-.app dialog.board-guide { --inset: 24px; width: min(408px, 100% - 32px) }
-.app .board-guide::backdrop {
-  backdrop-filter: none;
-  background: color-mix(in srgb, light-dark(var(--main), var(--bg)) 10%, transparent);
+/* A miniature of the active column demonstrates the next gesture without
+   singling out a button behind a modal that the user cannot press. */
+.guide-board { margin: 0 }
+.guide-board .guide-paper {
+  width: min(264px, 100% - 32px);
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 152px;
+  align-content: start;
+  gap: 0;
+  padding: 8px;
 }
-.app .board .card > header .ol-action[data-guide-add] {
-  opacity: 1;
+.guide-board .guide-paper > :is(strong, span, button) { min-height: 32px; padding-inline: 8px }
+.guide-board .ellipsis { flex: 1 }
+.guide-target, .guide-add {
+  position: relative;
   color: var(--accent);
-  background-color: var(--hl);
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  background: var(--hl);
+  border-radius: var(--radius-compact);
 }
-.board-guide .guide-copy h3 { font-size: 22px; line-height: 1.25 }
-.board-guide .sheet-scroll:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+.guide-board .guide-paper .guide-target { padding-right: 48px; font: var(--subtitle) }
+.guide-add { width: 32px; height: 32px; justify-content: center; flex: none }
+.app .guide-paper button:hover { background: var(--oliva-active) }
+.app .guide-paper button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.guide-board .guide-cursor {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  bottom: -12px;
+  right: -8px;
+  stroke-width: var(--stroke-small);
+  fill: var(--popup);
 }
-.guide-tips { display: grid; gap: 16px; list-style: none; margin: 24px 0 0; padding: 0 }
-.guide-tips li { display: flex; gap: 16px; align-items: flex-start }
-.guide-tips svg { color: var(--accent); margin-top: 2px }
-.desktop dialog.board-guide {
-  inset: 0 16px 0 max(344px, (100% - 1440px) / 2 + 312px);
-  margin: auto auto auto 0;
-  max-width: calc(100% - 360px);
+.guide-board .guide-target .guide-cursor { right: 8px }
+.guide-dock { display: flex; align-items: center; gap: 8px; margin-top: 8px }
+.guide-dock span:first-child {
+  flex: 1;
+  min-height: 32px;
+  border-radius: 16px;
+  background: var(--soft);
+  justify-content: space-evenly;
 }
+.guide-dock .guide-add {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.app .guide-dock .guide-add:hover { background: var(--accent); filter: brightness(.93) }
+.guide-dock .guide-add svg { color: var(--on-accent) }
+.guide-touch {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  right: 8px;
+  bottom: -4px;
+  box-shadow: 0 0 0 2px var(--accent), inset 0 0 0 4px var(--surface);
+  background: var(--accent);
+}
+.guide-add .guide-touch { right: -8px; bottom: -8px }
+.guide-board figcaption { margin-top: 16px; text-align: center; font: var(--subtitle); color: var(--sub) }
 .app .editor-hint {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 8px 8px 8px 16px;
   margin-top: 16px;
   background: var(--hl);
   border-radius: var(--radius-toolbar);
   font: var(--body);
   color: var(--main);
 }
-.editor-hint p { margin: 8px 0 }
-.editor-hint > svg { margin: 8px 0 0 8px; color: var(--accent) }
+.editor-hint span { display: flex; align-items: center; gap: 8px }
+.editor-hint kbd { background: var(--surface); border-radius: var(--radius-small); color: var(--accent); font: var(--subtitle); padding: 2px 8px }
+.editor-hint .quiet { margin-left: auto }
 
+@media (forced-colors: active) {
+  .guide-progress i, .guide-target, .guide-add { border: 1px solid CanvasText }
+  .guide-touch { border: 2px solid Highlight }
+}
 @media (prefers-reduced-motion: no-preference) {
+  .app .onboarding:has(.guide-page[data-transition]),
+  .app .onboarding:has(.guide-page[data-transition])::backdrop { animation: none }
   .guide-scene .space-folder, .guide-paper {
     transition: transform var(--motion-surface) var(--ease-tight),
       opacity var(--motion-surface) var(--ease-tight);
   }
-  .guide-progress i,
+  .guide-progress i {
+    transition: width var(--motion-surface) var(--ease-tight), background-color var(--motion-fast) var(--ease-out);
+  }
   .guide-picker label { transition: background-color var(--motion-fast) var(--ease-out) }
+  .guide-touch, .guide-cursor { animation: guide-press var(--motion-surface) var(--ease-out) var(--motion-surface) }
+  .guide-target .guide-cursor { animation-iteration-count: 2 }
+  @keyframes guide-press { 50% { transform: scale(.72) } }
   .editor-hint { animation: guide-in var(--motion-base) var(--ease-tight) }
-  @keyframes guide-in {
-    from { opacity: 0; transform: translateY(8px) }
-  }
+  @keyframes guide-in { from { opacity: 0; transform: translateY(8px) } }
 }
-@media (max-width: 760px), (pointer: coarse) and (max-height: 540px) {
-  .app:is(.mobile, .spaces-view) dialog.onboarding {
-    --inset: 24px;
-    width: min(552px, 100%);
-    margin-inline: auto;
-  }
-  .app.spaces-view dialog.onboarding {
-    margin-bottom: 0;
-    border-radius: var(--radius-surface) var(--radius-surface) 0 0;
-    max-height: calc(100dvh - 8px);
-  }
-  .app.mobile .onboarding .sheet-scroll:not(:has(+ .guide-actions)) { padding-bottom: calc(16px + var(--safe, 0px)) }
-  .onboarding .sheet-body > .guide-actions { padding-block: 8px calc(16px + var(--safe, 0px)) }
-  .guide-picker label { min-height: 44px }
-  .guide-copy h3,
-  .board-guide .guide-copy h3 { font-size: 21px; line-height: 1.25 }
-  .app .onboarding header .quiet, .app .editor-hint .quiet { min-width: 44px; min-height: 44px }
-}
+.mobile .onboarding { --inset: max(var(--mobile-inset), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) }
+.app.mobile .onboarding header h2 { font-size: 21px; line-height: 1.25 }
+.app.mobile .onboarding > .sheet-body > header { padding: 8px max(8px, env(safe-area-inset-right, 0px)) 8px var(--inset) }
+.mobile .guide-picker fieldset label { min-height: 44px }
+.app.mobile .onboarding header .quiet, .app.mobile .editor-hint .quiet { min-width: 44px; min-height: 44px }
+.mobile .guide-board .guide-target { min-height: 44px }
+.mobile .guide-paper:has(.guide-dock) { align-content: space-between }
 @media (max-width: 512px) {
-  .app:is(.mobile, .spaces-view) dialog.onboarding { --inset: 16px }
-  .app .onboarding > .sheet-body > header { padding: 8px 8px 8px var(--inset) }
-  .guide-progress div { display: none }
-  .guide-form[data-step="1"] .guide-actions { flex-direction: column }
-  .guide-form[data-step="1"] .guide-copy { padding: 0 }
   .guide-scene { height: 176px }
-  .guide-scene > div { scale: .85 }
-  .guide-picker { grid-template-columns: 1fr; gap: 8px }
-  .guide-picker fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px }
+  .guide-scene > :is(.guide-folder, .guide-project) { scale: .85 }
+  .guide-picker { grid-template-columns: 1fr; gap: 16px }
+  .guide-picker fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .guide-picker label:first-of-type { grid-column: 1 / -1 }
-  .guide-preview { padding: 8px 16px; min-width: 0; min-height: 224px }
+  .guide-preview { padding: 8px 16px; min-width: 0; min-height: 240px }
   .guide-preview li span { min-height: 24px }
-  .app .onboarding .guide-actions .ol-action { padding: 8px; gap: 8px }
+  .app .onboarding .guide-actions .ol-action { padding: 8px }
 }
 @media (max-width: 384px) {
-  .guide-picker label { font-size: 13px; gap: 4px }
-  .guide-picker label:has(:checked) { box-shadow: inset 0 0 0 2px var(--accent) }
+  .guide-picker fieldset label:not(.guide-sr) { font-size: 13px; gap: 4px }
   .guide-picker label:has(:checked) span { display: none }
   .guide-picker label > svg { order: -1; margin-left: 0; width: 20px }
-  .guide-actions .primary svg { display: none }
+  .guide-progress { margin-right: 0 }
+  .app .editor-hint { gap: 4px 8px; padding: 8px }
+  .editor-hint span { gap: 4px }
+  .app .onboarding .guide-actions .secondary svg { display: none }
 }
 @media (max-width: 319px) {
   .onboarding header .brand-mark { display: none }
+  .guide-scene > :is(.guide-folder, .guide-project) { scale: .75 }
+  .app .editor-hint { display: grid; grid-template-columns: 1fr auto }
+  .editor-hint .quiet { grid-area: 1 / 2 / 3 }
 }
 @media (max-height: 660px) {
-  .guide-scene { height: 136px }
-  .guide-scene > div { scale: .65 }
-  .guide-form, .guide-content { gap: 8px }
-  .guide-tips { margin: 16px 0 0; gap: 8px }
-}
-@media (max-width: 512px) and (max-height: 752px) {
+  .guide-scene { height: 152px }
+  .guide-scene > :is(.guide-folder, .guide-project) { scale: .7 }
+  .guide-board .guide-paper { min-height: 128px }
+  .guide-picker { gap: 8px }
   .guide-preview { min-height: 0 }
-  .guide-empty { padding-top: 8px; flex-direction: row }
-  .guide-empty svg { display: none }
+  .guide-preview li span { min-height: 20px }
+  .guide-board .guide-paper > span:last-child:not(:only-of-type) { display: none }
 }
 @media (max-height: 480px) {
-  .guide-scene { display: none }
+  .guide-form .guide-scene { height: 120px }
+  .guide-scene > :is(.guide-folder, .guide-project) { scale: .6 }
   .app .onboarding > .sheet-body > header { padding-block: 8px }
-  .onboarding .sheet-body > .guide-actions { padding-block: 8px calc(8px + var(--safe, 0px)) }
-}
-.app.mobile dialog.board-guide {
-  --guide-gap: calc(var(--dock-height) + 8px);
-  width: min(408px, 100% - 2 * var(--mobile-inset));
-  max-height: calc(var(--vh, 100dvh) - var(--guide-gap) - env(safe-area-inset-top, 0px) - 8px);
-  margin: auto auto var(--guide-gap);
-  border-radius: var(--radius-surface);
-}
-.mobile .board-guide .sheet-body > .guide-actions { padding-bottom: 16px }
-.mobile .dock-add[data-guide-add] {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
-}
-@media (max-height: 480px) {
-  .app.mobile dialog.board-guide { width: min(552px, 100% - 2 * var(--mobile-inset)) }
-  .mobile .board-guide .sheet-body > .guide-actions { padding-bottom: 8px }
+  .onboarding .guide-actions { padding-block: 8px calc(8px + var(--safe, 0px)) }
+  .guide-board .guide-scene { height: 144px }
+  .guide-board .guide-paper { min-height: 112px }
+  .guide-board .guide-paper > span:last-child { display: none }
+  .guide-board figcaption { margin-top: 8px }
 }

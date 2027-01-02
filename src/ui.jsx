@@ -100,7 +100,7 @@ export function FolderArt({ leaves: [first, second] }) {
 }
 
 export function Sheet({
-  title, close, children, extra, controls, footer, kind = "",
+  title, heading = title, close, children, extra, controls, footer, kind = "",
   busy = false, closeLabel = "Fechar janela", describedBy, scrollLabel,
 }) {
   const ref = useRef();
@@ -136,7 +136,7 @@ export function Sheet({
     >
       <div className="sheet-body">
         <header>
-          <h2>{title}</h2>
+          <h2>{heading}</h2>
           {extra}
           <IconButton icon={XMarkIcon} label={closeLabel} disabled={busy} onClick={close} />
         </header>

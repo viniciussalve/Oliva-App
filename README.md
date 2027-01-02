@@ -34,9 +34,9 @@ The result should be `True`. If it is `False` or either command fails, stop and 
 
 ## Set up a space
 
-1. In **Guia do Oliva**, choose **Começar**. Name your space and choose **Continuar**. Each space has its own board, so you can keep personal notes separate from work.
-2. Choose **Em branco** for an empty column or preview a template. For example, **Projeto** includes **Objetivo**, **Escopo**, **Etapas** and **Entregas**. Rename the column if you like. Use **Voltar** to change the space name.
-3. Choose **Criar espaço** to save the board. Select **Criar primeiro item** to start a note, **Abrir primeiro item** to edit a template item, or **Concluir** to explore on your own.
+1. In **Guia do Oliva**, choose **Começar**. Name your space and check the folder preview. Select **→** (**Continuar**).
+2. Choose **Em branco** or preview a template. Edit the name at the top of the column preview. Use **←** (**Voltar**) to change the space name.
+3. Select **Criar espaço**. In the preview, use **+** to create an item or double-click the highlighted item to edit it (tap once on a phone). You can also use the main button or choose **Concluir** to explore on your own.
 
 Once a column has items, open its **…** menu and choose **Salvar como modelo**. The template keeps item names, types and nesting. Notes and attachments stay in the original column. To reuse the template in the same space, choose **Nova coluna** → **Meus modelos**.
 
