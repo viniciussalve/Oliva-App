@@ -14,7 +14,8 @@ import {
   MagnifyingGlassIcon,
   ArrowUpRightIcon,
 } from "@heroicons/react/24/outline";
-import { fold, plain, uid, safeURL } from "./model";
+import { emojis } from "./emojis";
+import { fold, plain, uid, safeURL, suggestEmoji } from "./model";
 import { allIcons, quickIcons, iconsById, searchIcons } from "./icons";
 const colors = {
   olive: "Oliva",
@@ -27,6 +28,8 @@ const colors = {
   gray: "Cinza",
 };
 export const Symbol = React.memo(function Symbol({ type, title, avatar = true }) {
+  if (type?.emoji)
+    return <span className="symbol type-emoji" aria-hidden="true">{type.emoji}</span>;
   const Icon = iconsById.get(type?.icon)?.Icon ?? FolderIcon;
   if (type?.id === "person" && type.icon === "person" && avatar && title) {
     const parts = title.trim().split(/\s+/);
@@ -342,45 +345,6 @@ export function ActionMenu({ title, anchor, close, children }) {
     </div>
   );
 }
-const columnEmojis = [
-  ["🌿", "Folha", "planta natureza oliva estudio"],
-  ["🫒", "Azeitona", "oliva verde"],
-  ["🚀", "Foguete", "lancamento projeto inicio"],
-  ["📌", "Alfinete", "fixo importante tarefas"],
-  ["📁", "Pasta", "arquivos documentos"],
-  ["🗂️", "Divisórias", "organizacao arquivo"],
-  ["🎯", "Alvo", "meta objetivo foco"],
-  ["⚡", "Raio", "rapido sprint energia"],
-  ["💡", "Lâmpada", "ideia inspiracao"],
-  ["✅", "Concluído", "check feito pronto"],
-  ["📋", "Prancheta", "lista checklist planejamento"],
-  ["🛠️", "Ferramentas", "dev construcao suporte"],
-  ["🎨", "Paleta", "design arte cores visual"],
-  ["✏️", "Lápis", "escrever rascunho texto"],
-  ["📚", "Livros", "referencias estudo leitura"],
-  ["📝", "Nota", "anotacao resumo"],
-  ["🧠", "Cérebro", "conceitos pesquisa pensar"],
-  ["🔍", "Lupa", "pesquisa busca analise"],
-  ["💬", "Conversa", "reuniao encontros equipe"],
-  ["💻", "Computador", "codigo software tech"],
-  ["🧩", "Quebra-cabeça", "produto sistema modulo"],
-  ["📊", "Gráfico", "dados metricas relatorio"],
-  ["📷", "Câmera", "foto imagem midia"],
-  ["🎵", "Música", "audio som podcast"],
-  ["🏡", "Casa", "pessoal lar vida"],
-  ["✈️", "Avião", "viagem roteiro"],
-  ["🗓️", "Calendário", "agenda eventos datas"],
-  ["⭐", "Estrela", "favorito destaque"],
-  ["❤️", "Coração", "saude bem-estar"],
-  ["🔥", "Fogo", "prioridade urgente"],
-  ["🧭", "Bússola", "direcao estrategia mapa"],
-  ["🌱", "Broto", "novo crescimento"],
-  ["☕", "Café", "rotina pausa"],
-  ["🎉", "Festa", "celebracao marco"],
-  ["🔖", "Marcador", "salvos links"],
-  ["🔒", "Cadeado", "privado seguranca"],
-];
-
 export function ColumnEmojiPicker({ current, onSelect }) {
   const [query, setQuery] = useState("");
   const trimmed = query.trim();
@@ -390,11 +354,11 @@ export function ColumnEmojiPicker({ current, onSelect }) {
       ? Array.from(new Intl.Segmenter("pt-BR", { granularity: "grapheme" }).segment(trimmed))[0]?.segment || ""
       : "";
   const matches = normalized
-    ? columnEmojis.filter(
+    ? emojis.filter(
         ([emoji, label, terms]) =>
           emoji === trimmed || fold(label + " " + terms).includes(normalized),
       )
-    : columnEmojis;
+    : emojis;
   return (
     <div className="emoji-picker">
       <div className="emoji-search">
@@ -593,19 +557,29 @@ export function LinkSheet({ data, close }) {
     </Sheet>
   );
 }
-function IconPicker({ icon, select, color }) {
-  const [expanded, expand] = useState(false);
+function IconPicker({ icon, select, color, emoji, pickEmoji, suggestion }) {
+  const [view, setView] = useState("quick");
+  const expanded = view === "icons";
+  const showEmojis = view === "emojis";
   const [query, search] = useState("");
   const toggle = useRef();
+  const emojiToggle = useRef();
   useLayoutEffect(() => smoothCorners(toggle.current), []);
+  useLayoutEffect(() => smoothCorners(emojiToggle.current), []);
+  // Keep the shortcut grid at 18 cells, including the suggested emoji.
+  const shortcuts = quickIcons.slice(0, -1);
   const choices = expanded
     ? searchIcons(query)
-    : quickIcons.some((i) => i.id === icon)
-      ? quickIcons
-      : [iconsById.get(icon), ...quickIcons.slice(1)];
+    : shortcuts.some((i) => i.id === icon)
+      ? shortcuts
+      : [iconsById.get(icon), ...shortcuts.slice(1)];
+  const preview = emoji || suggestion;
+  const emojiChoices = showEmojis
+    ? emojis
+    : emojis.filter(([value]) => value === preview);
 
   function collapse() {
-    expand(false);
+    setView("quick");
     search("");
     toggle.current?.focus({ preventScroll: true });
   }
@@ -616,14 +590,29 @@ function IconPicker({ icon, select, color }) {
   return (
     <div className="field icon-picker">
       <div className="inline">
-        <span>Ícone</span>
+        <button
+          className="browse-icons"
+          type="button"
+          ref={emojiToggle}
+          aria-expanded={showEmojis}
+          aria-controls="type-icons"
+          onClick={() => {
+            search("");
+            setView(showEmojis ? "quick" : "emojis");
+          }}
+        >
+          Emojis {showEmojis ? <ChevronUpIcon /> : <ChevronDownIcon />}
+        </button>
         <button
           type="button"
           className="browse-icons"
           ref={toggle}
           aria-expanded={expanded}
           aria-controls="type-icons"
-          onClick={() => (expanded ? collapse() : expand(true))}
+          onClick={() => {
+            if (expanded) collapse();
+            else setView("icons");
+          }}
         >
           {expanded
             ? "Voltar aos atalhos"
@@ -658,18 +647,38 @@ function IconPicker({ icon, select, color }) {
       <div
         id="type-icons"
         role="group"
-        aria-label="Ícones"
+        aria-label={showEmojis ? "Emojis" : "Ícones"}
         key={expanded ? "all-" + query : "quick"}
-        className={"symbols " + color + (expanded ? " all-icons" : "")}
+        className={"symbols " + color + (expanded || showEmojis ? " all-icons" : "")}
       >
-        {choices.map(({ id, Icon, label }) => (
+        {!expanded && emojiChoices.map(([value, label]) => (
+          <button
+            ref={smoothCorners}
+            type="button"
+            className="type-emoji"
+            key={value}
+            aria-label={"Emoji · " + label}
+            title={label}
+            aria-pressed={emoji === value}
+            onClick={() => {
+              pickEmoji(value);
+              if (showEmojis) {
+                setView("quick");
+                emojiToggle.current?.focus();
+              }
+            }}
+          >
+            {value}
+          </button>
+        ))}
+        {!showEmojis && choices.map(({ id, Icon, label }) => (
           <button
             ref={smoothCorners}
             type="button"
             key={id}
             title={label}
             aria-label={label}
-            aria-pressed={icon === id}
+            aria-pressed={!emoji && icon === id}
             onClick={() => choose(id)}
           >
             <Icon />
@@ -687,7 +696,10 @@ function IconPicker({ icon, select, color }) {
 export function TypeForm({ types, submit, close }) {
   const [title, set] = useState(""),
     [icon, select] = useState("idea"),
+    [picked, pickEmoji] = useState(null),
     [color, paint] = useState("olive");
+  const suggestion = suggestEmoji(title, types);
+  const emoji = picked ?? suggestion;
   const used = types.some((t) => fold(t.title) === fold(title.trim()));
   return (
     <Sheet title="Criar tipo" close={close}>
@@ -695,7 +707,7 @@ export function TypeForm({ types, submit, close }) {
         onSubmit={(e) => {
           e.preventDefault();
           if (!used && title.trim())
-            submit({ id: uid(), title: title.trim(), icon, color });
+            submit({ id: uid(), title: title.trim(), icon, color, ...(emoji ? { emoji } : {}) });
         }}
       >
         <label className="field">
@@ -708,7 +720,14 @@ export function TypeForm({ types, submit, close }) {
           />
         </label>
         {used && <p>Esse tipo já existe.</p>}
-        <IconPicker icon={icon} select={select} color={color} />
+        <IconPicker
+          icon={icon}
+          select={(id) => { select(id); pickEmoji(""); }}
+          color={color}
+          emoji={emoji}
+          pickEmoji={pickEmoji}
+          suggestion={suggestion}
+        />
         <div className="field">
           Cor
           <div className="palette">

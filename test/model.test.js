@@ -20,6 +20,8 @@ test("os Heroicons preservam os atalhos e os nomes dos backups", () => {
 });
 import {
   copy,
+  column,
+  suggestEmoji,
   initial,
   walk,
   draft,
@@ -141,4 +143,17 @@ test("modelo e cartões sobrevivem ao backup e mantêm cópias independentes", (
   assert.equal(b.items.length, root.items.length);
   card.attrs.href = "javascript:alert(1)";
   assert.throws(() => readBackup(JSON.stringify(book)));
+});
+
+test("emojis acompanham o nome e preservam escolhas e remoções no backup", () => {
+  assert.equal(column("Minhas viagens").emoji, "✈️");
+  assert.equal(suggestEmoji("MÚSICAS"), "🎵");
+  assert.equal(suggestEmoji("Projetos"), "🚀");
+  const first = column("Alpha");
+  assert(first.emoji);
+  assert.notEqual(suggestEmoji("Beta", [first]), first.emoji);
+  const { book } = initial();
+  book.cols.push(column("Livros", [], "⭐"), column("Projetos", [], ""));
+  book.types.push({ id: "livro", title: "Livro", emoji: "📚", icon: "idea", color: "blue" });
+  assert.deepEqual(readBackup(JSON.stringify(book)), book);
 });

@@ -69,6 +69,10 @@ async function make(width, height, touch) {
     await go(act, dlg);
   };
   const verify = async () => {
+    // Measure after the drawer and its content finish sliding into place.
+    await p.locator(".detail").evaluateAll((panels) =>
+      Promise.allSettled(panels.flatMap(el => el.getAnimations().map(a => a.finished))),
+    );
     const overflow = await p.evaluate(() =>
       [
         ...document.querySelectorAll(

@@ -6,7 +6,7 @@ import {useAgent,AgentColumn,AgentButton,AgentGuide} from './agent';
 import {attachBoardScroll, leading, position as boardPosition} from "./board-scroll";
 import { ItemTabs } from "./item-tabs";
 import { ColumnTemplates } from "./templates";
-import { uid, structure, materialize, editNote } from "./model";
+import { uid, structure, materialize, editNote, suggestEmoji } from "./model";
 import { RectangleStackIcon, FunnelIcon } from "@heroicons/react/24/outline";
 import React, {
   useState,
@@ -466,6 +466,7 @@ function App({ initial, showSpaces, sessionHistory }) {
       if(!gallery)showCol(id);
     },
     apply(col,fresh){
+      if (fresh) col = { ...col, emoji: suggestEmoji(col.title, savedBook.cols) };
       const next={...savedBook,cols:fresh?[...savedBook.cols,col]:savedBook.cols.map(c=>c.id===col.id?col:c)};
       commit(next);
       batch.clear();
@@ -780,7 +781,7 @@ function App({ initial, showSpaces, sessionHistory }) {
     for (const n of list) expand ? next.delete(n.id) : next.add(n.id);
     setClosed(animate ? disclosureState(next) : next);
   }
-  function createCol(title, items = [], edit = false, emoji = "") {
+  function createCol(title, items = [], edit = false, emoji = suggestEmoji(title, book.cols)) {
     batch.clear();
     const c = column(title, items, emoji);
     change((_, b) => b.cols.push(c), "column-" + c.id);
@@ -1035,13 +1036,15 @@ function App({ initial, showSpaces, sessionHistory }) {
       const name = text.trim();
       if (name && name !== index.get(id)?.item.title && index.has(id))
         change((map) => {
-          map.get(id).item.title = name;
+          const col = map.get(id).item;
+          col.title = name;
+          col.emoji = suggestEmoji(name, book.cols.filter(c => c.id !== id));
         }, "column-" + id);
     },
     batch,
     templates: book.templates || [],
     applyTemplate(t) {
-      createCol(t.title, materialize(t.items), false, t.emoji || "");
+      createCol(t.title, materialize(t.items), false, t.emoji);
     },
     pin,
     didDrag,
